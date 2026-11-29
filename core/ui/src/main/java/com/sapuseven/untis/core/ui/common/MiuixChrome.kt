@@ -175,9 +175,10 @@ object UltraPalette {
 	@Composable
 	fun textPrimary(isDark: Boolean): Color {
 		val target = if (isDark) Color(0xFFEFEFF2) else Color(0xFF161618)
+		val speedScale = LocalAnimationSpeedScale.current
 		val animated by animateColorAsState(
 			targetValue = target,
-			animationSpec = tween(durationMillis = 260, easing = FastOutSlowInEasing),
+			animationSpec = tween(durationMillis = ultraDuration(260, speedScale), easing = FastOutSlowInEasing),
 			label = "ultraTextPrimary",
 		)
 		return animated
@@ -186,9 +187,10 @@ object UltraPalette {
 	@Composable
 	fun textSecondary(isDark: Boolean): Color {
 		val target = if (isDark) Color(0xFFA8A8B2) else Color(0xFF4E4E56)
+		val speedScale = LocalAnimationSpeedScale.current
 		val animated by animateColorAsState(
 			targetValue = target,
-			animationSpec = tween(durationMillis = 260, easing = FastOutSlowInEasing),
+			animationSpec = tween(durationMillis = ultraDuration(260, speedScale), easing = FastOutSlowInEasing),
 			label = "ultraTextSecondary",
 		)
 		return animated
@@ -197,9 +199,10 @@ object UltraPalette {
 	@Composable
 	fun textMuted(isDark: Boolean): Color {
 		val target = if (isDark) Color(0xFF83838D) else Color(0xFF6B6B74)
+		val speedScale = LocalAnimationSpeedScale.current
 		val animated by animateColorAsState(
 			targetValue = target,
-			animationSpec = tween(durationMillis = 260, easing = FastOutSlowInEasing),
+			animationSpec = tween(durationMillis = ultraDuration(260, speedScale), easing = FastOutSlowInEasing),
 			label = "ultraTextMuted",
 		)
 		return animated
@@ -241,9 +244,10 @@ fun Modifier.ultraPressScale(
 	pressedScale: Float = 0.96f,
 ): Modifier {
 	val pressed by interactionSource.collectIsPressedAsState()
+	val speedScale = LocalAnimationSpeedScale.current
 	val scale by animateFloatAsState(
 		targetValue = if (pressed) pressedScale else 1f,
-		animationSpec = spring(dampingRatio = 0.55f, stiffness = 520f),
+		animationSpec = ultraSpring(dampingRatio = 0.55f, baseStiffness = 520f, speedScale = speedScale),
 		label = "ultraPressBounce",
 	)
 	return this.graphicsLayer {
@@ -258,13 +262,14 @@ fun Modifier.ultraEntrance(
 ): Modifier = composed {
 	val progress = remember { Animatable(0f) }
 	val distPx = with(LocalDensity.current) { distance.toPx() }
+	val speedScale = LocalAnimationSpeedScale.current
 	LaunchedEffect(Unit) {
 		if (index > 0) {
-			kotlinx.coroutines.delay((index * 30L).coerceAtMost(210L))
+			kotlinx.coroutines.delay((index * ultraDuration(30, speedScale).toLong()).coerceAtMost(280L))
 		}
 		progress.animateTo(
 			targetValue = 1f,
-			animationSpec = spring(dampingRatio = 0.82f, stiffness = 360f),
+			animationSpec = ultraSpring(dampingRatio = 0.82f, baseStiffness = 360f, speedScale = speedScale),
 		)
 	}
 	graphicsLayer {
@@ -535,6 +540,7 @@ fun UltraGlassTopAppBar(
 ) {
 	val backdrop = LocalBackdrop.current
 	val isDark = LocalIsDarkTheme.current
+	val speedScale = LocalAnimationSpeedScale.current
 
 	Column(
 		modifier = modifier
@@ -562,8 +568,8 @@ fun UltraGlassTopAppBar(
 				AnimatedContent(
 					targetState = title,
 					transitionSpec = {
-						(fadeIn(tween(220)) + slideInVertically(tween(240, easing = FastOutSlowInEasing)) { it / 4 }) togetherWith
-							(fadeOut(tween(150)) + slideOutVertically(tween(180)) { -it / 4 })
+						(fadeIn(tween(ultraDuration(220, speedScale))) + slideInVertically(tween(ultraDuration(240, speedScale), easing = FastOutSlowInEasing)) { it / 4 }) togetherWith
+							(fadeOut(tween(ultraDuration(150, speedScale))) + slideOutVertically(tween(ultraDuration(180, speedScale))) { -it / 4 })
 					},
 					label = "topBarTitle",
 				) { currentTitle ->
@@ -579,8 +585,8 @@ fun UltraGlassTopAppBar(
 				AnimatedContent(
 					targetState = subtitle,
 					transitionSpec = {
-						(fadeIn(tween(200)) + slideInVertically(tween(220, easing = FastOutSlowInEasing)) { it / 4 }) togetherWith
-							(fadeOut(tween(140)) + slideOutVertically(tween(160)) { -it / 4 })
+						(fadeIn(tween(ultraDuration(200, speedScale))) + slideInVertically(tween(ultraDuration(220, speedScale), easing = FastOutSlowInEasing)) { it / 4 }) togetherWith
+							(fadeOut(tween(ultraDuration(140, speedScale))) + slideOutVertically(tween(ultraDuration(160, speedScale))) { -it / 4 })
 					},
 					label = "topBarSubtitle",
 				) { currentSubtitle ->
@@ -679,6 +685,7 @@ fun UltraGlassFloatingDock(
 
 	val clampedSelected = selectedIndex.coerceIn(0, items.lastIndex)
 	val scope = rememberCoroutineScope()
+	val speedScale = LocalAnimationSpeedScale.current
 	val animPos = remember { Animatable(clampedSelected.toFloat()) }
 	var isDragging by remember { mutableStateOf(false) }
 	var dragPos by remember { mutableFloatStateOf(clampedSelected.toFloat()) }
@@ -688,9 +695,10 @@ fun UltraGlassFloatingDock(
 		if (!isDragging) {
 			animPos.animateTo(
 				targetValue = clampedSelected.toFloat(),
-				animationSpec = spring(
+				animationSpec = ultraSpring(
 					dampingRatio = 0.74f,
-					stiffness = 340f,
+					baseStiffness = 340f,
+					speedScale = speedScale,
 				),
 			)
 		}
@@ -706,7 +714,7 @@ fun UltraGlassFloatingDock(
 	val isMoving = isDragging || travelDelta > 0.04f
 	val liftProgress by animateFloatAsState(
 		targetValue = if (isMoving) 1f else 0f,
-		animationSpec = spring(dampingRatio = 0.68f, stiffness = 480f),
+		animationSpec = ultraSpring(dampingRatio = 0.68f, baseStiffness = 480f, speedScale = speedScale),
 		label = "dockPillLift",
 	)
 	val velocitySquash = (abs(animPos.velocity) * 0.042f).coerceIn(0f, 0.18f)
@@ -823,17 +831,17 @@ fun UltraGlassFloatingDock(
 				}
 				val tint by animateColorAsState(
 					targetValue = targetTint,
-					animationSpec = tween(durationMillis = 220, easing = FastOutSlowInEasing),
+					animationSpec = tween(durationMillis = ultraDuration(220, speedScale), easing = FastOutSlowInEasing),
 					label = "dockItemTint$index",
 				)
 				val iconScale by animateFloatAsState(
 					targetValue = if (selected) 1.08f else 1f,
-					animationSpec = spring(dampingRatio = 0.58f, stiffness = 460f),
+					animationSpec = ultraSpring(dampingRatio = 0.58f, baseStiffness = 460f, speedScale = speedScale),
 					label = "dockItemIconScale$index",
 				)
 				val iconLift by animateFloatAsState(
 					targetValue = if (selected) -1f else 0f,
-					animationSpec = spring(dampingRatio = 0.65f, stiffness = 440f),
+					animationSpec = ultraSpring(dampingRatio = 0.65f, baseStiffness = 440f, speedScale = speedScale),
 					label = "dockItemIconLift$index",
 				)
 				Column(
@@ -896,6 +904,7 @@ fun UltraDialog(
 
 	val isDark = LocalIsDarkTheme.current
 	val isOled = LocalIsOledTheme.current
+	val speedScale = LocalAnimationSpeedScale.current
 	val backdrop = if (overlayHost != null) LocalBackdrop.current else null
 	val deviceCorners = rememberDeviceCornerRadii()
 	val cornerRadius = deviceCorners.concentricBottomRadius(14.dp, min = 26.dp, max = 36.dp)
@@ -909,8 +918,8 @@ fun UltraDialog(
 		Box(modifier = Modifier.fillMaxSize()) {
 			AnimatedVisibility(
 				visibleState = visibleState,
-				enter = fadeIn(tween(200)),
-				exit = fadeOut(tween(150)),
+				enter = fadeIn(tween(ultraDuration(200, speedScale))),
+				exit = fadeOut(tween(ultraDuration(150, speedScale))),
 			) {
 				Box(
 					modifier = Modifier
@@ -925,13 +934,13 @@ fun UltraDialog(
 
 			AnimatedVisibility(
 				visibleState = visibleState,
-				enter = fadeIn(tween(180)) + scaleIn(
+				enter = fadeIn(tween(ultraDuration(180, speedScale))) + scaleIn(
 					initialScale = 0.88f,
-					animationSpec = spring(dampingRatio = 0.72f, stiffness = 420f),
+					animationSpec = ultraSpring(dampingRatio = 0.72f, baseStiffness = 420f, speedScale = speedScale),
 				),
-				exit = fadeOut(tween(140)) + scaleOut(
+				exit = fadeOut(tween(ultraDuration(140, speedScale))) + scaleOut(
 					targetScale = 0.90f,
-					animationSpec = tween(140),
+					animationSpec = tween(ultraDuration(140, speedScale)),
 				),
 				modifier = Modifier.align(Alignment.Center),
 			) {
@@ -1032,6 +1041,7 @@ fun UltraBottomSheet(
 
 	val isDark = LocalIsDarkTheme.current
 	val isOled = LocalIsOledTheme.current
+	val speedScale = LocalAnimationSpeedScale.current
 	val backdrop = if (overlayHost != null) LocalBackdrop.current else null
 	val deviceCorners = rememberDeviceCornerRadii()
 	val useFloatingBezel = deviceCorners.hasRoundedDisplay
@@ -1068,8 +1078,8 @@ fun UltraBottomSheet(
 		Box(modifier = Modifier.fillMaxSize()) {
 			AnimatedVisibility(
 				visibleState = visibleState,
-				enter = fadeIn(tween(220)),
-				exit = fadeOut(tween(180)),
+				enter = fadeIn(tween(ultraDuration(220, speedScale))),
+				exit = fadeOut(tween(ultraDuration(180, speedScale))),
 			) {
 				Box(
 					modifier = Modifier
@@ -1088,12 +1098,12 @@ fun UltraBottomSheet(
 				visibleState = visibleState,
 				enter = slideInVertically(
 					initialOffsetY = { it },
-					animationSpec = spring(dampingRatio = 0.82f, stiffness = 380f),
-				) + fadeIn(tween(180)),
+					animationSpec = ultraSpring(dampingRatio = 0.82f, baseStiffness = 380f, speedScale = speedScale),
+				) + fadeIn(tween(ultraDuration(180, speedScale))),
 				exit = slideOutVertically(
 					targetOffsetY = { it },
-					animationSpec = spring(dampingRatio = 0.90f, stiffness = 460f),
-				) + fadeOut(tween(150)),
+					animationSpec = ultraSpring(dampingRatio = 0.90f, baseStiffness = 460f, speedScale = speedScale),
+				) + fadeOut(tween(ultraDuration(150, speedScale))),
 				modifier = Modifier
 					.align(Alignment.BottomCenter)
 					.then(

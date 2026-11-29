@@ -2,11 +2,13 @@
 
 package com.sapuseven.untis.feature.timetable.weekview
 
+import android.os.Build
 import android.text.format.DateFormat
 import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateIntAsState
 import androidx.compose.animation.core.tween
@@ -51,6 +53,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
@@ -61,6 +64,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.PointerInputScope
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChanged
@@ -84,6 +88,7 @@ import com.sapuseven.untis.core.model.timetable.TimeGridUnit
 import com.sapuseven.untis.core.ui.branding.LocalIsDarkTheme
 import com.sapuseven.untis.core.ui.common.AmbientGlassCanvas
 import com.sapuseven.untis.core.ui.common.EdgeSpecular
+import com.sapuseven.untis.core.ui.common.LocalAnimationSpeedScale
 import com.sapuseven.untis.core.ui.common.SquircleShape
 import com.sapuseven.untis.core.ui.common.UltraHaptic
 import com.sapuseven.untis.core.ui.common.UltraPalette
@@ -91,6 +96,7 @@ import com.sapuseven.untis.core.ui.common.conditional
 import com.sapuseven.untis.core.ui.common.ifNotNull
 import com.sapuseven.untis.core.ui.common.liquidGlassBar
 import com.sapuseven.untis.core.ui.common.rememberUltraHaptics
+import com.sapuseven.untis.core.ui.common.ultraDuration
 import com.sapuseven.untis.core.ui.dialogs.DatePickerDialog
 import com.sapuseven.untis.core.ui.functional.useDebounce
 import com.sapuseven.untis.core.ui.glass.Backdrop
@@ -681,6 +687,7 @@ fun <T> WeekViewContent(
 fun <T> WeekView(
 	events: Map<Int, List<WeekViewEvent<T>>>,
 	holidays: List<WeekViewHoliday>,
+	pageRefreshVersions: Map<Int, Int> = emptyMap(),
 	loading: Boolean? = false,
 	weekLogicService: WeekLogicService,
 	onPageChange: suspend (pageIndex: Int) -> Unit,
@@ -879,6 +886,33 @@ fun <T> WeekView(
 							}
 						}
 
+						val refreshVersion = pageRefreshVersions[pageOffset] ?: 0
+						val speedScale = LocalAnimationSpeedScale.current
+						val refreshBlur = remember { Animatable(0f) }
+						val refreshAlpha = remember { Animatable(1f) }
+						var lastSeenVersion by remember(pageOffset) { mutableIntStateOf(refreshVersion) }
+
+						LaunchedEffect(refreshVersion, speedScale) {
+							if (refreshVersion > lastSeenVersion) {
+								lastSeenVersion = refreshVersion
+								val fadeMs = ultraDuration(460, speedScale)
+								refreshBlur.snapTo(7.5f)
+								refreshAlpha.snapTo(0.62f)
+								scope.launch {
+									refreshBlur.animateTo(
+										targetValue = 0f,
+										animationSpec = tween(durationMillis = fadeMs, easing = FastOutSlowInEasing),
+									)
+								}
+								scope.launch {
+									refreshAlpha.animateTo(
+										targetValue = 1f,
+										animationSpec = tween(durationMillis = fadeMs, easing = FastOutSlowInEasing),
+									)
+								}
+							}
+						}
+
 						Box(
 							modifier = Modifier
 								.fillMaxSize()
@@ -910,6 +944,14 @@ fun <T> WeekView(
 								sharedTransitionScope = sharedTransitionScope,
 								modifier = Modifier
 									.fillMaxSize()
+									.then(
+										if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && refreshBlur.value > 0.1f) {
+											Modifier.blur(refreshBlur.value.dp)
+										} else {
+											Modifier
+										}
+									)
+									.graphicsLayer { alpha = refreshAlpha.value }
 									.conditional(enableZoomGesture) {
 										pointerInput(Unit) {
 											detectZoomGesture { centroid, zoom ->

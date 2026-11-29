@@ -108,6 +108,15 @@ fun SettingsCategoryGeneral(viewModel: SettingsViewModel) {
 
 	PreferenceGroup(stringResource(id = R.string.feature_settings_preference_category_animations)) {
 		SwitchPreference(
+			title = stringResource(R.string.feature_settings_preference_fast_animations_enable),
+			summary = stringResource(R.string.feature_settings_preference_fast_animations_enable_desc),
+			leadingContent = { Icon(painterResource(R.drawable.feature_settings_general_animation), null) },
+			settingsDataSource = viewModel.globalSettingsDataSource,
+			value = { it.fastAnimations },
+			onValueChange = { fastAnimations = it },
+		)
+
+		SwitchPreference(
 			title = stringResource(R.string.feature_settings_preference_shared_transitions_enable),
 			summary = stringResource(R.string.feature_settings_preference_shared_transitions_enable_desc),
 			leadingContent = { Icon(painterResource(R.drawable.feature_settings_general_animation), null) },

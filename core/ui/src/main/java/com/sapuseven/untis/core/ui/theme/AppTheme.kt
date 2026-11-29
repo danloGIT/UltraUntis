@@ -12,7 +12,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
 import com.sapuseven.untis.core.ui.branding.LocalIsDarkTheme
 import com.sapuseven.untis.core.ui.branding.LocalIsOledTheme
+import com.sapuseven.untis.core.ui.common.LocalAnimationSpeedScale
 import com.sapuseven.untis.core.ui.common.UltraPalette
+import com.sapuseven.untis.core.ui.common.ultraDuration
 import top.yukonga.miuix.kmp.theme.ColorSchemeMode
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.theme.ThemeController
@@ -58,7 +60,10 @@ fun AppTheme(
 		}
 	}
 
-	val fadeSpec = remember { tween<Color>(durationMillis = 260, easing = FastOutSlowInEasing) }
+	val speedScale = LocalAnimationSpeedScale.current
+	val fadeSpec = remember(speedScale) {
+		tween<Color>(durationMillis = ultraDuration(260, speedScale), easing = FastOutSlowInEasing)
+	}
 	val safeOnBackground = UltraPalette.ensureReadableTextColor(targetColors.onBackground, targetColors.background, targetColors.background)
 	val safeOnSurface = UltraPalette.ensureReadableTextColor(targetColors.onSurface, targetColors.surface, targetColors.surface)
 	val safeOnPrimary = UltraPalette.ensureReadableTextColor(targetColors.onPrimary, targetColors.primary, targetColors.surface)

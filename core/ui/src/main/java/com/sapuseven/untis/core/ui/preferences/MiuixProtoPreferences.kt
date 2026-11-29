@@ -48,6 +48,7 @@ import com.google.protobuf.MessageLite
 import com.sapuseven.compose.protostore.data.SettingsDataSource
 import com.sapuseven.untis.core.ui.R
 import com.sapuseven.untis.core.ui.branding.LocalIsDarkTheme
+import com.sapuseven.untis.core.ui.common.LocalAnimationSpeedScale
 import com.sapuseven.untis.core.ui.common.SquircleShape
 import com.sapuseven.untis.core.ui.common.UltraDialog
 import com.sapuseven.untis.core.ui.common.UltraHaptic
@@ -55,6 +56,7 @@ import com.sapuseven.untis.core.ui.common.UltraPalette
 import com.sapuseven.untis.core.ui.common.UltraSurfaceCard
 import com.sapuseven.untis.core.ui.common.UltraSwitchPreference
 import com.sapuseven.untis.core.ui.common.rememberUltraHaptics
+import com.sapuseven.untis.core.ui.common.ultraSpring
 import com.sapuseven.untis.core.ui.theme.PresetThemeColors
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
@@ -104,11 +106,14 @@ fun PreferenceGroup(
 				.fillMaxWidth()
 				.padding(horizontal = 12.dp)
 		) {
+			val speedScale = LocalAnimationSpeedScale.current
 			CompositionLocalProvider(LocalInsidePreferenceGroup provides true) {
 				Column(
 					modifier = Modifier
 						.fillMaxWidth()
-						.animateContentSize(animationSpec = spring(dampingRatio = 0.84f, stiffness = 420f))
+						.animateContentSize(
+							animationSpec = ultraSpring(dampingRatio = 0.84f, baseStiffness = 420f, speedScale = speedScale)
+						)
 				) {
 					content()
 				}

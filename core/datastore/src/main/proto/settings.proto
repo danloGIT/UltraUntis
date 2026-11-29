@@ -129,6 +129,7 @@ message GlobalSettings {
   uint32 untisLogoVariant = 8 [default = 2];
   string appLanguage = 9;
   bool onboardingCompleted = 10;
+  bool fastAnimations = 11 [default = false];
 }
 
 message Settings {

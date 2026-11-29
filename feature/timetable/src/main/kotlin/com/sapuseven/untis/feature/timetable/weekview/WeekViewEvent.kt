@@ -60,11 +60,13 @@ import androidx.compose.ui.unit.isSpecified
 import androidx.compose.ui.unit.sp
 import androidx.core.graphics.ColorUtils
 import com.sapuseven.untis.core.ui.branding.LocalIsDarkTheme
+import com.sapuseven.untis.core.ui.common.LocalAnimationSpeedScale
 import com.sapuseven.untis.core.ui.common.SquircleShape
 import com.sapuseven.untis.core.ui.common.UltraHaptic
 import com.sapuseven.untis.core.ui.common.UltraPalette
 import com.sapuseven.untis.core.ui.common.ifNotNull
 import com.sapuseven.untis.core.ui.common.rememberUltraHaptics
+import com.sapuseven.untis.core.ui.common.ultraDuration
 import com.sapuseven.untis.core.ui.common.ultraPressScale
 import kotlinx.datetime.Clock
 import kotlinx.datetime.LocalDate
@@ -286,24 +288,25 @@ fun <T> WeekViewEvent(
 
 	val palette = event.eventStyle.resolvePalette()
 	val baseTextStyle = event.eventStyle.textStyle()
+	val speedScale = LocalAnimationSpeedScale.current
 	val animatedContainerColor by animateColorAsState(
 		targetValue = palette.containerColor,
-		animationSpec = tween(durationMillis = 220, easing = FastOutSlowInEasing),
+		animationSpec = tween(durationMillis = ultraDuration(220, speedScale), easing = FastOutSlowInEasing),
 		label = "eventContainerColor",
 	)
 	val animatedPastContainerColor by animateColorAsState(
 		targetValue = palette.pastContainerColor,
-		animationSpec = tween(durationMillis = 220, easing = FastOutSlowInEasing),
+		animationSpec = tween(durationMillis = ultraDuration(220, speedScale), easing = FastOutSlowInEasing),
 		label = "eventPastContainerColor",
 	)
 	val animatedPrimaryText by animateColorAsState(
 		targetValue = palette.primaryTextColor,
-		animationSpec = tween(durationMillis = 260, easing = FastOutSlowInEasing),
+		animationSpec = tween(durationMillis = ultraDuration(260, speedScale), easing = FastOutSlowInEasing),
 		label = "eventPrimaryText",
 	)
 	val animatedSecondaryText by animateColorAsState(
 		targetValue = palette.secondaryTextColor,
-		animationSpec = tween(durationMillis = 260, easing = FastOutSlowInEasing),
+		animationSpec = tween(durationMillis = ultraDuration(260, speedScale), easing = FastOutSlowInEasing),
 		label = "eventSecondaryText",
 	)
 	val isFullDayEvent = event.data == null

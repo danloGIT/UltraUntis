@@ -11,11 +11,13 @@ import com.sapuseven.untis.core.model.timetable.Timetable
 import com.sapuseven.untis.core.model.user.User
 import com.sapuseven.untis.feature.timetable.mapper.TimetableMapper
 import com.sapuseven.untis.feature.timetable.weekview.WeekViewEvent
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.withContext
 import kotlinx.datetime.Instant
 import kotlinx.datetime.LocalDate
 
@@ -31,6 +33,7 @@ class TimetablePageManager(
 			events = emptyMap(),
 			rawTimetables = emptyMap(),
 			lastRefresh = emptyMap(),
+			dataRefreshVersions = emptyMap(),
 			isLoading = false,
 			errors = emptyMap(),
 		)
@@ -99,10 +102,21 @@ class TimetablePageManager(
 			logDebug("Loaded timetable page=$page periods=${timetable.periods.size} events=${events.size} timestamp=${timetable.timestamp}")
 
 			pagerState.update {
+				val nextRefreshVersion = if (!timetable.fromCache) {
+					(it.dataRefreshVersions[page] ?: 0) + 1
+				} else {
+					it.dataRefreshVersions[page] ?: 0
+				}
+				val updatedVersions = if (nextRefreshVersion > 0) {
+					it.dataRefreshVersions + (page to nextRefreshVersion)
+				} else {
+					it.dataRefreshVersions
+				}
 				it.copy(
 					lastRefresh = it.lastRefresh + (page to timetable.timestamp),
 					events = it.events + (page to events),
 					rawTimetables = it.rawTimetables + (page to (element.type to timetable)),
+					dataRefreshVersions = updatedVersions,
 					errors = it.errors - page,
 				)
 			}
@@ -160,8 +174,12 @@ class TimetablePageManager(
 	suspend fun preloadPages(page: Int, element: Element, forceReloadAll: Boolean = false) {
 		pagerState.update { it.copy(isLoading = true, errors = it.errors - page) }
 		try {
-			val targetPages = ((page - 1)..(page + 1))
-				.filter { forceReloadAll || it !in pagerState.value.events.keys }
+			val targetPages = buildList {
+				if (forceReloadAll || page !in pagerState.value.events.keys) add(page)
+				listOf(page - 1, page + 1).forEach { adj ->
+					if (forceReloadAll || adj !in pagerState.value.events.keys) add(adj)
+				}
+			}
 			if (targetPages.isNotEmpty()) {
 				logDebug("Preloading pages=$targetPages center=$page elementId=${element.id}")
 				coroutineScope {
@@ -177,10 +195,27 @@ class TimetablePageManager(
 		}
 	}
 
+	/**
+	 * Silently populates an extended multi-week lesson cache around [centerPage] without
+	 * showing loading indicators or surfacing background errors to the UI.
+	 */
+	suspend fun warmExtendedCache(centerPage: Int, element: Element) = withContext(Dispatchers.IO) {
+		val extendedPages = ((centerPage - 3)..(centerPage + 4))
+			.filter { it !in pagerState.value.rawTimetables.keys }
+		if (extendedPages.isEmpty()) return@withContext
+		val activeElement = if (isPersonalStudentRequest(element)) fallbackClassElement ?: element else element
+		extendedPages.forEach { targetPage ->
+			runCatching {
+				collectTimetable(targetPage, activeElement, FromCache.CACHED_THEN_LOAD)
+			}
+		}
+	}
+
 	data class PagerState(
 		val events: Map<Int, List<WeekViewEvent<Period>>> = emptyMap(),
 		val rawTimetables: Map<Int, Pair<ElementType, Timetable>> = emptyMap(),
 		val lastRefresh: Map<Int, Instant> = emptyMap(),
+		val dataRefreshVersions: Map<Int, Int> = emptyMap(),
 		val isLoading: Boolean = false,
 		val errors: Map<Int, String> = emptyMap(),
 	) {

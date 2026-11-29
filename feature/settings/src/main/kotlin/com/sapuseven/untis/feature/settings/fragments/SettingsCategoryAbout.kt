@@ -11,8 +11,12 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalUriHandler
@@ -20,8 +24,11 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
+import com.sapuseven.untis.core.ui.branding.AppBrand
 import com.sapuseven.untis.core.ui.branding.BrandHeroBanner
 import com.sapuseven.untis.core.ui.common.UltraDialog
+import com.sapuseven.untis.core.ui.common.UltraHaptic
+import com.sapuseven.untis.core.ui.common.rememberUltraHaptics
 import com.sapuseven.untis.core.ui.preferences.Preference
 import com.sapuseven.untis.core.ui.preferences.PreferenceGroup
 import com.sapuseven.untis.feature.settings.R
@@ -38,9 +45,28 @@ import top.yukonga.miuix.kmp.basic.TextButton
 fun SettingsCategoryAbout(navController: NavController) {
 	val uriHandler = LocalUriHandler.current
 	val externalSourceDialog = remember { mutableStateOf(false) }
+	val performHaptic = rememberUltraHaptics()
+	var headerTapCount by remember { mutableIntStateOf(0) }
+	var lastHeaderTapMs by remember { mutableLongStateOf(0L) }
+	var showEasterEgg by remember { mutableStateOf(false) }
 
 	BrandHeroBanner(
 		subtitle = stringResource(id = R.string.feature_settings_app_desc),
+		brand = AppBrand.ULTRA_UNTIS,
+		showChevron = false,
+		onClick = {
+			val now = System.currentTimeMillis()
+			val nextCount = if (now - lastHeaderTapMs <= 2_500L) headerTapCount + 1 else 1
+			lastHeaderTapMs = now
+			if (nextCount >= 5) {
+				headerTapCount = 0
+				performHaptic(UltraHaptic.Confirm)
+				showEasterEgg = true
+			} else {
+				headerTapCount = nextCount
+				performHaptic(UltraHaptic.Tick)
+			}
+		},
 		modifier = Modifier
 			.fillMaxWidth()
 			.padding(horizontal = 12.dp, vertical = 4.dp),
@@ -153,4 +179,9 @@ fun SettingsCategoryAbout(navController: NavController) {
 			}
 		}
 	}
+
+	AboutEasterEggOverlay(
+		show = showEasterEgg,
+		onDismiss = { showEasterEgg = false },
+	)
 }

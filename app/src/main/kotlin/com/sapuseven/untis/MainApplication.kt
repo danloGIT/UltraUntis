@@ -14,7 +14,9 @@ import com.sapuseven.untis.worker.DailyWorker
 import com.sapuseven.untis.worker.DailyWorker.Companion.TAG_DAILY_WORK
 import dagger.hilt.android.HiltAndroidApp
 import kotlinx.coroutines.DelicateCoroutinesApi
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.GlobalScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
@@ -30,7 +32,9 @@ class MainApplication : Application(), Configuration.Provider {
 	override fun onCreate() {
 		super.onCreate()
 
-		GlobalScope.launch {
+		GlobalScope.launch(Dispatchers.IO) {
+			// Defer background worker rescheduling slightly so cold startup prioritizes rendering the timetable.
+			delay(4_000L)
 			WorkManager.getInstance(applicationContext).apply {
 				cancelAllWorkByTag(TAG_DAILY_WORK)
 				enqueue(OneTimeWorkRequestBuilder<DailyWorker>().build())

@@ -32,6 +32,7 @@ import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -297,6 +298,16 @@ class TimetableViewModel @AssistedInject constructor(
 		}
 	}
 
+	private var cacheWarmJob: Job? = null
+
+	private fun scheduleCacheWarming(manager: TimetablePageManager, centerPage: Int, element: Element) {
+		cacheWarmJob?.cancel()
+		cacheWarmJob = viewModelScope.launch {
+			delay(500L)
+			manager.warmExtendedCache(centerPage, element)
+		}
+	}
+
 	private fun setupInitialLoading() {
 		combine(
 			pageManager.filterNotNull(),
@@ -307,7 +318,9 @@ class TimetableViewModel @AssistedInject constructor(
 					runCatching {
 						Log.d(TAG, "Initial preload triggered for page=${_uiState.value.currentPage} elementId=${it.id}")
 					}
-					manager.preloadPages(_uiState.value.currentPage, it, forceReloadAll = true)
+					val page = _uiState.value.currentPage
+					manager.preloadPages(page, it, forceReloadAll = true)
+					scheduleCacheWarming(manager, page, it)
 				}
 			}
 			.launchIn(viewModelScope)
@@ -336,6 +349,7 @@ class TimetableViewModel @AssistedInject constructor(
 			_uiState.value.currentElement?.let { element ->
 				runCatching { Log.d(TAG, "onPageChanged page=$page elementId=${element.id}") }
 				manager.preloadPages(page, element)
+				scheduleCacheWarming(manager, page, element)
 			}
 		}
 	}

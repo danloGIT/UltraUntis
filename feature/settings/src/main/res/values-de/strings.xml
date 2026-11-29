@@ -492,4 +492,6 @@
         <item quantity="one">%1$d Hinweis aktiv</item>
         <item quantity="other">%1$d Hinweise aktiv</item>
     </plurals>
+    <string name="feature_settings_preference_fast_animations_enable">Schnellere Animationen</string>
+    <string name="feature_settings_preference_fast_animations_enable_desc">Bildschirmübergänge, Schalter und UI-Bewegungen beschleunigen</string>
 </resources>

@@ -517,4 +517,6 @@
 		<item quantity="one">%1$d alert active</item>
 		<item quantity="other">%1$d alerts active</item>
 	</plurals>
+	<string name="feature_settings_preference_fast_animations_enable">Faster animations</string>
+	<string name="feature_settings_preference_fast_animations_enable_desc">Speed up screen transitions, switches, and UI motion</string>
 </resources>

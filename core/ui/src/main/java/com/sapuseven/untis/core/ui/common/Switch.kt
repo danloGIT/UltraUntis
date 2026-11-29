@@ -65,6 +65,7 @@ fun UltraSwitch(
 	val density = LocalDensity.current
 	val scope = rememberCoroutineScope()
 	val performHaptic = rememberUltraHaptics()
+	val speedScale = LocalAnimationSpeedScale.current
 
 	val currentChecked by rememberUpdatedState(checked)
 	val currentOnCheckedChange by rememberUpdatedState(onCheckedChange)
@@ -84,19 +85,22 @@ fun UltraSwitch(
 			progressAnim.snapTo(target)
 		} else {
 			launch {
-				transitStretch.animateTo(0.86f, tween(durationMillis = 85, easing = FastOutSlowInEasing))
-				transitStretch.animateTo(0f, spring(dampingRatio = 0.80f, stiffness = 380f))
+				transitStretch.animateTo(
+					0.86f,
+					tween(durationMillis = ultraDuration(85, speedScale), easing = FastOutSlowInEasing),
+				)
+				transitStretch.animateTo(0f, ultraSpring(dampingRatio = 0.80f, baseStiffness = 380f, speedScale = speedScale))
 			}
 			progressAnim.animateTo(
 				targetValue = target,
-				animationSpec = spring(dampingRatio = 0.86f, stiffness = 420f),
+				animationSpec = ultraSpring(dampingRatio = 0.86f, baseStiffness = 420f, speedScale = speedScale),
 			)
 		}
 	}
 
 	val pressStretch by animateFloatAsState(
 		targetValue = if (enabled && (isPressed || isDragging)) 1f else 0f,
-		animationSpec = spring(dampingRatio = 0.78f, stiffness = 500f),
+		animationSpec = ultraSpring(dampingRatio = 0.78f, baseStiffness = 500f, speedScale = speedScale),
 		label = "ultraSwitchPressStretch",
 	)
 
@@ -112,7 +116,7 @@ fun UltraSwitch(
 	}
 	val trackColor by animateColorAsState(
 		targetValue = targetTrackColor,
-		animationSpec = tween(durationMillis = 200, easing = FastOutSlowInEasing),
+		animationSpec = tween(durationMillis = ultraDuration(200, speedScale), easing = FastOutSlowInEasing),
 		label = "ultraSwitchTrackColor",
 	)
 

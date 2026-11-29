@@ -20,6 +20,7 @@ data class Timetable(
 	val endDate: LocalDate,
 	val timestamp: Instant,
 	val periods: List<Period>,
+	val fromCache: Boolean = false,
 )
 
 

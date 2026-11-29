@@ -331,4 +331,49 @@ internal class TimetablePageManagerTest {
 		assertTrue(events[0].eventStyle === EventStyle.Regular)
 		assertTrue(events[1].eventStyle is EventStyle.Custom)
 	}
+
+	@Test
+	fun loadPage_emitsCachedFirstAndIncrementsRefreshVersionOnNetworkUpdate() = runTest {
+		val cachedTimetable = Timetable(
+			startDate = LocalDate(2026, 11, 23),
+			endDate = LocalDate(2026, 11, 27),
+			timestamp = Instant.parse("2026-11-23T08:00:00Z"),
+			periods = listOf(samplePeriod(id = 100L)),
+			fromCache = true,
+		)
+		val freshTimetable = Timetable(
+			startDate = LocalDate(2026, 11, 23),
+			endDate = LocalDate(2026, 11, 27),
+			timestamp = Instant.parse("2026-11-23T09:00:00Z"),
+			periods = listOf(samplePeriod(id = 100L), samplePeriod(id = 101L)),
+			fromCache = false,
+		)
+
+		var cachedEventCount: Int? = null
+		var cachedRefreshVersion: Int? = -1
+		lateinit var manager: TimetablePageManager
+		val getTimetable = mockk<GetTimetableUseCase>()
+		every {
+			getTimetable(testUser, testElement, 0, FromCache.CACHED_THEN_LOAD)
+		} returns flow {
+			emit(cachedTimetable)
+			cachedEventCount = manager.pagerState.value.events[0]?.size
+			cachedRefreshVersion = manager.pagerState.value.dataRefreshVersions[0]
+			emit(freshTimetable)
+		}
+
+		manager = TimetablePageManager(
+			getTimetable = getTimetable,
+			timetableMapper = TimetableMapper(),
+			user = testUser,
+		)
+		manager.loadPage(page = 0, element = testElement, skipCache = false)
+
+		assertEquals(1, cachedEventCount)
+		assertNull(cachedRefreshVersion)
+
+		val state = manager.pagerState.value
+		assertEquals(2, state.events[0]?.size)
+		assertEquals(1, state.dataRefreshVersions[0])
+	}
 }

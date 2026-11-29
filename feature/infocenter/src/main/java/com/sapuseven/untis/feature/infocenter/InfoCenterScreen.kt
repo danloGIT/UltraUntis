@@ -34,12 +34,15 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.compose.currentBackStackEntryAsState
 import com.sapuseven.untis.core.ui.animation.fullscreenDialogAnimationEnter
 import com.sapuseven.untis.core.ui.animation.fullscreenDialogAnimationExit
+import com.sapuseven.untis.core.ui.common.LocalAnimationSpeedScale
 import com.sapuseven.untis.core.ui.common.LocalBackdrop
 import com.sapuseven.untis.core.ui.common.UltraDockItem
 import com.sapuseven.untis.core.ui.common.UltraGlassFloatingDock
 import com.sapuseven.untis.core.ui.common.UltraGlassIconButton
 import com.sapuseven.untis.core.ui.common.UltraGlassScaffold
 import com.sapuseven.untis.core.ui.common.UltraGlassTopAppBar
+import com.sapuseven.untis.core.ui.common.ultraDuration
+import com.sapuseven.untis.core.ui.common.ultraSpring
 import com.sapuseven.untis.core.ui.functional.None
 import com.sapuseven.untis.core.ui.functional.bottomInsets
 import com.sapuseven.untis.feature.infocenter.navigation.InfoCenterRoute
@@ -125,6 +128,7 @@ fun InfoCenterScreen(
 	}
 
 	val selectedIndex = tabs.indexOfFirst { isCurrentRoute(it.route) }.coerceAtLeast(0)
+	val speedScale = LocalAnimationSpeedScale.current
 
 	UltraGlassScaffold(
 		topBar = {
@@ -143,8 +147,10 @@ fun InfoCenterScreen(
 				actions = {
 					AnimatedVisibility(
 						visible = isCurrentRoute(InfoCenterRoute.Absences),
-						enter = fadeIn(tween(200)) + scaleIn(spring(dampingRatio = 0.70f, stiffness = 450f), initialScale = 0.8f),
-						exit = fadeOut(tween(140)) + scaleOut(tween(140), targetScale = 0.8f),
+						enter = fadeIn(tween(ultraDuration(200, speedScale))) +
+							scaleIn(ultraSpring(dampingRatio = 0.70f, baseStiffness = 450f, speedScale = speedScale), initialScale = 0.8f),
+						exit = fadeOut(tween(ultraDuration(140, speedScale))) +
+							scaleOut(tween(ultraDuration(140, speedScale)), targetScale = 0.8f),
 					) {
 						UltraGlassIconButton(onClick = { absenceFilterDialog = true }) {
 							Icon(
@@ -194,15 +200,15 @@ fun InfoCenterScreen(
 				navController = bottomNavController,
 				startDestination = InfoCenterRoute.Messages,
 				enterTransition = {
-					fadeIn(tween(220, easing = FastOutSlowInEasing)) +
-						scaleIn(tween(240, easing = FastOutSlowInEasing), initialScale = 0.97f)
+					fadeIn(tween(ultraDuration(220, speedScale), easing = FastOutSlowInEasing)) +
+						scaleIn(tween(ultraDuration(240, speedScale), easing = FastOutSlowInEasing), initialScale = 0.97f)
 				},
-				exitTransition = { fadeOut(tween(160)) },
+				exitTransition = { fadeOut(tween(ultraDuration(160, speedScale))) },
 				popEnterTransition = {
-					fadeIn(tween(220, easing = FastOutSlowInEasing)) +
-						scaleIn(tween(240, easing = FastOutSlowInEasing), initialScale = 0.97f)
+					fadeIn(tween(ultraDuration(220, speedScale), easing = FastOutSlowInEasing)) +
+						scaleIn(tween(ultraDuration(240, speedScale), easing = FastOutSlowInEasing), initialScale = 0.97f)
 				},
-				popExitTransition = { fadeOut(tween(160)) },
+				popExitTransition = { fadeOut(tween(ultraDuration(160, speedScale))) },
 			) {
 				infoCenterPages()
 			}

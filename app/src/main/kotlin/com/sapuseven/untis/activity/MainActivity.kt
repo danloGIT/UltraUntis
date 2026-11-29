@@ -20,6 +20,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import com.sapuseven.untis.core.ui.branding.LocalAppBrand
+import com.sapuseven.untis.core.ui.common.DEFAULT_ANIMATION_SPEED_SCALE
+import com.sapuseven.untis.core.ui.common.FAST_ANIMATION_SPEED_SCALE
+import com.sapuseven.untis.core.ui.common.LocalAnimationSpeedScale
 import com.sapuseven.untis.core.ui.glass.LocalLiquidGlassConfig
 import com.sapuseven.untis.core.ui.locale.AppLocaleManager
 import com.sapuseven.untis.core.ui.theme.AppTheme
@@ -92,6 +95,8 @@ class MainActivity : ComponentActivity() {
 			val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 			val appBrand by viewModel.appBrand.collectAsStateWithLifecycle()
 			val liquidGlassConfig by viewModel.liquidGlassConfig.collectAsStateWithLifecycle()
+			val fastAnimations by viewModel.fastAnimations.collectAsStateWithLifecycle()
+			val animationSpeedScale = if (fastAnimations) FAST_ANIMATION_SPEED_SCALE else DEFAULT_ANIMATION_SPEED_SCALE
 
 			if (!uiState.shouldKeepSplashScreen()) {
 				val initialStartDestination = remember {
@@ -104,6 +109,7 @@ class MainActivity : ComponentActivity() {
 				CompositionLocalProvider(
 					LocalAppBrand provides appBrand,
 					LocalLiquidGlassConfig provides liquidGlassConfig,
+					LocalAnimationSpeedScale provides animationSpeedScale,
 				) {
 					AppTheme(
 						darkTheme = themeSettings.darkTheme,

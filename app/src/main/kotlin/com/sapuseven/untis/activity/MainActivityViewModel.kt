@@ -50,6 +50,14 @@ class MainActivityViewModel @Inject constructor(
 			started = SharingStarted.WhileSubscribed(5_000),
 		)
 
+	val fastAnimations: StateFlow<Boolean> = globalSettingsDataSource.getSettings()
+		.map { it.fastAnimations }
+		.stateIn(
+			scope = viewModelScope,
+			initialValue = false,
+			started = SharingStarted.WhileSubscribed(5_000),
+		)
+
 	val uiState = combine(
 		userRepository.observeActiveUser(),
 		userSettingsDataSource.getSettings(),

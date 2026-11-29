@@ -16,6 +16,8 @@ import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.rememberNavController
 import com.sapuseven.untis.core.model.timetable.ElementType
+import com.sapuseven.untis.core.ui.common.LocalAnimationSpeedScale
+import com.sapuseven.untis.core.ui.common.ultraDuration
 import com.sapuseven.untis.feature.infocenter.navigation.infoCenterRoute
 import com.sapuseven.untis.feature.infocenter.navigation.infoCenterScreen
 import com.sapuseven.untis.feature.login.navigation.loginScreen
@@ -39,28 +41,29 @@ fun AppNavHost(
 	startDestination: Any
 ) {
 	val fluidEasing = CubicBezierEasing(0.22f, 1f, 0.36f, 1f)
+	val speedScale = LocalAnimationSpeedScale.current
 	SharedTransitionLayout {
 		NavHost(
 			modifier = modifier,
 			navController = navController,
 			startDestination = startDestination,
 			enterTransition = {
-				fadeIn(tween(260, easing = fluidEasing)) +
-					slideInHorizontally(tween(320, easing = fluidEasing)) { it }
+				fadeIn(tween(ultraDuration(260, speedScale), easing = fluidEasing)) +
+					slideInHorizontally(tween(ultraDuration(320, speedScale), easing = fluidEasing)) { it }
 			},
 			exitTransition = {
-				fadeOut(tween(200, easing = fluidEasing)) +
-					scaleOut(tween(320, easing = fluidEasing), targetScale = 0.95f) +
-					slideOutHorizontally(tween(320, easing = fluidEasing)) { -it / 4 }
+				fadeOut(tween(ultraDuration(200, speedScale), easing = fluidEasing)) +
+					scaleOut(tween(ultraDuration(320, speedScale), easing = fluidEasing), targetScale = 0.95f) +
+					slideOutHorizontally(tween(ultraDuration(320, speedScale), easing = fluidEasing)) { -it / 4 }
 			},
 			popEnterTransition = {
-				fadeIn(tween(240, easing = fluidEasing)) +
-					scaleIn(tween(320, easing = fluidEasing), initialScale = 0.95f) +
-					slideInHorizontally(tween(320, easing = fluidEasing)) { -it / 4 }
+				fadeIn(tween(ultraDuration(240, speedScale), easing = fluidEasing)) +
+					scaleIn(tween(ultraDuration(320, speedScale), easing = fluidEasing), initialScale = 0.95f) +
+					slideInHorizontally(tween(ultraDuration(320, speedScale), easing = fluidEasing)) { -it / 4 }
 			},
 			popExitTransition = {
-				fadeOut(tween(220, easing = fluidEasing)) +
-					slideOutHorizontally(tween(300, easing = fluidEasing)) { it }
+				fadeOut(tween(ultraDuration(220, speedScale), easing = fluidEasing)) +
+					slideOutHorizontally(tween(ultraDuration(300, speedScale), easing = fluidEasing)) { it }
 			},
 		) {
 			loginScreen(

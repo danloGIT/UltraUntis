@@ -218,6 +218,7 @@ fun BrandHeroBanner(
 	isDarkTheme: Boolean = LocalIsDarkTheme.current,
 	isOledTheme: Boolean = LocalIsOledTheme.current,
 	onClick: (() -> Unit)? = null,
+	showChevron: Boolean = onClick != null,
 ) {
 	val heroShape = SquircleShape(22.dp)
 	val baseCard = UltraPalette.card(isDarkTheme, isOledTheme)
@@ -305,7 +306,7 @@ fun BrandHeroBanner(
 					fontWeight = FontWeight.Medium,
 					color = UltraPalette.textSecondary(isDarkTheme),
 				)
-				if (onClick != null) {
+				if (showChevron) {
 					Icon(
 						imageVector = MiuixIcons.Glass.ChevronForward,
 						contentDescription = null,

@@ -23,9 +23,12 @@ import com.sapuseven.untis.core.datastore.model.DarkTheme
 import com.sapuseven.untis.core.ui.branding.AppBrand
 import com.sapuseven.untis.core.ui.branding.AppIdentityManager
 import com.sapuseven.untis.core.ui.branding.LocalIsDarkTheme
+import com.sapuseven.untis.core.ui.common.LocalAnimationSpeedScale
 import com.sapuseven.untis.core.ui.common.UltraHaptic
 import com.sapuseven.untis.core.ui.common.UltraSwitchPreference
 import com.sapuseven.untis.core.ui.common.rememberUltraHaptics
+import com.sapuseven.untis.core.ui.common.ultraDuration
+import com.sapuseven.untis.core.ui.common.ultraSpring
 import com.sapuseven.untis.core.ui.preferences.ColorPreference
 import com.sapuseven.untis.core.ui.preferences.ConfirmDialogPreference
 import com.sapuseven.untis.core.ui.preferences.ListPreference
@@ -45,6 +48,7 @@ fun SettingsCategoryStyling(viewModel: SettingsViewModel) {
 	val context = LocalContext.current
 	val isDark = LocalIsDarkTheme.current
 	val performHaptic = rememberUltraHaptics()
+	val speedScale = LocalAnimationSpeedScale.current
 	val disguiseAsUntis by viewModel.disguiseAsUntis.collectAsStateWithLifecycle()
 	val untisLogoVariant by viewModel.untisLogoVariant.collectAsStateWithLifecycle()
 	val currentBrand = AppBrand.fromSettings(disguiseAsUntis, untisLogoVariant)
@@ -77,8 +81,10 @@ fun SettingsCategoryStyling(viewModel: SettingsViewModel) {
 
 		AnimatedVisibility(
 			visible = disguiseAsUntis,
-			enter = fadeIn(tween(220)) + expandVertically(spring(dampingRatio = 0.84f, stiffness = 420f)),
-			exit = fadeOut(tween(150)) + shrinkVertically(spring(dampingRatio = 0.88f, stiffness = 480f)),
+			enter = fadeIn(tween(ultraDuration(220, speedScale))) +
+				expandVertically(ultraSpring(dampingRatio = 0.84f, baseStiffness = 420f, speedScale = speedScale)),
+			exit = fadeOut(tween(ultraDuration(150, speedScale))) +
+				shrinkVertically(ultraSpring(dampingRatio = 0.88f, baseStiffness = 480f, speedScale = speedScale)),
 		) {
 			ListPreference(
 				title = stringResource(id = R.string.feature_settings_preference_untis_logo_variant),
