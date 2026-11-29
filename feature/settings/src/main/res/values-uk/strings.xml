@@ -509,4 +509,6 @@
     </plurals>
     <string name="feature_settings_preference_fast_animations_enable">Швидші анімації</string>
     <string name="feature_settings_preference_fast_animations_enable_desc">Пришвидшити переходи екранів, перемикачі та анімації інтерфейсу</string>
+    <string name="feature_settings_preference_info_thanks">Подяки</string>
+    <string name="feature_settings_preference_info_thanks_betteruntis_desc">Створено на основі відкритого фундаменту BetterUntis від SapuSeven</string>
 </resources>

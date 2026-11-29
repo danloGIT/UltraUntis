@@ -1,6 +1,6 @@
 
 plugins {
-	alias(libs.plugins.betteruntis.android.library)
+	alias(libs.plugins.ultrauntis.android.library)
 	id("com.google.devtools.ksp")
 }
 

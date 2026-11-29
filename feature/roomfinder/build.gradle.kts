@@ -1,6 +1,6 @@
 plugins {
-	alias(libs.plugins.betteruntis.android.feature)
-	alias(libs.plugins.betteruntis.android.library.compose)
+	alias(libs.plugins.ultrauntis.android.feature)
+	alias(libs.plugins.ultrauntis.android.library.compose)
 }
 
 android {

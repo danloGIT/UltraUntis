@@ -147,6 +147,22 @@ fun SettingsCategoryAbout(navController: NavController) {
 		)
 	}
 
+	Spacer(Modifier.height(4.dp))
+
+	PreferenceGroup(stringResource(id = R.string.feature_settings_preference_info_thanks)) {
+		Preference(
+			title = stringResource(R.string.feature_settings_preference_info_thanks_betteruntis_title),
+			summary = stringResource(R.string.feature_settings_preference_info_thanks_betteruntis_desc),
+			onClick = { uriHandler.openUri("https://github.com/SapuSeven/BetterUntis") },
+			leadingContent = {
+				Icon(
+					painter = painterResource(R.drawable.settings_about_contributor),
+					contentDescription = null
+				)
+			}
+		)
+	}
+
 	UltraDialog(
 		show = externalSourceDialog.value,
 		title = stringResource(id = R.string.feature_settings_preference_info_privacy),

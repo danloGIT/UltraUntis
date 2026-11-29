@@ -1,7 +1,7 @@
 import org.openapitools.generator.gradle.plugin.tasks.GenerateTask
 
 plugins {
-	alias(libs.plugins.betteruntis.jvm.library)
+	alias(libs.plugins.ultrauntis.jvm.library)
 	alias(libs.plugins.kotlin.serialization)
 	alias(libs.plugins.openapi.generator)
 }

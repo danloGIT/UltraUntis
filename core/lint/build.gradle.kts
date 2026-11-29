@@ -1,5 +1,5 @@
 plugins {
-	alias(libs.plugins.betteruntis.jvm.library)
+	alias(libs.plugins.ultrauntis.jvm.library)
 }
 
 dependencies {

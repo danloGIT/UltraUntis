@@ -1,6 +1,6 @@
 plugins {
-	alias(libs.plugins.betteruntis.android.library)
-	alias(libs.plugins.betteruntis.hilt)
+	alias(libs.plugins.ultrauntis.android.library)
+	alias(libs.plugins.ultrauntis.hilt)
 	id("kotlinx-serialization")
 }
 

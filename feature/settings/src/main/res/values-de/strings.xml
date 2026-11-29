@@ -494,4 +494,6 @@
     </plurals>
     <string name="feature_settings_preference_fast_animations_enable">Schnellere Animationen</string>
     <string name="feature_settings_preference_fast_animations_enable_desc">Bildschirmübergänge, Schalter und UI-Bewegungen beschleunigen</string>
+    <string name="feature_settings_preference_info_thanks">Danksagung</string>
+    <string name="feature_settings_preference_info_thanks_betteruntis_desc">Basiert auf dem Open-Source-Fundament von SapuSevens BetterUntis</string>
 </resources>

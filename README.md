@@ -58,6 +58,13 @@ Automatic crash/error telemetry (Sentry) has been removed. All personal homework
 
 ---
 
+## Thanks
+
+- **[BetterUntis](https://github.com/SapuSeven/BetterUntis)** by SapuSeven and its contributors — UltraUntis is built upon BetterUntis's open-source Untis client architecture and API foundation.
+- **[Miuix](https://github.com/compose-miuix-ui/miuix)** and the open-source Android/Compose community.
+
+---
+
 ## License
 
 This project is licensed under the **GNU General Public License v3.0 (GPL-3.0)** — see the [LICENSE](LICENSE) file for the full license text.

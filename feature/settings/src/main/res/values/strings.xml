@@ -519,4 +519,7 @@
 	</plurals>
 	<string name="feature_settings_preference_fast_animations_enable">Faster animations</string>
 	<string name="feature_settings_preference_fast_animations_enable_desc">Speed up screen transitions, switches, and UI motion</string>
+	<string name="feature_settings_preference_info_thanks">Thanks</string>
+	<string name="feature_settings_preference_info_thanks_betteruntis_title" translatable="false">BetterUntis</string>
+	<string name="feature_settings_preference_info_thanks_betteruntis_desc">Built upon SapuSeven\'s open-source BetterUntis foundation</string>
 </resources>

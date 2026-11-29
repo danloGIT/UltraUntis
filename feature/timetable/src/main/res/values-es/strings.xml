@@ -238,7 +238,7 @@
     <string name="feature_timetable_roomfinder_item_desc_free_week">Esta aula está libre por el resto de la semana.</string>
     <string name="feature_timetable_roomfinder_no_rooms">No hay aulas para mostrar.\nToque + para añadir una.</string>
     <string name="feature_timetable_settings_recommend_hide">No mostrar nuevamente</string>
-    <string name="feature_timetable_settings_recommend_message">Si disfruta de Better Untis, compártalo con sus amistades.</string>
+    <string name="feature_timetable_settings_recommend_message">Si disfruta de UltraUntis, compártalo con sus amistades.</string>
     <string name="feature_timetable_settings_recommend_share">Compartir</string>
     <string name="feature_timetable_widget_timetable">Horario</string>
     <string name="feature_timetable_datepicker_select">Seleccionar fecha</string>

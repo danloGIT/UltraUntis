@@ -43,59 +43,59 @@ tasks {
 gradlePlugin {
 	plugins {
 		register("androidApplication") {
-			id = libs.plugins.betteruntis.android.application.asProvider().get().pluginId
+			id = libs.plugins.ultrauntis.android.application.asProvider().get().pluginId
 			implementationClass = "AndroidApplicationConventionPlugin"
 		}
 		register("androidApplicationCompose") {
-			id = libs.plugins.betteruntis.android.application.compose.get().pluginId
+			id = libs.plugins.ultrauntis.android.application.compose.get().pluginId
 			implementationClass = "AndroidApplicationComposeConventionPlugin"
 		}
 		register("androidApplicationSentry") {
-			id = libs.plugins.betteruntis.android.application.sentry.get().pluginId
+			id = libs.plugins.ultrauntis.android.application.sentry.get().pluginId
 			implementationClass = "AndroidApplicationSentryConventionPlugin"
 		}
 //		register("androidApplicationJacoco") {
-//			id = libs.plugins.betteruntis.android.application.jacoco.get().pluginId
+//			id = libs.plugins.ultrauntis.android.application.jacoco.get().pluginId
 //			implementationClass = "AndroidApplicationJacocoConventionPlugin"
 //		}
 		register("androidFeature") {
-			id = libs.plugins.betteruntis.android.feature.get().pluginId
+			id = libs.plugins.ultrauntis.android.feature.get().pluginId
 			implementationClass = "AndroidFeatureConventionPlugin"
 		}
 		register("androidLibrary") {
-			id = libs.plugins.betteruntis.android.library.asProvider().get().pluginId
+			id = libs.plugins.ultrauntis.android.library.asProvider().get().pluginId
 			implementationClass = "AndroidLibraryConventionPlugin"
 		}
 		register("androidLibraryCompose") {
-			id = libs.plugins.betteruntis.android.library.compose.get().pluginId
+			id = libs.plugins.ultrauntis.android.library.compose.get().pluginId
 			implementationClass = "AndroidLibraryComposeConventionPlugin"
 		}
 //		register("androidLibraryJacoco") {
-//			id = libs.plugins.betteruntis.android.library.jacoco.get().pluginId
+//			id = libs.plugins.ultrauntis.android.library.jacoco.get().pluginId
 //			implementationClass = "AndroidLibraryJacocoConventionPlugin"
 //		}
 //		register("androidTest") {
-//			id = libs.plugins.betteruntis.android.test.get().pluginId
+//			id = libs.plugins.ultrauntis.android.test.get().pluginId
 //			implementationClass = "AndroidTestConventionPlugin"
 //		}
 		register("hilt") {
-			id = libs.plugins.betteruntis.hilt.get().pluginId
+			id = libs.plugins.ultrauntis.hilt.get().pluginId
 			implementationClass = "HiltConventionPlugin"
 		}
 		register("androidRoom") {
-			id = libs.plugins.betteruntis.android.room.get().pluginId
+			id = libs.plugins.ultrauntis.android.room.get().pluginId
 			implementationClass = "AndroidRoomConventionPlugin"
 		}
 		register("androidFlavors") {
-			id = libs.plugins.betteruntis.android.flavors.get().pluginId
+			id = libs.plugins.ultrauntis.android.flavors.get().pluginId
 			implementationClass = "AndroidFlavorsConventionPlugin"
 		}
 		register("androidLint") {
-			id = libs.plugins.betteruntis.android.lint.get().pluginId
+			id = libs.plugins.ultrauntis.android.lint.get().pluginId
 			implementationClass = "AndroidLintConventionPlugin"
 		}
 		register("jvmLibrary") {
-			id = libs.plugins.betteruntis.jvm.library.get().pluginId
+			id = libs.plugins.ultrauntis.jvm.library.get().pluginId
 			implementationClass = "JvmLibraryConventionPlugin"
 		}
 	}

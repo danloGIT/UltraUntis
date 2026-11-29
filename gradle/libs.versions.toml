@@ -185,14 +185,14 @@ room = { id = "androidx.room", version.ref = "androidx-room" }
 sentry = { id = "io.sentry.android.gradle", version.ref = "sentry-gradle" }
 
 # Plugins defined by this project
-betteruntis-android-application = { id = "betteruntis.android.application" }
-betteruntis-android-application-compose = { id = "betteruntis.android.application.compose" }
-betteruntis-android-application-sentry = { id = "betteruntis.android.application.sentry" }
-betteruntis-android-feature = { id = "betteruntis.android.feature" }
-betteruntis-android-flavors = { id = "betteruntis.android.flavors" }
-betteruntis-android-library = { id = "betteruntis.android.library" }
-betteruntis-android-library-compose = { id = "betteruntis.android.library.compose" }
-betteruntis-android-lint = { id = "betteruntis.android.lint" }
-betteruntis-android-room = { id = "betteruntis.android.room" }
-betteruntis-hilt = { id = "betteruntis.hilt" }
-betteruntis-jvm-library = { id = "betteruntis.jvm.library" }
+ultrauntis-android-application = { id = "ultrauntis.android.application" }
+ultrauntis-android-application-compose = { id = "ultrauntis.android.application.compose" }
+ultrauntis-android-application-sentry = { id = "ultrauntis.android.application.sentry" }
+ultrauntis-android-feature = { id = "ultrauntis.android.feature" }
+ultrauntis-android-flavors = { id = "ultrauntis.android.flavors" }
+ultrauntis-android-library = { id = "ultrauntis.android.library" }
+ultrauntis-android-library-compose = { id = "ultrauntis.android.library.compose" }
+ultrauntis-android-lint = { id = "ultrauntis.android.lint" }
+ultrauntis-android-room = { id = "ultrauntis.android.room" }
+ultrauntis-hilt = { id = "ultrauntis.hilt" }
+ultrauntis-jvm-library = { id = "ultrauntis.jvm.library" }

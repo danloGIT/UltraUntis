@@ -3,8 +3,8 @@ import org.gradle.internal.extensions.stdlib.capitalized
 import org.gradle.kotlin.dsl.named
 
 plugins {
-	alias(libs.plugins.betteruntis.android.library)
-	alias(libs.plugins.betteruntis.hilt)
+	alias(libs.plugins.ultrauntis.android.library)
+	alias(libs.plugins.ultrauntis.hilt)
 	alias(libs.plugins.protobuf)
 	id("kotlinx-serialization")
 }

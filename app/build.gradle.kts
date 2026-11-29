@@ -3,10 +3,10 @@ import java.util.Date
 import java.util.Properties
 
 plugins {
-	alias(libs.plugins.betteruntis.android.application)
-	alias(libs.plugins.betteruntis.android.application.compose)
-	alias(libs.plugins.betteruntis.android.flavors)
-	alias(libs.plugins.betteruntis.hilt)
+	alias(libs.plugins.ultrauntis.android.application)
+	alias(libs.plugins.ultrauntis.android.application.compose)
+	alias(libs.plugins.ultrauntis.android.flavors)
+	alias(libs.plugins.ultrauntis.hilt)
 
 	alias(libs.plugins.mikepenz.aboutlibraries)
 	alias(libs.plugins.mannodermaus.android.junit5)

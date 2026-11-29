@@ -7,8 +7,8 @@ import org.gradle.kotlin.dsl.dependencies
 class AndroidFeatureConventionPlugin : Plugin<Project> {
 	override fun apply(target: Project) {
 		with(target) {
-			apply(plugin = "betteruntis.android.library")
-			apply(plugin = "betteruntis.hilt")
+			apply(plugin = "ultrauntis.android.library")
+			apply(plugin = "ultrauntis.hilt")
 			apply(plugin = "org.jetbrains.kotlin.plugin.serialization")
 
 			dependencies {

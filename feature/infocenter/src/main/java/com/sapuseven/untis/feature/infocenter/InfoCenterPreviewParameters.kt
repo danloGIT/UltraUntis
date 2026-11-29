@@ -23,7 +23,7 @@ private object PreviewParameterData {
 				Attachment(
 					id = 1,
 					name = "Test attachment",
-					url = "https://sapuseven.com"
+					url = "https://github.com/danloGIT/UltraUntis"
 				)
 			)
 		)
