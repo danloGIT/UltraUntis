@@ -1,0 +1,219 @@
+package com.sapuseven.untis.feature.infocenter
+
+import androidx.annotation.DrawableRes
+import androidx.annotation.StringRes
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.navigation.NavHostController
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.rememberNavController
+import androidx.navigation.compose.currentBackStackEntryAsState
+import com.sapuseven.untis.core.ui.animation.fullscreenDialogAnimationEnter
+import com.sapuseven.untis.core.ui.animation.fullscreenDialogAnimationExit
+import com.sapuseven.untis.core.ui.common.LocalBackdrop
+import com.sapuseven.untis.core.ui.common.UltraDockItem
+import com.sapuseven.untis.core.ui.common.UltraGlassFloatingDock
+import com.sapuseven.untis.core.ui.common.UltraGlassIconButton
+import com.sapuseven.untis.core.ui.common.UltraGlassScaffold
+import com.sapuseven.untis.core.ui.common.UltraGlassTopAppBar
+import com.sapuseven.untis.core.ui.functional.None
+import com.sapuseven.untis.core.ui.functional.bottomInsets
+import com.sapuseven.untis.feature.infocenter.navigation.InfoCenterRoute
+import com.sapuseven.untis.feature.infocenter.navigation.infoCenterPages
+import com.sapuseven.untis.feature.infocenter.navigation.navigateToInfoCenterAbsences
+import com.sapuseven.untis.feature.infocenter.navigation.navigateToInfoCenterEvents
+import com.sapuseven.untis.feature.infocenter.navigation.navigateToInfoCenterMessages
+import com.sapuseven.untis.feature.infocenter.navigation.navigateToInfoCenterOfficeHours
+import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.basic.ScrollBehavior
+import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.glass.Back
+import top.yukonga.miuix.kmp.icon.glass.Filter
+import top.yukonga.miuix.kmp.theme.MiuixTheme
+
+internal val LocalInfoCenterContentPadding = compositionLocalOf { PaddingValues(0.dp) }
+internal val LocalInfoCenterScrollBehavior = compositionLocalOf<ScrollBehavior?> { null }
+
+private data class InfoCenterTab(
+	val route: Any,
+	@DrawableRes val icon: Int,
+	@DrawableRes val iconActive: Int,
+	@StringRes val label: Int,
+	val navigate: () -> Unit,
+)
+
+@Composable
+fun InfoCenterScreen(
+	viewModel: InfoCenterViewModel = hiltViewModel(),
+	bottomNavController: NavHostController = rememberNavController(),
+	onBackClick: () -> Unit,
+) {
+	var absenceFilterDialog by rememberSaveable { mutableStateOf(false) }
+
+	val currentRoute by bottomNavController.currentBackStackEntryAsState()
+	val showAbsences by viewModel.shouldShowAbsences.collectAsState()
+	val showOfficeHours by viewModel.shouldShowOfficeHours.collectAsState()
+
+	fun <T : Any> isCurrentRoute(route: T) =
+		currentRoute?.destination?.route == route::class.qualifiedName
+
+	val tabs = buildList {
+		add(
+			InfoCenterTab(
+				route = InfoCenterRoute.Messages,
+				icon = R.drawable.feature_infocenter_messages,
+				iconActive = R.drawable.feature_infocenter_messages_active,
+				label = R.string.feature_infocenter_page_messagesofday,
+				navigate = bottomNavController::navigateToInfoCenterMessages
+			)
+		)
+		add(
+			InfoCenterTab(
+				route = InfoCenterRoute.Events,
+				icon = R.drawable.feature_infocenter_events,
+				iconActive = R.drawable.feature_infocenter_events_active,
+				label = R.string.feature_infocenter_page_events,
+				navigate = bottomNavController::navigateToInfoCenterEvents
+			)
+		)
+		if (showAbsences) {
+			add(
+				InfoCenterTab(
+					route = InfoCenterRoute.Absences,
+					icon = R.drawable.feature_infocenter_absences,
+					iconActive = R.drawable.feature_infocenter_absences_active,
+					label = R.string.feature_infocenter_page_absences,
+					navigate = bottomNavController::navigateToInfoCenterAbsences
+				)
+			)
+		}
+		if (showOfficeHours) {
+			add(
+				InfoCenterTab(
+					route = InfoCenterRoute.OfficeHours,
+					icon = R.drawable.feature_infocenter_officehours,
+					iconActive = R.drawable.feature_infocenter_officehours_active,
+					label = R.string.feature_infocenter_page_officehours,
+					navigate = bottomNavController::navigateToInfoCenterOfficeHours
+				)
+			)
+		}
+	}
+
+	val selectedIndex = tabs.indexOfFirst { isCurrentRoute(it.route) }.coerceAtLeast(0)
+
+	UltraGlassScaffold(
+		topBar = {
+			UltraGlassTopAppBar(
+				title = stringResource(id = R.string.feature_infocenter_title),
+				expandable = false,
+				navigationIcon = {
+					UltraGlassIconButton(onClick = onBackClick) {
+						Icon(
+							imageVector = MiuixIcons.Glass.Back,
+							contentDescription = stringResource(id = com.sapuseven.untis.core.ui.R.string.all_back),
+							tint = MiuixTheme.colorScheme.onSurface
+						)
+					}
+				},
+				actions = {
+					AnimatedVisibility(
+						visible = isCurrentRoute(InfoCenterRoute.Absences),
+						enter = fadeIn(tween(200)) + scaleIn(spring(dampingRatio = 0.70f, stiffness = 450f), initialScale = 0.8f),
+						exit = fadeOut(tween(140)) + scaleOut(tween(140), targetScale = 0.8f),
+					) {
+						UltraGlassIconButton(onClick = { absenceFilterDialog = true }) {
+							Icon(
+								imageVector = MiuixIcons.Glass.Filter,
+								contentDescription = null,
+								tint = MiuixTheme.colorScheme.onSurface
+							)
+						}
+					}
+				}
+			)
+		},
+		bottomBar = {
+			val dockItems = tabs.mapIndexed { idx, tab ->
+				val iconRes = if (idx == selectedIndex) tab.iconActive else tab.icon
+				val labelText = stringResource(tab.label)
+				UltraDockItem(
+					label = labelText,
+					icon = { tint ->
+						Icon(
+							painter = painterResource(id = iconRes),
+							contentDescription = labelText,
+							tint = tint,
+							modifier = Modifier.size(20.dp),
+						)
+					},
+				)
+			}
+			UltraGlassFloatingDock(
+				items = dockItems,
+				selectedIndex = selectedIndex,
+				onSelect = { idx -> tabs.getOrNull(idx)?.navigate?.invoke() },
+				backdrop = LocalBackdrop.current,
+				modifier = Modifier
+					.fillMaxWidth()
+					.bottomInsets()
+					.padding(horizontal = 16.dp, vertical = 12.dp),
+			)
+		},
+		contentWindowInsets = WindowInsets.None
+	) { innerPadding ->
+		CompositionLocalProvider(
+			LocalInfoCenterContentPadding provides innerPadding,
+			LocalInfoCenterScrollBehavior provides null,
+		) {
+			NavHost(
+				navController = bottomNavController,
+				startDestination = InfoCenterRoute.Messages,
+				enterTransition = {
+					fadeIn(tween(220, easing = FastOutSlowInEasing)) +
+						scaleIn(tween(240, easing = FastOutSlowInEasing), initialScale = 0.97f)
+				},
+				exitTransition = { fadeOut(tween(160)) },
+				popEnterTransition = {
+					fadeIn(tween(220, easing = FastOutSlowInEasing)) +
+						scaleIn(tween(240, easing = FastOutSlowInEasing), initialScale = 0.97f)
+				},
+				popExitTransition = { fadeOut(tween(160)) },
+			) {
+				infoCenterPages()
+			}
+		}
+	}
+
+	AnimatedVisibility(
+		visible = absenceFilterDialog,
+		enter = fullscreenDialogAnimationEnter(),
+		exit = fullscreenDialogAnimationExit()
+	) {
+		// Reserved for AbsenceFilterDialog
+	}
+}

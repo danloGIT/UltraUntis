@@ -1,0 +1,30 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Literal Untis Sunburst "U" logo centered cleanly inside 66dp safe zone -->
+    <path android:fillColor="#FFFFFFFF" android:pathData="M52.5,24h3.0v6.6h-3.0z" />
+    <path android:fillColor="#FFFFFFFF" android:pathData="M52.5,77.4h3.0v6.6h-3.0z" />
+    <path android:fillColor="#FFFFFFFF" android:pathData="M24,52.5h6.6v3.0h-6.6z" />
+    <path android:fillColor="#FFFFFFFF" android:pathData="M77.4,52.5h6.6v3.0h-6.6z" />
+    <group android:pivotX="54" android:pivotY="54" android:rotation="30">
+        <path android:fillColor="#FFFFFFFF" android:pathData="M52.9,25.0h2.2v5.4h-2.2z" />
+        <path android:fillColor="#FFFFFFFF" android:pathData="M52.9,77.6h2.2v5.4h-2.2z" />
+    </group>
+    <group android:pivotX="54" android:pivotY="54" android:rotation="60">
+        <path android:fillColor="#FFFFFFFF" android:pathData="M52.9,25.0h2.2v5.4h-2.2z" />
+        <path android:fillColor="#FFFFFFFF" android:pathData="M52.9,77.6h2.2v5.4h-2.2z" />
+    </group>
+    <group android:pivotX="54" android:pivotY="54" android:rotation="-30">
+        <path android:fillColor="#FFFFFFFF" android:pathData="M52.9,25.0h2.2v5.4h-2.2z" />
+        <path android:fillColor="#FFFFFFFF" android:pathData="M52.9,77.6h2.2v5.4h-2.2z" />
+    </group>
+    <group android:pivotX="54" android:pivotY="54" android:rotation="-60">
+        <path android:fillColor="#FFFFFFFF" android:pathData="M52.9,25.0h2.2v5.4h-2.2z" />
+        <path android:fillColor="#FFFFFFFF" android:pathData="M52.9,77.6h2.2v5.4h-2.2z" />
+    </group>
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M43.8,42.3 L49.0,42.3 L49.0,55.0 C49.0,58.6 50.9,60.7 54,60.7 C57.1,60.7 59.0,58.6 59.0,55.0 L59.0,42.3 L64.2,42.3 L64.2,55.2 C64.2,61.9 60.1,65.9 54,65.9 C47.9,65.9 43.8,61.9 43.8,55.2 Z" />
+</vector>

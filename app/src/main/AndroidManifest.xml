@@ -1,0 +1,155 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+	xmlns:tools="http://schemas.android.com/tools">
+
+	<uses-feature
+		android:name="android.hardware.camera"
+		android:required="false" />
+
+	<uses-permission android:name="android.permission.INTERNET" />
+	<uses-permission android:name="android.permission.CAMERA" />
+
+	<queries>
+		<package android:name="com.untis.chat" />
+
+		<intent>
+			<action android:name="android.intent.action.VIEW" />
+			<category android:name="android.intent.category.BROWSABLE" />
+			<data
+				android:host="*"
+				android:scheme="https" />
+		</intent>
+	</queries>
+
+	<application
+		android:name=".MainApplication"
+		android:allowBackup="true"
+		android:dataExtractionRules="@xml/data_extraction_rules"
+		android:enableOnBackInvokedCallback="true"
+		android:fullBackupContent="@xml/backup_descriptor"
+		android:hardwareAccelerated="true"
+		android:icon="@mipmap/ic_launcher_ultrauntis"
+		android:label="@string/app_name_ultrauntis"
+		android:roundIcon="@mipmap/ic_launcher_ultrauntis_round"
+		android:supportsRtl="true"
+		android:theme="@style/Theme.BetterUntis.Splash">
+
+		<meta-data
+			android:name="com.google.mlkit.vision.DEPENDENCIES"
+			android:value="barcode_ui" />
+
+		<activity
+			android:name=".activity.MainActivity"
+			android:exported="true"
+			android:launchMode="singleTop"
+			android:windowSoftInputMode="adjustResize">
+
+			<intent-filter>
+				<action android:name="android.intent.action.VIEW" />
+
+				<category android:name="android.intent.category.DEFAULT" />
+				<category android:name="android.intent.category.BROWSABLE" />
+
+				<data
+					android:host="setschool"
+					android:scheme="untis" />
+			</intent-filter>
+		</activity>
+
+		<activity-alias
+			android:name=".LauncherUltraUntis"
+			android:enabled="true"
+			android:exported="true"
+			android:icon="@mipmap/ic_launcher_ultrauntis"
+			android:label="@string/app_name_ultrauntis"
+			android:roundIcon="@mipmap/ic_launcher_ultrauntis_round"
+			android:targetActivity=".activity.MainActivity">
+			<intent-filter>
+				<action android:name="android.intent.action.MAIN" />
+				<category android:name="android.intent.category.LAUNCHER" />
+			</intent-filter>
+		</activity-alias>
+
+		<activity-alias
+			android:name=".LauncherOfficialUntis"
+			android:enabled="false"
+			android:exported="true"
+			android:icon="@mipmap/ic_launcher_untis"
+			android:label="@string/app_name_untis"
+			android:roundIcon="@mipmap/ic_launcher_untis_round"
+			android:targetActivity=".activity.MainActivity">
+			<intent-filter>
+				<action android:name="android.intent.action.MAIN" />
+				<category android:name="android.intent.category.LAUNCHER" />
+			</intent-filter>
+		</activity-alias>
+
+		<activity-alias
+			android:name=".LauncherOfficialUntisClassic"
+			android:enabled="false"
+			android:exported="true"
+			android:icon="@mipmap/ic_launcher_untis_classic"
+			android:label="@string/app_name_untis"
+			android:roundIcon="@mipmap/ic_launcher_untis_classic_round"
+			android:targetActivity=".activity.MainActivity">
+			<intent-filter>
+				<action android:name="android.intent.action.MAIN" />
+				<category android:name="android.intent.category.LAUNCHER" />
+			</intent-filter>
+		</activity-alias>
+
+		<activity-alias
+			android:name=".LauncherOfficialUntisSunburst"
+			android:enabled="false"
+			android:exported="true"
+			android:icon="@mipmap/ic_launcher_untis_sunburst"
+			android:label="@string/app_name_untis"
+			android:roundIcon="@mipmap/ic_launcher_untis_sunburst_round"
+			android:targetActivity=".activity.MainActivity">
+			<intent-filter>
+				<action android:name="android.intent.action.MAIN" />
+				<category android:name="android.intent.category.LAUNCHER" />
+			</intent-filter>
+		</activity-alias>
+
+		<activity
+			android:name="com.journeyapps.barcodescanner.CaptureActivity"
+			android:screenOrientation="fullSensor"
+			tools:replace="screenOrientation"
+			tools:ignore="DiscouragedApi" />
+
+		<!-- TODO: Implement
+		<receiver
+			android:name=".widgets.TimetableWidgetReceiver"
+			android:exported="true"
+			android:label="@string/widget_timetable">
+
+			<intent-filter>
+				<action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+			</intent-filter>
+
+			<meta-data
+				android:name="android.appwidget.provider"
+				android:resource="@xml/widget_info" />
+		</receiver>
+
+		<receiver
+			android:name=".widgets.MessagesWidgetReceiver"
+			android:exported="true"
+			android:label="@string/widget_daily_messages">
+
+			<intent-filter>
+				<action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+			</intent-filter>
+
+			<meta-data
+				android:name="android.appwidget.provider"
+				android:resource="@xml/widget_info" />
+		</receiver>-->
+
+		<provider
+			android:name="androidx.startup.InitializationProvider"
+			android:authorities="${applicationId}.androidx-startup"
+			tools:node="remove"/>
+	</application>
+</manifest>

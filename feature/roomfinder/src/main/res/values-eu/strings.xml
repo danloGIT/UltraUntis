@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="feature_roomfinder_no_rooms">Ez dago gelarik erakusteko.
+\nUkitu + bat gehitzeko!</string>
+    <string name="feature_roomfinder_loading_data">Datuak kargatzen…</string>
+    <string name="feature_roomfinder_item_desc_occupied">Gela hau okupatuta dago.</string>
+    <string name="feature_roomfinder_image_previous_hour">aurreko ordua</string>
+    <string name="feature_roomfinder_image_next_hour">hurrengo ordua</string>
+	<string name="feature_roomfinder_delete_item">Ezabatu elementua</string>
+    <string name="feature_roomfinder_current_hour_time">%1$s - %2$s</string>
+	<string name="feature_roomfinder_mainactivitydrawer_profile_delete_hint">Ukitu luze profil bat editatzeko</string>
+	<string name="feature_roomfinder_activity_title_free_rooms">Gela libreak</string>
+	<string name="feature_roomfinder_error">Errorea</string>
+	<plurals name="feature_roomfinder_item_desc">
+        <item quantity="one">Gela hau libre dago orain.</item>
+        <item quantity="other">Gela hau %d orduz libre dago.</item>
+    </plurals>
+	<string name="feature_roomfinder_image_availability_indicator">Gelaren erabilgarritasunaren adierazlea</string>
+</resources>

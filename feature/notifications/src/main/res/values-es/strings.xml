@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+	<string name="feature_notifications_channel_backgrounderrors">Errores en segundo plano</string>
+    <string name="feature_notifications_text_message_rooms">Aula: %1$s</string>
+	<string name="feature_notifications_text_message_classes">Clase: %1$s</string>
+    <string name="feature_notifications_text_message_teachers">Profesor(a): %1$s</string>
+	<string name="feature_notifications_channel_wakeup_alarm">Alarmas automáticas</string>
+	<string name="feature_notifications_channel_wakeup_alarm_desc">Alarmas a pantalla completa ajustadas automáticamente a tu primera clase</string>
+	<string name="feature_notifications_alarm_title">Hora de despertar</string>
+	<string name="feature_notifications_alarm_lesson_info">Primera clase: %1$s a las %2$s</string>
+	<string name="feature_notifications_alarm_lesson_info_room">Primera clase: %1$s (%2$s) a las %3$s</string>
+	<string name="feature_notifications_alarm_dismiss">Descartar</string>
+	<string name="feature_notifications_alarm_snooze">Posponer 10 min</string>
+	<string name="feature_notifications_channel_homework">Recordatorios de tareas</string>
+	<string name="feature_notifications_channel_homework_desc">Te recuerda las tareas pendientes antes de su fecha de entrega</string>
+	<plurals name="feature_notifications_homework_title">
+		<item quantity="one">%1$d tarea para el %2$s</item>
+		<item quantity="other">%1$d tareas para el %2$s</item>
+	</plurals>
+</resources>

@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- TODO when finished: Refactor -> Remove Unused Resources -->
+<resources>
+	<string name="feature_roomfinder_title">Free Rooms</string>
+	<string name="feature_roomfinder_error">Error</string>
+	<string name="feature_roomfinder_current_hour">%1$s, Lesson %2$s</string>
+	<string name="feature_roomfinder_current_hour_time">%1$s - %2$s</string>
+	<string name="feature_roomfinder_delete_item">Delete item</string>
+	<string name="feature_roomfinder_image_availability_indicator">Room availability indicator</string>
+	<string name="feature_roomfinder_image_next_hour">next hour</string>
+	<string name="feature_roomfinder_image_previous_hour">previous hour</string>
+	<string name="feature_roomfinder_item_desc_occupied">This Room is occupied.</string>
+	<string name="feature_roomfinder_item_desc_free_day">This Room is free for the rest of the day.</string>
+	<string name="feature_roomfinder_item_desc_free_week">This Room is free for the rest of the week.</string>
+	<string name="feature_roomfinder_loading_data">Loading data…</string>
+	<string name="feature_roomfinder_no_rooms">No rooms to display.\nTap + to add one!</string>
+	<plurals name="feature_roomfinder_item_desc">
+		<item quantity="one">This Room is free right now.</item>
+		<item quantity="other">This Room is free for %d hours.</item>
+	</plurals>
+</resources>

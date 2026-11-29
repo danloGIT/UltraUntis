@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="feature_roomfinder_title">Вільні кабінети</string>
+    <string name="feature_roomfinder_error">Помилка</string>
+    <string name="feature_roomfinder_current_hour">%1$s, %2$s урок</string>
+    <string name="feature_roomfinder_current_hour_time">%1$s – %2$s</string>
+    <string name="feature_roomfinder_delete_item">Видалити елемент</string>
+    <string name="feature_roomfinder_image_availability_indicator">Індикатор зайнятості кабінету</string>
+    <string name="feature_roomfinder_image_next_hour">наступний урок</string>
+    <string name="feature_roomfinder_image_previous_hour">попередній урок</string>
+    <string name="feature_roomfinder_item_desc_occupied">Цей кабінет зараз зайнятий.</string>
+    <string name="feature_roomfinder_item_desc_free_day">Цей кабінет вільний до кінця дня.</string>
+    <string name="feature_roomfinder_item_desc_free_week">Цей кабінет вільний до кінця тижня.</string>
+    <string name="feature_roomfinder_loading_data">Завантаження даних…</string>
+    <string name="feature_roomfinder_no_rooms">Немає кабінетів для показу.\nНатисніть +, щоб додати!</string>
+    <plurals name="feature_roomfinder_item_desc">
+        <item quantity="one">Цей кабінет зараз вільний.</item>
+        <item quantity="few">Цей кабінет вільний ще %d уроки.</item>
+        <item quantity="many">Цей кабінет вільний ще %d уроків.</item>
+        <item quantity="other">Цей кабінет вільний ще %d годин.</item>
+    </plurals>
+</resources>

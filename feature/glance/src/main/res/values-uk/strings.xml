@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="feature_glance_timetable_widget_name">Розклад на день</string>
+    <string name="feature_glance_timetable_widget_description">Переглянути всі уроки на сьогодні</string>
+    <string name="feature_glance_widget_loading">Завантаження даних…</string>
+</resources>

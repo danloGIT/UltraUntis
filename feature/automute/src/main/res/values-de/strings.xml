@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+	<string name="feature_automute_zen_rule_name">Schule - %1$s</string>
+	<string name="feature_automute_title">Automatisches Stummschalten</string>
+	<string name="feature_automute_cancelled_lessons">Auch in entfallenen Stunden stummschalten</string>
+	<string name="feature_automute_enable">Automatisches Stummschalten aktivieren</string>
+	<string name="feature_automute_enable_summary">Aktiviert während des Unterrichts automatisch den „Bitte nicht stören“-Modus</string>
+	<string name="feature_automute_minimum_break_length">Mindestpausendauer</string>
+	<string name="feature_automute_minimum_break_length_summary">Stummschaltung nicht aufheben, wenn die Pause kürzer als angegeben ist (in Minuten)</string>
+	<string name="feature_automute_mute_priority">Ausnahmen für „Bitte nicht stören“ ignorieren</string>
+	<string name="feature_automute_allow_priority">Prioritätstermine dürfen die automatische Stummschaltung ignorieren</string>
+</resources>

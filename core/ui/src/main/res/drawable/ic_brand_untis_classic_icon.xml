@@ -1,0 +1,37 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp"
+    android:height="48dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Literal classic Untis Mobile clock icon (#FF9800 bg + white dial + blue/red/yellow hands) -->
+    <path
+        android:fillColor="#FFFF9800"
+        android:pathData="M24,10 L84,10 C92,10 98,16 98,24 L98,84 C98,92 92,98 84,98 L24,98 C16,98 10,92 10,84 L10,24 C10,16 16,10 24,10 Z" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M54,18 a36,36 0 1,0 0.01,0 Z" />
+    <path
+        android:fillColor="#16000000"
+        android:pathData="M52.8,24.8 L79,51 A36,36 0 0,1 67,82 L51.8,56 Z" />
+    <!-- 8 dial ticks matching the Untis clock face -->
+    <path android:fillColor="#FF555555" android:pathData="M53.1,21h1.8v4.2h-1.8z" />
+    <path android:fillColor="#FF555555" android:pathData="M53.1,82.8h1.8v4.2h-1.8z" />
+    <path android:fillColor="#FF555555" android:pathData="M21,53.1h4.2v1.8h-4.2z" />
+    <path android:fillColor="#FF555555" android:pathData="M82.8,53.1h4.2v1.8h-4.2z" />
+    <path android:fillColor="#FF555555" android:pathData="M31.0,29.7 L34.0,32.7 L32.7,34.0 L29.7,31.0 Z" />
+    <path android:fillColor="#FF555555" android:pathData="M75.3,74.0 L78.3,77.0 L77.0,78.3 L74.0,75.3 Z" />
+    <path android:fillColor="#FF555555" android:pathData="M74.0,32.7 L77.0,29.7 L78.3,31.0 L75.3,34.0 Z" />
+    <path android:fillColor="#FF555555" android:pathData="M29.7,77.0 L32.7,74.0 L34.0,75.3 L31.0,78.3 Z" />
+    <!-- 12 o'clock blue hand -->
+    <path
+        android:fillColor="#FF235CFF"
+        android:pathData="M51.8,55.2 L51.8,28.5 L54,25.5 L56.2,28.5 L56.2,55.2 Z" />
+    <!-- 1:30 red hand -->
+    <path
+        android:fillColor="#FFE53935"
+        android:pathData="M52.6,52.6 L70.2,35.0 L73.2,34.4 L72.6,37.4 L55.0,55.0 Z" />
+    <!-- 3 o'clock yellow hand -->
+    <path
+        android:fillColor="#FFFFDE17"
+        android:pathData="M51.8,51.8 L79.5,51.8 L82.5,54 L79.5,56.2 L51.8,56.2 Z" />
+</vector>

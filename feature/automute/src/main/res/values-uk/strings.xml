@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="feature_automute_zen_rule_name">Школа — %1$s</string>
+    <string name="feature_automute_title">Авто-беззвучний режим</string>
+    <string name="feature_automute_cancelled_lessons">Також вимикати звук під час скасованих уроків</string>
+    <string name="feature_automute_enable">Увімкнути авто-беззвучний режим</string>
+    <string name="feature_automute_enable_summary">Автоматично вмикає режим «Не турбувати» під час уроків</string>
+    <string name="feature_automute_minimum_break_length">Мінімальна тривалість перерви</string>
+    <string name="feature_automute_minimum_break_length_summary">Не вмикати звук під час перерв, коротших за вказаний час (у хвилинах)</string>
+    <string name="feature_automute_mute_priority">Не дозволяти пріоритетним подіям ігнорувати авто-беззвучний режим</string>
+    <string name="feature_automute_allow_priority">Дозволяти пріоритетним подіям ігнорувати авто-беззвучний режим</string>
+</resources>

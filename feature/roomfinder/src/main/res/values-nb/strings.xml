@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+	<string name="feature_roomfinder_error">Feil</string>
+	<string name="feature_roomfinder_activity_title_free_rooms">Ledige rom</string>
+	<string name="feature_roomfinder_mainactivitydrawer_profile_delete_hint">Trykk lenge på en profil for å redigere</string>
+	<string name="feature_roomfinder_current_hour_time">%1$s - %2$s</string>
+    <string name="feature_roomfinder_delete_item">Slett element</string>
+    <string name="feature_roomfinder_image_availability_indicator">Tilgjengelighetsindikator for rom</string>
+    <string name="feature_roomfinder_item_desc_occupied">Dette rommet er opptatt.</string>
+    <string name="feature_roomfinder_no_rooms">Ingen rom å vise.\nTrykk + for å legge til et!</string>
+	<string name="feature_roomfinder_image_previous_hour">forrige time</string>
+    <string name="feature_roomfinder_image_next_hour">neste time</string>
+    <string name="feature_roomfinder_loading_data">Laster inn data…</string>
+	<plurals name="feature_roomfinder_item_desc">
+        <item quantity="one">Dette rommet er ledig akkurat nå.</item>
+        <item quantity="other">Dette rommet er ledig de neste %d timene.</item>
+    </plurals>
+</resources>

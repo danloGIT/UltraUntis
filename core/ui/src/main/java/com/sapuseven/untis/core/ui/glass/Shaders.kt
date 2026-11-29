@@ -1,0 +1,376 @@
+package com.sapuseven.untis.core.ui.glass
+
+private const val RoundedRectSDF = """
+float radiusAt(float2 coord, float4 radii) {
+    if (coord.x >= 0.0) {
+        if (coord.y <= 0.0) return radii.y;
+        else return radii.z;
+    } else {
+        if (coord.y <= 0.0) return radii.x;
+        else return radii.w;
+    }
+}
+
+float sdRoundedRect(float2 coord, float2 halfSize, float radius) {
+    float2 cornerCoord = abs(coord) - (halfSize - float2(radius));
+    float outside = length(max(cornerCoord, 0.0)) - radius;
+    float inside = min(max(cornerCoord.x, cornerCoord.y), 0.0);
+    return outside + inside;
+}
+
+float2 gradSdRoundedRect(float2 coord, float2 halfSize, float radius) {
+    float2 cornerCoord = abs(coord) - (halfSize - float2(radius));
+    if (cornerCoord.x >= 0.0 || cornerCoord.y >= 0.0) {
+        return sign(coord) * normalize(max(cornerCoord, 0.0));
+    } else {
+        float gradX = step(cornerCoord.y, cornerCoord.x);
+        return sign(coord) * float2(gradX, 1.0 - gradX);
+    }
+}"""
+
+internal const val LiquidGlass3DShaderString = """
+uniform shader content;
+
+uniform float2 size;
+uniform float2 offset;
+uniform float2 layerSize;
+uniform float4 cornerRadii;
+uniform float bevelDepth;
+uniform float thickness;
+uniform float ior;
+uniform float dispersion;
+uniform float isDark;
+uniform float surfaceTintAlpha;
+uniform float2 pullOffset;
+uniform float pressAmount;
+layout(color) uniform half4 surfaceTint;
+
+$RoundedRectSDF
+
+float2 refractOffset(float3 N, float eta, float thick) {
+    float3 I = float3(0.0, 0.0, -1.0);
+    float3 R = refract(I, N, eta);
+    return R.xy * (thick / max(-R.z, 0.28));
+}
+
+float3 safeRgb(half4 s, float3 fallbackRgb) {
+    float a = clamp(float(s.a), 0.0, 1.0);
+    return mix(fallbackRgb, float3(s.rgb) / max(a, 0.001), a);
+}
+
+half4 main(float2 coord) {
+    float2 halfSize = max(size * 0.5, float2(1.0));
+    float2 centeredCoord = (coord + offset) - halfSize;
+    float radius = radiusAt(centeredCoord, cornerRadii);
+
+    float sd = sdRoundedRect(centeredCoord, halfSize, radius);
+    float gradRadius = min(radius * 1.35, min(halfSize.x, halfSize.y));
+    float2 grad = gradSdRoundedRect(centeredCoord, halfSize, gradRadius);
+
+    // Smooth 3D convex bevel + gentle pillow dome shifted subtly by elastic pull
+    float t = clamp(-sd / max(bevelDepth, 1.0), 0.0, 1.0);
+    float u = 1.0 - t;
+    float bevelSlope = u / max(sqrt(max(1.0 - u * u, 0.05)), 0.22);
+    float bevelFade = (1.0 - t) * (1.0 - t * 0.40);
+    float pullMag = length(pullOffset);
+    float2 clampedPull = pullMag > 1.0 ? pullOffset * (1.0 / pullMag) : pullOffset;
+    float2 domeVec = (centeredCoord / max(halfSize, float2(1.0))) * 0.14 + clampedPull * 0.22;
+    float activeThickness = thickness * (1.0 + 0.12 * clamp(pressAmount, 0.0, 1.0) + 0.16 * min(pullMag, 1.0));
+
+    float3 N = normalize(float3(grad * bevelSlope * bevelFade * 1.05 + domeVec, 1.0));
+
+    float2 minC = float2(0.5);
+    float2 maxC = max(layerSize - float2(0.5), float2(1.0));
+    float3 tintRgb = float3(surfaceTint.rgb);
+
+    float3 refractedRgb;
+    float baseAlpha;
+    if (dispersion > 0.001) {
+        float2 offR = refractOffset(N, 1.0 / max(ior - dispersion, 1.01), activeThickness);
+        float2 offG = refractOffset(N, 1.0 / max(ior, 1.01), activeThickness);
+        float2 offB = refractOffset(N, 1.0 / max(ior + dispersion, 1.01), activeThickness);
+
+        half4 colR = content.eval(clamp(coord + offR, minC, maxC));
+        half4 colG = content.eval(clamp(coord + offG, minC, maxC));
+        half4 colB = content.eval(clamp(coord + offB, minC, maxC));
+        refractedRgb = float3(
+            safeRgb(colR, tintRgb).r,
+            safeRgb(colG, tintRgb).g,
+            safeRgb(colB, tintRgb).b
+        );
+        baseAlpha = float(colG.a);
+    } else {
+        float2 offG = refractOffset(N, 1.0 / max(ior, 1.01), activeThickness);
+        half4 colG = content.eval(clamp(coord + offG, minC, maxC));
+        refractedRgb = safeRgb(colG, tintRgb);
+        baseAlpha = float(colG.a);
+    }
+
+    // Physical optical shininess: white highlights in dark mode; subtle black optical edge shading in light mode
+    float3 glassColor = mix(refractedRgb, tintRgb, clamp(surfaceTintAlpha, 0.0, 1.0));
+    float normY = clamp((coord.y + offset.y) / max(size.y, 1.0), 0.0, 1.0);
+    float fresnel = pow(max(1.0 - clamp(N.z, 0.0, 1.0), 0.0001), 2.1);
+    float2 radialDir = length(centeredCoord) > 0.001 ? normalize(centeredCoord) : float2(0.0);
+    float2 pullDir = pullMag > 0.001 ? pullOffset / pullMag : float2(0.0);
+    float stretchDot = smoothstep(0.1, 1.0, dot(radialDir, pullDir)) * min(pullMag, 1.0) * fresnel;
+    if (isDark > 0.5) {
+        float topGlaze = smoothstep(0.60, 0.0, normY) * 0.14;
+        float bottomBounce = smoothstep(0.55, 1.0, normY) * fresnel * 0.12;
+        float stretchSheen = stretchDot * 0.14;
+        glassColor += float3(1.0) * (fresnel * 0.24 + topGlaze + bottomBounce + stretchSheen);
+    } else {
+        float topShade = smoothstep(0.60, 0.0, normY) * 0.055;
+        float bottomShade = smoothstep(0.55, 1.0, normY) * fresnel * 0.055;
+        float stretchShade = stretchDot * 0.075;
+        float darkLight = clamp(fresnel * 0.115 + topShade + bottomShade + stretchShade, 0.0, 0.24);
+        glassColor = mix(glassColor, float3(0.0), darkLight);
+    }
+
+    return half4(clamp(glassColor, 0.0, 1.0), max(baseAlpha, clamp(surfaceTintAlpha, 0.0, 1.0)));
+}"""
+
+internal const val ProgressiveBlurHShaderString = """
+uniform shader content;
+
+uniform float2 size;
+uniform float2 offset;
+uniform float2 layerSize;
+uniform float maxRadius;
+uniform float blurDirection;
+
+half4 main(float2 coord) {
+    float t = clamp((coord.y + offset.y) / max(size.y, 1.0), 0.0, 1.0);
+    float raw = (blurDirection < 0.0) ? (1.0 - t) : t;
+    float u = clamp((raw - 0.05) / 0.95, 0.0, 1.0);
+    float s = u * u * u * (u * (u * 6.0 - 15.0) + 10.0);
+    float radius = s > 0.001 ? maxRadius * pow(s, 1.35) : 0.0;
+    float2 minC = float2(0.5);
+    float2 maxC = max(layerSize - float2(0.5), float2(1.0));
+
+    if (radius < 0.35) {
+        return content.eval(clamp(coord, minC, maxC));
+    }
+
+    float sigma = max(radius * 0.44, 0.5);
+    float invTwoSigmaSq = 0.5 / (sigma * sigma);
+    float tapStep = radius / 8.0;
+
+    float4 acc = float4(0.0);
+    float weightSum = 0.0;
+
+    for (int i = -8; i <= 8; i++) {
+        float d = float(i) * tapStep;
+        float w = exp(-(d * d) * invTwoSigmaSq);
+        float2 sampleCoord = clamp(coord + float2(d, 0.0), minC, maxC);
+        acc += float4(content.eval(sampleCoord)) * w;
+        weightSum += w;
+    }
+
+    return half4(acc / max(weightSum, 0.001));
+}"""
+
+internal const val ProgressiveBlurVShaderString = """
+uniform shader content;
+
+uniform float2 size;
+uniform float2 offset;
+uniform float2 layerSize;
+uniform float maxRadius;
+uniform float blurDirection;
+uniform float maxTintAlpha;
+uniform float isDark;
+layout(color) uniform half4 surfaceTint;
+
+half4 main(float2 coord) {
+    float t = clamp((coord.y + offset.y) / max(size.y, 1.0), 0.0, 1.0);
+    float raw = (blurDirection < 0.0) ? (1.0 - t) : t;
+    float u = clamp((raw - 0.05) / 0.95, 0.0, 1.0);
+    float s = u * u * u * (u * (u * 6.0 - 15.0) + 10.0);
+    float radius = s > 0.001 ? maxRadius * pow(s, 1.35) : 0.0;
+    float2 minC = float2(0.5);
+    float2 maxC = max(layerSize - float2(0.5), float2(1.0));
+
+    float4 blurred;
+    if (radius < 0.35) {
+        blurred = float4(content.eval(clamp(coord, minC, maxC)));
+    } else {
+        float sigma = max(radius * 0.44, 0.5);
+        float invTwoSigmaSq = 0.5 / (sigma * sigma);
+        float tapStep = radius / 8.0;
+
+        float4 acc = float4(0.0);
+        float weightSum = 0.0;
+
+        for (int i = -8; i <= 8; i++) {
+            float d = float(i) * tapStep;
+            float w = exp(-(d * d) * invTwoSigmaSq);
+            float2 sampleCoord = clamp(coord + float2(0.0, d), minC, maxC);
+            acc += float4(content.eval(sampleCoord)) * w;
+            weightSum += w;
+        }
+        blurred = acc / max(weightSum, 0.001);
+    }
+
+    float luma = dot(blurred.rgb, float3(0.2126, 0.7152, 0.0722));
+    float3 vibrant = mix(float3(luma), blurred.rgb, 1.0 + 0.28 * s);
+    float frostAlpha = s > 0.001 ? maxTintAlpha * pow(s, 1.55) : 0.0;
+    float3 rgb = mix(vibrant, float3(surfaceTint.rgb), clamp(frostAlpha, 0.0, 1.0));
+    return half4(clamp(rgb, 0.0, 1.0), 1.0);
+}"""
+
+internal const val RoundedRectRefractionShaderString = """
+uniform shader content;
+
+uniform float2 size;
+uniform float2 offset;
+uniform float4 cornerRadii;
+uniform float refractionHeight;
+uniform float refractionAmount;
+uniform float depthEffect;
+
+$RoundedRectSDF
+
+float circleMap(float x) {
+    return 1.0 - sqrt(1.0 - x * x);
+}
+
+half4 main(float2 coord) {
+    float2 halfSize = size * 0.5;
+    float2 centeredCoord = (coord + offset) - halfSize;
+    float radius = radiusAt(centeredCoord, cornerRadii);
+
+    float sd = sdRoundedRect(centeredCoord, halfSize, radius);
+    if (-sd >= refractionHeight) {
+        return content.eval(coord);
+    }
+    sd = min(sd, 0.0);
+
+    float d = circleMap(clamp(1.0 - -sd / refractionHeight, 0.0, 1.0)) * refractionAmount;
+    float gradRadius = min(radius * 1.5, min(halfSize.x, halfSize.y));
+    float2 centerDir = length(centeredCoord) > 0.001 ? normalize(centeredCoord) : float2(0.0);
+    float2 gradVec = gradSdRoundedRect(centeredCoord, halfSize, gradRadius) + depthEffect * centerDir;
+    float2 grad = length(gradVec) > 0.001 ? normalize(gradVec) : float2(0.0);
+
+    float2 refractedCoord = coord + d * grad;
+    return content.eval(refractedCoord);
+}"""
+
+internal const val RoundedRectRefractionWithDispersionShaderString = """
+uniform shader content;
+
+uniform float2 size;
+uniform float2 offset;
+uniform float4 cornerRadii;
+uniform float refractionHeight;
+uniform float refractionAmount;
+uniform float depthEffect;
+uniform float chromaticAberration;
+
+$RoundedRectSDF
+
+float circleMap(float x) {
+    return 1.0 - sqrt(1.0 - x * x);
+}
+
+half4 main(float2 coord) {
+    float2 halfSize = size * 0.5;
+    float2 centeredCoord = (coord + offset) - halfSize;
+    float radius = radiusAt(centeredCoord, cornerRadii);
+
+    float sd = sdRoundedRect(centeredCoord, halfSize, radius);
+    if (-sd >= refractionHeight) {
+        return content.eval(coord);
+    }
+    sd = min(sd, 0.0);
+
+    float d = circleMap(clamp(1.0 - -sd / refractionHeight, 0.0, 1.0)) * refractionAmount;
+    float gradRadius = min(radius * 1.5, min(halfSize.x, halfSize.y));
+    float2 centerDir = length(centeredCoord) > 0.001 ? normalize(centeredCoord) : float2(0.0);
+    float2 gradVec = gradSdRoundedRect(centeredCoord, halfSize, gradRadius) + depthEffect * centerDir;
+    float2 grad = length(gradVec) > 0.001 ? normalize(gradVec) : float2(0.0);
+
+    float2 refractedCoord = coord + d * grad;
+    float denom = max(halfSize.x * halfSize.y, 1.0);
+    float dispersionIntensity = chromaticAberration * ((centeredCoord.x * centeredCoord.y) / denom);
+    float2 dispersedCoord = d * grad * dispersionIntensity;
+
+    half4 color = half4(0.0);
+
+    half4 red = content.eval(refractedCoord + dispersedCoord);
+    color.r += red.r / 3.5;
+    color.a += red.a / 7.0;
+
+    half4 orange = content.eval(refractedCoord + dispersedCoord * (2.0 / 3.0));
+    color.r += orange.r / 3.5;
+    color.g += orange.g / 7.0;
+    color.a += orange.a / 7.0;
+
+    half4 yellow = content.eval(refractedCoord + dispersedCoord * (1.0 / 3.0));
+    color.r += yellow.r / 3.5;
+    color.g += yellow.g / 3.5;
+    color.a += yellow.a / 7.0;
+
+    half4 green = content.eval(refractedCoord);
+    color.g += green.g / 3.5;
+    color.a += green.a / 7.0;
+
+    half4 cyan = content.eval(refractedCoord - dispersedCoord * (1.0 / 3.0));
+    color.g += cyan.g / 3.5;
+    color.b += cyan.b / 3.0;
+    color.a += cyan.a / 7.0;
+
+    half4 blue = content.eval(refractedCoord - dispersedCoord * (2.0 / 3.0));
+    color.b += blue.b / 3.0;
+    color.a += blue.a / 7.0;
+
+    half4 purple = content.eval(refractedCoord - dispersedCoord);
+    color.r += purple.r / 7.0;
+    color.b += purple.b / 3.0;
+    color.a += purple.a / 7.0;
+
+    return color;
+}"""
+
+internal const val DefaultHighlightShaderString = """
+uniform float2 size;
+uniform float4 cornerRadii;
+layout(color) uniform half4 color;
+uniform float angle;
+uniform float falloff;
+
+$RoundedRectSDF
+
+half4 main(float2 coord) {
+    float2 halfSize = size * 0.5;
+    float2 centeredCoord = coord - halfSize;
+    float radius = radiusAt(centeredCoord, cornerRadii);
+
+    float gradRadius = min(radius * 1.5, min(halfSize.x, halfSize.y));
+    float2 grad = gradSdRoundedRect(centeredCoord, halfSize, gradRadius);
+    float2 normal = float2(cos(angle), sin(angle));
+    float d = dot(grad, normal);
+    float intensity = pow(abs(d), falloff);
+    return color * intensity;
+}"""
+
+internal const val AmbientHighlightShaderString = """
+uniform float2 size;
+uniform float4 cornerRadii;
+uniform float angle;
+uniform float falloff;
+
+$RoundedRectSDF
+
+half4 main(float2 coord) {
+    float2 halfSize = size * 0.5;
+    float2 centeredCoord = coord - halfSize;
+    float radius = radiusAt(centeredCoord, cornerRadii);
+
+    float gradRadius = min(radius * 1.5, min(halfSize.x, halfSize.y));
+    float2 grad = gradSdRoundedRect(centeredCoord, halfSize, gradRadius);
+    float2 normal = float2(cos(angle), sin(angle));
+    float d = dot(grad, normal);
+    float intensity = pow(abs(d), falloff);
+    float t = step(0.0, d);
+    return half4(t, t, t, 1.0) * intensity;
+}"""

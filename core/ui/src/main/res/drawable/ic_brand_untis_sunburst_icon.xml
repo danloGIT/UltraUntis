@@ -1,0 +1,36 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp"
+    android:height="48dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Literal Untis Sunburst "U" icon (#F25C2A bg + white U + 12 radiating clock ticks) -->
+    <path
+        android:fillColor="#FFF25C2A"
+        android:pathData="M24,10 L84,10 C92,10 98,16 98,24 L98,84 C98,92 92,98 84,98 L24,98 C16,98 10,92 10,84 L10,24 C10,16 16,10 24,10 Z" />
+    <!-- Cardinal thick ticks -->
+    <path android:fillColor="#FFFFFFFF" android:pathData="M52.3,18h3.4v7.5h-3.4z" />
+    <path android:fillColor="#FFFFFFFF" android:pathData="M52.3,82.5h3.4v7.5h-3.4z" />
+    <path android:fillColor="#FFFFFFFF" android:pathData="M18,52.3h7.5v3.4h-7.5z" />
+    <path android:fillColor="#FFFFFFFF" android:pathData="M82.5,52.3h7.5v3.4h-7.5z" />
+    <!-- 30/60 deg radiating ticks -->
+    <group android:pivotX="54" android:pivotY="54" android:rotation="30">
+        <path android:fillColor="#FFFFFFFF" android:pathData="M52.8,19.2h2.4v6.2h-2.4z" />
+        <path android:fillColor="#FFFFFFFF" android:pathData="M52.8,82.6h2.4v6.2h-2.4z" />
+    </group>
+    <group android:pivotX="54" android:pivotY="54" android:rotation="60">
+        <path android:fillColor="#FFFFFFFF" android:pathData="M52.8,19.2h2.4v6.2h-2.4z" />
+        <path android:fillColor="#FFFFFFFF" android:pathData="M52.8,82.6h2.4v6.2h-2.4z" />
+    </group>
+    <group android:pivotX="54" android:pivotY="54" android:rotation="-30">
+        <path android:fillColor="#FFFFFFFF" android:pathData="M52.8,19.2h2.4v6.2h-2.4z" />
+        <path android:fillColor="#FFFFFFFF" android:pathData="M52.8,82.6h2.4v6.2h-2.4z" />
+    </group>
+    <group android:pivotX="54" android:pivotY="54" android:rotation="-60">
+        <path android:fillColor="#FFFFFFFF" android:pathData="M52.8,19.2h2.4v6.2h-2.4z" />
+        <path android:fillColor="#FFFFFFFF" android:pathData="M52.8,82.6h2.4v6.2h-2.4z" />
+    </group>
+    <!-- Bold white geometric U -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M42.2,40.5 L48.2,40.5 L48.2,55.2 C48.2,59.4 50.4,61.8 54,61.8 C57.6,61.8 59.8,59.4 59.8,55.2 L59.8,40.5 L65.8,40.5 L65.8,55.4 C65.8,63.2 61.1,67.8 54,67.8 C46.9,67.8 42.2,63.2 42.2,55.4 Z" />
+</vector>

@@ -1,0 +1,369 @@
+package com.sapuseven.untis.core.ui.glass
+
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.spring
+import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.shape.CornerBasedShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.GraphicsLayerScope
+import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.DpOffset
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.dp
+import com.sapuseven.untis.core.ui.branding.LocalIsDarkTheme
+import com.sapuseven.untis.core.ui.branding.LocalIsOledTheme
+import kotlinx.coroutines.launch
+import kotlin.math.abs
+import kotlin.math.tanh
+
+@Immutable
+data class LiquidGlassConfig(
+	val enabled: Boolean = true,
+	val blurDp: Float = 14f,
+)
+
+val LocalBackdrop = compositionLocalOf<Backdrop?> { null }
+val LocalLiquidGlassConfig = compositionLocalOf { LiquidGlassConfig() }
+
+enum class EdgeSpecular {
+	None,
+	Top,
+	Bottom,
+	End,
+	All,
+}
+
+/**
+ * Borderless full-resolution frosted 3D optical Liquid Glass surface:
+ * user-controllable blur intensity + 3D Snell-ray bevel refraction + glossy specular glaze
+ * + passive elastic touch/pull morphing.
+ */
+@Composable
+fun Modifier.ultraLiquidGlass(
+	backdrop: Backdrop? = LocalBackdrop.current,
+	shape: CornerBasedShape = RoundedCornerShape(22.dp),
+	@Suppress("UNUSED_PARAMETER") blurRadius: Dp = 14.dp,
+	refractionHeight: Dp = 20.dp,
+	refractionAmount: Dp = 32.dp,
+	chromaticAberration: Boolean = true,
+	isOverlay: Boolean = false,
+	tintColor: Color? = null,
+	enableShadow: Boolean = true,
+	reactive: Boolean = true,
+	reactiveStrength: Float = 1f,
+	fallbackColor: Color = Color.Unspecified,
+): Modifier {
+	val isDark = LocalIsDarkTheme.current
+	val isOled = LocalIsOledTheme.current
+	val glassConfig = LocalLiquidGlassConfig.current
+	val density = LocalDensity.current
+	val scope = rememberCoroutineScope()
+
+	val configuredBlurDp = glassConfig.blurDp.coerceIn(0f, 28f)
+	val effectiveBlurDp = if (isOverlay) {
+		(configuredBlurDp + 4f).coerceIn(4f, 32f)
+	} else {
+		configuredBlurDp
+	}
+	val frostFactor = (effectiveBlurDp / 28f).coerceIn(0f, 1f)
+
+	val baseTint = remember(isDark, isOled, isOverlay, tintColor) {
+		tintColor ?: when {
+			isDark && isOled && isOverlay -> Color(0xFF0E0E14)
+			isDark && isOled -> Color(0xFF14141D)
+			isDark && isOverlay -> Color(0xFF191922)
+			isDark -> Color(0xFF20202C)
+			isOverlay -> Color(0xFFFCFCFE)
+			else -> Color(0xFFFDFDFF)
+		}
+	}
+	val tintAlpha = remember(isDark, isOverlay, tintColor, frostFactor) {
+		when {
+			tintColor != null -> tintColor.alpha
+			isOverlay && isDark -> 0.54f + 0.18f * frostFactor
+			isOverlay -> 0.62f + 0.18f * frostFactor
+			isDark -> 0.22f + 0.22f * frostFactor
+			else -> 0.30f + 0.24f * frostFactor
+		}
+	}
+	val shadow = remember(isDark, isOled, isOverlay, enableShadow) {
+		if (!enableShadow) {
+			null
+		} else {
+			Shadow(
+				radius = if (isOverlay) 24.dp else 16.dp,
+				offset = DpOffset(0.dp, if (isOverlay) 10.dp else 6.dp),
+				color = Color.Black.copy(alpha = if (isDark && isOled) 0.55f else if (isDark) 0.36f else 0.13f),
+			)
+		}
+	}
+
+	if (glassConfig.enabled && backdrop != null && isRenderEffectSupported()) {
+		var sizePx by remember { mutableStateOf(IntSize.Zero) }
+		val pullX = remember { Animatable(0f) }
+		val pullY = remember { Animatable(0f) }
+		val pressAmount = remember { Animatable(0f) }
+		val torque = remember { Animatable(0f) }
+		val strength = reactiveStrength.coerceIn(0f, 1.5f)
+		val maxShiftPx = with(density) { 4.5.dp.toPx() }
+		val ambientEdgeFill = remember(isDark, isOled) {
+			when {
+				isDark && isOled -> Color(0xFF0A0A10)
+				isDark -> Color(0xFF14141A)
+				else -> Color(0xFFF5F6FA)
+			}
+		}
+
+		LaunchedEffect(reactive, glassConfig.enabled) {
+			if (!reactive) {
+				pullX.snapTo(0f)
+				pullY.snapTo(0f)
+				pressAmount.snapTo(0f)
+				torque.snapTo(0f)
+			}
+		}
+
+		val pullTrackingModifier = if (reactive) {
+			Modifier
+				.onSizeChanged { sizePx = it }
+				.pointerInput(reactive, glassConfig.enabled) {
+					awaitEachGesture {
+						val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+						val downPos = down.position
+						val w = sizePx.width.toFloat().coerceAtLeast(with(density) { 48.dp.toPx() })
+						val h = sizePx.height.toFloat().coerceAtLeast(with(density) { 48.dp.toPx() })
+						val resistanceX = (w * 0.42f).coerceIn(with(density) { 42.dp.toPx() }, with(density) { 120.dp.toPx() })
+						val resistanceY = (h * 0.48f).coerceIn(with(density) { 36.dp.toPx() }, with(density) { 100.dp.toPx() })
+						val center = Offset(w * 0.5f, h * 0.5f)
+						val pressJob = scope.launch {
+							pressAmount.animateTo(1f, spring(dampingRatio = 0.65f, stiffness = 600f))
+						}
+						try {
+							while (true) {
+								val event = awaitPointerEvent(PointerEventPass.Initial)
+								val change = event.changes.firstOrNull { it.id == down.id }
+									?: event.changes.firstOrNull()
+									?: break
+								if (!change.pressed) break
+								val delta = change.position - downPos
+								val nx = tanh((delta.x / resistanceX).toDouble()).toFloat()
+								val ny = tanh((delta.y / resistanceY).toDouble()).toFloat()
+								val rx = ((change.position.x - center.x) / (w * 0.5f)).coerceIn(-1f, 1f)
+								val ry = ((change.position.y - center.y) / (h * 0.5f)).coerceIn(-1f, 1f)
+								val cross = (rx * ny - ry * nx).coerceIn(-1f, 1f)
+								scope.launch {
+									pullX.snapTo(nx)
+									pullY.snapTo(ny)
+									torque.snapTo(cross)
+								}
+							}
+						} finally {
+							pressJob.cancel()
+							val releaseSpec = spring<Float>(dampingRatio = 0.45f, stiffness = 360f)
+							scope.launch { pullX.animateTo(0f, releaseSpec) }
+							scope.launch { pullY.animateTo(0f, releaseSpec) }
+							scope.launch { pressAmount.animateTo(0f, spring(dampingRatio = 0.55f, stiffness = 420f)) }
+							scope.launch { torque.animateTo(0f, releaseSpec) }
+						}
+					}
+				}
+		} else {
+			Modifier
+		}
+
+		val elasticLayerBlock: (GraphicsLayerScope.() -> Unit)? = if (reactive) {
+			{
+				val px = pullX.value
+				val py = pullY.value
+				val pr = pressAmount.value
+				val stretchX = (1f + 0.014f * pr * strength + 0.052f * abs(px) * strength - 0.024f * abs(py) * strength)
+					.coerceIn(0.94f, 1.07f)
+				val stretchY = (1f + 0.014f * pr * strength + 0.052f * abs(py) * strength - 0.024f * abs(px) * strength)
+					.coerceIn(0.94f, 1.07f)
+				scaleX = stretchX
+				scaleY = stretchY
+				translationX = px * maxShiftPx * strength
+				translationY = py * maxShiftPx * strength
+				rotationZ = torque.value * 0.9f * strength
+			}
+		} else {
+			null
+		}
+
+		val blurPx = with(density) { effectiveBlurDp.dp.toPx() }
+		val bevelPx = with(density) { refractionHeight.toPx() }
+		val thicknessPx = with(density) { refractionAmount.toPx() }
+		return this
+			.then(pullTrackingModifier)
+			.drawBackdrop(
+				backdrop = backdrop,
+				shape = { shape },
+				backdropScale = 1f,
+				layerBlock = elasticLayerBlock,
+				onDrawBackdrop = { drawBackdropContent ->
+					drawRect(
+						color = ambientEdgeFill,
+						topLeft = Offset(-2000f, -2000f),
+						size = Size(size.width + 4000f, size.height + 4000f),
+					)
+					drawBackdropContent()
+				},
+				effects = {
+					colorControls(
+						brightness = if (isDark) 0.05f else 0.0f,
+						contrast = 1.12f,
+						saturation = 1.52f,
+					)
+					if (blurPx > 0.5f) {
+						blur(blurPx)
+					}
+					if (isRuntimeShaderSupported()) {
+						liquidGlass3D(
+							bevelDepth = bevelPx,
+							thickness = thicknessPx,
+							ior = 1.50f,
+							dispersion = if (chromaticAberration) 0.048f else 0f,
+							isDark = isDark,
+							surfaceTint = baseTint,
+							surfaceTintAlpha = tintAlpha,
+							pullOffsetX = if (reactive) pullX.value * strength else 0f,
+							pullOffsetY = if (reactive) pullY.value * strength else 0f,
+							pressAmount = if (reactive) pressAmount.value * strength else 0f,
+						)
+					}
+				},
+				highlight = null,
+				shadow = { shadow },
+				onDrawSurface = if (isRuntimeShaderSupported()) null else {
+					{
+						drawRect(color = baseTint.copy(alpha = tintAlpha), size = size)
+						drawRect(
+							brush = Brush.verticalGradient(
+								colors = listOf(
+									if (isDark) Color.White.copy(alpha = 0.16f) else Color.Black.copy(alpha = 0.055f),
+									Color.Transparent,
+								)
+							),
+							size = size,
+						)
+					}
+				},
+			)
+	}
+
+	val resolvedFallback = if (fallbackColor != Color.Unspecified) {
+		fallbackColor
+	} else {
+		baseTint.copy(alpha = 0.96f)
+	}
+	return this
+		.clip(shape)
+		.background(resolvedFallback)
+}
+
+/**
+ * Borderless edge-to-edge progressive frosted Liquid Glass bar.
+ * For top headers ([EdgeSpecular.Bottom]): MOST blurry/frosted at the top, seamlessly clear (0px blur, 0 alpha) at the bottom.
+ * For bottom bars ([EdgeSpecular.Top]): seamlessly clear at the top, MOST frosted at the bottom bezel.
+ */
+@Composable
+fun Modifier.ultraFrostedBar(
+	backdrop: Backdrop? = LocalBackdrop.current,
+	shape: Shape = RectangleShape,
+	@Suppress("UNUSED_PARAMETER") blurRadius: Dp = 14.dp,
+	darkAlpha: Float = 0.72f,
+	lightAlpha: Float = 0.78f,
+	edge: EdgeSpecular = EdgeSpecular.Bottom,
+	@Suppress("UNUSED_PARAMETER") strokeWidth: Dp = 0.dp,
+): Modifier {
+	val isDark = LocalIsDarkTheme.current
+	val isOled = LocalIsOledTheme.current
+	val glassConfig = LocalLiquidGlassConfig.current
+	val density = LocalDensity.current
+
+	val baseTint = remember(isDark, isOled) {
+		when {
+			isDark && isOled -> Color(0xFF000000)
+			isDark -> Color(0xFF16161C)
+			else -> Color(0xFFFCFCFD)
+		}
+	}
+
+	if (glassConfig.enabled && backdrop != null && isRenderEffectSupported()) {
+		val maxBlurDp = (glassConfig.blurDp * 1.25f).coerceIn(0f, 34f)
+		val maxBlurPx = with(density) { maxBlurDp.dp.toPx() }
+		val frost = (glassConfig.blurDp / 28f).coerceIn(0f, 1f)
+		val frostedAtTop = edge != EdgeSpecular.Top
+
+		val strongAlpha = (if (isDark) (0.58f + 0.24f * frost).coerceAtLeast(darkAlpha * 0.78f) else (0.68f + 0.20f * frost).coerceAtLeast(lightAlpha * 0.80f)).coerceIn(0f, 1f)
+
+		return this.drawPlainBackdrop(
+			backdrop = backdrop,
+			shape = { shape },
+			backdropScale = 1f,
+			effects = {
+				if (isRuntimeShaderSupported()) {
+					progressiveFrostedBlur(
+						maxRadius = maxBlurPx,
+						maxTintAlpha = strongAlpha,
+						frostedAtTop = frostedAtTop,
+						isDark = isDark,
+						surfaceTint = baseTint,
+					)
+				} else {
+					blur(maxBlurPx)
+				}
+			},
+			onDrawSurface = if (isRuntimeShaderSupported()) null else {
+				{
+					val stops = if (frostedAtTop) {
+						arrayOf(
+							0.0f to baseTint.copy(alpha = strongAlpha),
+							0.55f to baseTint.copy(alpha = strongAlpha * 0.55f),
+							0.85f to baseTint.copy(alpha = strongAlpha * 0.16f),
+							1.0f to baseTint.copy(alpha = 0f),
+						)
+					} else {
+						arrayOf(
+							0.0f to baseTint.copy(alpha = 0f),
+							0.15f to baseTint.copy(alpha = strongAlpha * 0.16f),
+							0.45f to baseTint.copy(alpha = strongAlpha * 0.55f),
+							1.0f to baseTint.copy(alpha = strongAlpha),
+						)
+					}
+					drawRect(
+						brush = Brush.verticalGradient(colorStops = stops),
+						size = size,
+					)
+				}
+			},
+		)
+	}
+
+	return this
+		.clip(shape)
+		.background(baseTint.copy(alpha = 0.96f))
+}

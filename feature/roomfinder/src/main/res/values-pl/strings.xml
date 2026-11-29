@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+	<string name="feature_roomfinder_error">Błąd</string>
+	<string name="feature_roomfinder_activity_title_free_rooms">Wolne pokoje</string>
+	<plurals name="feature_roomfinder_item_desc">
+        <item quantity="one">Ten Pokój jest wolny teraz.</item>
+        <item quantity="few">Ten Pokój jest wolny przez %d godziny.</item>
+        <item quantity="many">Ten Pokój jest wolny przez %d godzin.</item>
+    </plurals>
+</resources>

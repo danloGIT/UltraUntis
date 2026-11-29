@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+	<string name="feature_roomfinder_error">Hata</string>
+	<string name="feature_roomfinder_no_rooms">Görüntülenebilecek bir oda yok.
+\nYeni bir tane eklemek için +\'ya basın!</string>
+    <string name="feature_roomfinder_loading_data">Veri yükleniyor…</string>
+    <string name="feature_roomfinder_item_desc_occupied">Bu oda meşgul.</string>
+    <string name="feature_roomfinder_image_previous_hour">önceki saat</string>
+    <string name="feature_roomfinder_image_next_hour">gelecek saat</string>
+    <string name="feature_roomfinder_image_availability_indicator">Oda müsaitlik göstergesi</string>
+	<string name="feature_roomfinder_delete_item">Öğeyi sil</string>
+    <string name="feature_roomfinder_current_hour_time">%1$s - %2$s</string>
+	<string name="feature_roomfinder_mainactivitydrawer_profile_delete_hint">Profili düzenlemek için basılı tut</string>
+	<string name="feature_roomfinder_activity_title_free_rooms">Müsait Odalar</string>
+	<plurals name="feature_roomfinder_item_desc">
+        <item quantity="one">Bu oda şu anda boş.</item>
+        <item quantity="other">Bu oda %d saat için boş.</item>
+    </plurals>
+	<string name="feature_roomfinder_current_hour">%1$s, Ders %2$s</string>
+	<string name="feature_roomfinder_item_desc_free_day">Bu Alan günün geri kalanında boş.</string>
+    <string name="feature_roomfinder_item_desc_free_week">Bu Alan haftanın geri kalanında boş.</string>
+</resources>

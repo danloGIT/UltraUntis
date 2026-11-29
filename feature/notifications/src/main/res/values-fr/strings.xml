@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+	<string name="feature_notifications_text_message_separator">"/ "</string>
+    <string name="feature_notifications_text_message_classes">Classe : %1$s</string>
+    <string name="feature_notifications_text_message_teachers">Enseignant·e : %1$s</string>
+    <string name="feature_notifications_text_message_rooms">Salle : %1$s</string>
+    <string name="feature_notifications_text_message_subjects">Prochain cours : %1$s</string>
+    <string name="feature_notifications_text_first_title">Les cours commencent à %1$s</string>
+    <string name="feature_notifications_text_title">Pause jusqu’à %1$s</string>
+	<string name="feature_notifications_channel_backgrounderrors_desc">Affiche les messages d’erreur des tâches en arrière-plan</string>
+    <string name="feature_notifications_channel_backgrounderrors">Erreurs d’arrière-plan</string>
+    <string name="feature_notifications_channel_breakinfo_desc">Affiche des infos à propos de la pause actuelle et sur le cours suivant</string>
+    <string name="feature_notifications_channel_breakinfo">Infos sur la pause</string>
+	<string name="feature_notifications_channel_firstlesson">Première leçon</string>
+	<string name="feature_notifications_channel_wakeup_alarm">Réveils automatiques</string>
+	<string name="feature_notifications_channel_wakeup_alarm_desc">Réveil plein écran réglé automatiquement selon votre premier cours</string>
+	<string name="feature_notifications_alarm_title">C\'est l\'heure de se lever</string>
+	<string name="feature_notifications_alarm_lesson_info">Premier cours : %1$s à %2$s</string>
+	<string name="feature_notifications_alarm_lesson_info_room">Premier cours : %1$s (%2$s) à %3$s</string>
+	<string name="feature_notifications_alarm_dismiss">Arrêter</string>
+	<string name="feature_notifications_alarm_snooze">Répéter 10 min</string>
+	<string name="feature_notifications_channel_homework">Rappels de devoirs</string>
+	<string name="feature_notifications_channel_homework_desc">Vous rappelle vos devoirs non terminés avant la date limite</string>
+	<plurals name="feature_notifications_homework_title">
+		<item quantity="one">%1$d devoir pour le %2$s</item>
+		<item quantity="other">%1$d devoirs pour le %2$s</item>
+	</plurals>
+</resources>

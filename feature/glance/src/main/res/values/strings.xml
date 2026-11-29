@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="feature_glance_timetable_widget_name">Daily Timetable</string>
+    <string name="feature_glance_timetable_widget_description">View all lessons for today</string>
+	<string name="feature_glance_widget_loading">Loading data…</string>
+</resources>

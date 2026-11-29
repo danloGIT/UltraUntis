@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+	<string name="feature_login_scan_code">QR-Code scannen</string>
+	<string name="welcome_skip">Überspringen</string>
+	<string name="welcome_back">Zurück</string>
+	<string name="welcome_next">Weiter</string>
+	<string name="welcome_finish">Stundenplan öffnen</string>
+	<string name="welcome_title_default">Willkommen bei UltraUntis</string>
+	<string name="welcome_title_named">Willkommen, %1$s</string>
+	<string name="welcome_subtitle_intro">Dein Stundenplan, automatische Wecker, Hausaufgaben-Hinweise und Ultra Glass an einem Ort.</string>
+	<string name="welcome_highlight_glass">Ultra-Glass-Oberflächen mit realistischem Licht &amp; einstellbarer Unschärfe</string>
+	<string name="welcome_highlight_alerts">Optionale Hinweise zu Prüfungen, Entfällen, Vertretungen &amp; Hausaufgaben</string>
+	<string name="welcome_highlight_outlines">Fachfarben bleiben erhalten – mit klaren Rahmen für Prüfungen, Vertretungen &amp; Entfälle</string>
+	<string name="welcome_visuals_title">Ultra Glass &amp; Stunden-Umrandung</string>
+	<string name="welcome_visuals_desc">Passe die Glas-Unschärfe und Hervorhebungen nach deinem Geschmack an.</string>
+	<string name="welcome_preview_exam">Prüfung</string>
+	<string name="welcome_preview_irregular">Vertretung</string>
+	<string name="welcome_preview_cancelled">Entfall</string>
+	<string name="welcome_feature_ultraglass">Ultra Glass</string>
+	<string name="welcome_feature_ultraglass_desc">Lichtbrechendes Mattglas für Menüs und Leisten</string>
+	<string name="welcome_feature_ultraglass_blur">Stärke der Unschärfe</string>
+	<string name="welcome_feature_outlines">Farbige Stunden-Umrandung</string>
+	<string name="welcome_feature_outlines_desc">Deutliche Rahmen für Prüfungen, Vertretungen und Entfälle</string>
+	<string name="welcome_feature_cancelled_glow">Leuchteffekt bei Entfall</string>
+	<string name="welcome_feature_cancelled_glow_desc">Sanftes rotes Leuchten um entfallene Stunden</string>
+	<string name="welcome_alerts_title">Hinweise &amp; Schulwecker</string>
+	<string name="welcome_alerts_desc">Alle Benachrichtigungen sind standardmäßig aus – aktiviere genau das, was du brauchst.</string>
+	<string name="welcome_feature_autoalarm">Automatischer Schulwecker</string>
+	<string name="welcome_feature_autoalarm_desc">Stellt automatisch einen Wecker vor der ersten Stunde</string>
+	<string name="welcome_feature_next_alarm_notif">Benachrichtigung für nächsten Wecker</string>
+	<string name="welcome_feature_next_alarm_notif_desc">Zeigt deine nächste berechnete Weckzeit als Hinweis</string>
+	<string name="welcome_feature_homework_notif">Hausaufgaben-Erinnerungen</string>
+	<string name="welcome_feature_homework_notif_desc">Erinnert dich vor dem Fälligkeitsdatum an offene Hausaufgaben</string>
+	<string name="welcome_feature_exam_notif">Prüfungserinnerungen</string>
+	<string name="welcome_feature_exam_notif_desc">Erinnert dich rechtzeitig an bevorstehende Klassenarbeiten</string>
+	<string name="welcome_feature_cancelled_notif">Entfall-Hinweise</string>
+	<string name="welcome_feature_cancelled_notif_desc">Meldet, wenn geplante Stunden entfallen</string>
+	<string name="welcome_feature_irregular_notif">Vertretungs- &amp; Raumhinweise</string>
+	<string name="welcome_feature_irregular_notif_desc">Meldet Raum-, Lehrer- und Stundenänderungen</string>
+	<string name="welcome_ready_title">Alles bereit</string>
+	<string name="welcome_ready_desc">Du kannst jede Einstellung jederzeit ändern – inklusive Sprache, Themenfarbe, Rahmen und App-Identität.</string>
+	<string name="welcome_feature_disguise">Als Untis tarnen</string>
+	<string name="welcome_feature_disguise_desc">Offizielles Untis-App-Symbol und Themenfarbe verwenden</string>
+</resources>

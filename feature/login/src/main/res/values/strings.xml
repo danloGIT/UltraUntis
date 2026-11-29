@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+	<string name="feature_login_scan_code">Scan QR code</string>
+	<string name="welcome_skip">Skip</string>
+	<string name="welcome_back">Back</string>
+	<string name="welcome_next">Continue</string>
+	<string name="welcome_finish">Open Timetable</string>
+	<string name="welcome_title_default">Welcome to UltraUntis</string>
+	<string name="welcome_title_named">Welcome, %1$s</string>
+	<string name="welcome_subtitle_intro">Your timetable, smart alarms, homework reminders, and Ultra Glass in one clean workspace.</string>
+	<string name="welcome_highlight_glass">Live Ultra Glass surfaces with realistic light &amp; blur control</string>
+	<string name="welcome_highlight_alerts">Optional alerts for exams, cancellations, substitutions &amp; homework</string>
+	<string name="welcome_highlight_outlines">Preserved subject colors with clear exam, irregular &amp; cancelled outlines</string>
+	<string name="welcome_visuals_title">Ultra Glass &amp; Lesson Outlines</string>
+	<string name="welcome_visuals_desc">Tune glass translucency and how special lessons stand out without losing subject colors.</string>
+	<string name="welcome_preview_exam">Exam</string>
+	<string name="welcome_preview_irregular">Sub</string>
+	<string name="welcome_preview_cancelled">Cancelled</string>
+	<string name="welcome_feature_ultraglass">Ultra Glass</string>
+	<string name="welcome_feature_ultraglass_desc">Refractive frosted glass chrome across sheets and navigation bars</string>
+	<string name="welcome_feature_ultraglass_blur">Frost blur strength</string>
+	<string name="welcome_feature_outlines">Colored lesson outlines</string>
+	<string name="welcome_feature_outlines_desc">Distinct outlines for exams, irregular lessons, and cancellations</string>
+	<string name="welcome_feature_cancelled_glow">Cancelled glow effect</string>
+	<string name="welcome_feature_cancelled_glow_desc">Soft red glow around cancelled classes</string>
+	<string name="welcome_alerts_title">Alerts &amp; Smart Alarms</string>
+	<string name="welcome_alerts_desc">Everything starts turned off. Enable only the reminders you want.</string>
+	<string name="welcome_feature_autoalarm">Automatic wake-up alarm</string>
+	<string name="welcome_feature_autoalarm_desc">Automatically sets an alarm before your first school lesson</string>
+	<string name="welcome_feature_next_alarm_notif">Next alarm notification</string>
+	<string name="welcome_feature_next_alarm_notif_desc">Show your upcoming wake-up time as a notification</string>
+	<string name="welcome_feature_homework_notif">Homework reminders</string>
+	<string name="welcome_feature_homework_notif_desc">Reminds you before incomplete homework is due</string>
+	<string name="welcome_feature_exam_notif">Exam reminders</string>
+	<string name="welcome_feature_exam_notif_desc">Sends a reminder before upcoming tests and exams</string>
+	<string name="welcome_feature_cancelled_notif">Cancelled lesson alerts</string>
+	<string name="welcome_feature_cancelled_notif_desc">Alerts when a scheduled period is cancelled</string>
+	<string name="welcome_feature_irregular_notif">Substitution &amp; room alerts</string>
+	<string name="welcome_feature_irregular_notif_desc">Alerts when room, teacher, or period details change</string>
+	<string name="welcome_ready_title">All set</string>
+	<string name="welcome_ready_desc">You can adjust every setting anytime in Preferences — including language, theme colors, outlines, and app identity.</string>
+	<string name="welcome_feature_disguise">Disguise as Untis</string>
+	<string name="welcome_feature_disguise_desc">Use the official Untis launcher icon and theme color instead of UltraUntis</string>
+</resources>

@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+	<string name="feature_notifications_channel_breakinfo">Pauseninfo</string>
+    <string name="feature_notifications_channel_breakinfo_desc">Zeigt Informationen der aktuellen Pause und der nächsten Stunde an</string>
+    <string name="feature_notifications_channel_backgrounderrors">Fehler im Hintergrund</string>
+    <string name="feature_notifications_channel_backgrounderrors_desc">Zeigt Fehlermeldungen von Hintergrundprozessen an</string>
+	<string name="feature_notifications_text_title">Pause bis %1$s</string>
+    <string name="feature_notifications_text_first_title">Unterrichtsbeginn um %1$s</string>
+    <string name="feature_notifications_text_message_subjects">Nächste Stunde: %1$s</string>
+    <string name="feature_notifications_text_message_rooms">Raum: %1$s</string>
+    <string name="feature_notifications_text_message_teachers">Lehrer: %1$s</string>
+    <string name="feature_notifications_text_message_classes">Klasse: %1$s</string>
+    <string name="feature_notifications_text_message_separator"> / </string>
+	<string name="feature_notifications_text_motd_title">Aktuelle Nachrichten der Schule</string>
+    <string name="feature_notifications_text_motd_message">%1$d Nachrichten</string>
+    <string name="feature_notifications_channel_firstlesson">Erste Stunde</string>
+    <string name="feature_notifications_channel_firstlesson_desc">Informationen über die erste Stunde und tägliche Nachrichten anzeigen</string>
+	<string name="feature_notifications_channel_wakeup_alarm">Wecker</string>
+	<string name="feature_notifications_channel_wakeup_alarm_desc">Vollbild-Wecker, automatisch passend zu deiner ersten Stunde gestellt</string>
+	<string name="feature_notifications_alarm_title">Zeit zum Aufwachen</string>
+	<string name="feature_notifications_alarm_lesson_info">Erste Stunde: %1$s um %2$s</string>
+	<string name="feature_notifications_alarm_lesson_info_room">Erste Stunde: %1$s (%2$s) um %3$s</string>
+	<string name="feature_notifications_alarm_dismiss">Ausschalten</string>
+	<string name="feature_notifications_alarm_snooze">10 Min. schlummern</string>
+	<string name="feature_notifications_channel_homework">Hausaufgaben-Erinnerungen</string>
+	<string name="feature_notifications_channel_homework_desc">Erinnert dich vor dem Fälligkeitsdatum an offene Hausaufgaben</string>
+	<plurals name="feature_notifications_homework_title">
+		<item quantity="one">%1$d Hausaufgabe fällig am %2$s</item>
+		<item quantity="other">%1$d Hausaufgaben fällig am %2$s</item>
+	</plurals>
+	<string name="feature_notifications_channel_exams">Prüfungserinnerungen</string>
+	<string name="feature_notifications_channel_exams_desc">Erinnert dich rechtzeitig an bevorstehende Klassenarbeiten und Prüfungen</string>
+	<string name="feature_notifications_channel_cancelled">Ausgefallene Stunden</string>
+	<string name="feature_notifications_channel_cancelled_desc">Benachrichtigt dich, wenn Unterrichtsstunden entfallen</string>
+	<string name="feature_notifications_channel_irregular">Vertretungen &amp; Änderungen</string>
+	<string name="feature_notifications_channel_irregular_desc">Benachrichtigt dich über Raum-, Lehrer- oder Stundenänderungen</string>
+	<string name="feature_notifications_channel_next_alarm">Nächster Wecker</string>
+	<string name="feature_notifications_channel_next_alarm_desc">Zeigt deinen nächsten berechneten automatischen Wecker an</string>
+	<string name="feature_notifications_next_alarm_title">Nächster Wecker: %1$s %2$s</string>
+	<plurals name="feature_notifications_exam_title">
+		<item quantity="one">%1$d Prüfung am %2$s</item>
+		<item quantity="other">%1$d Prüfungen am %2$s</item>
+	</plurals>
+	<plurals name="feature_notifications_cancelled_title">
+		<item quantity="one">%1$d ausgefallene Stunde (%2$s)</item>
+		<item quantity="other">%1$d ausgefallene Stunden (%2$s)</item>
+	</plurals>
+	<plurals name="feature_notifications_irregular_title">
+		<item quantity="one">%1$d Vertretung / Änderung (%2$s)</item>
+		<item quantity="other">%1$d Vertretungen / Änderungen (%2$s)</item>
+	</plurals>
+</resources>

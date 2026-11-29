@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+	<string name="feature_roomfinder_error">Hiba</string>
+	<string name="feature_roomfinder_activity_title_free_rooms">Szabad szobák</string>
+	<string name="feature_roomfinder_mainactivitydrawer_profile_delete_hint">Hosszan nyomj meg egy profilt a szerkesztéshez</string>
+</resources>

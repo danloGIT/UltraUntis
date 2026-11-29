@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+	<string name="feature_roomfinder_error">Fehler</string>
+	<string name="feature_roomfinder_activity_title_free_rooms">Freie Räume</string>
+	<string name="feature_roomfinder_mainactivitydrawer_profile_delete_hint">Lange auf ein Profil tippen, um zu bearbeiten</string>
+	<string name="feature_roomfinder_current_hour">%1$s, Stunde %2$s</string>
+    <string name="feature_roomfinder_current_hour_time">%1$s - %2$s</string>
+    <string name="feature_roomfinder_delete_item">Raum löschen</string>
+    <string name="feature_roomfinder_image_availability_indicator">Freier-Raum-Anzeige</string>
+    <string name="feature_roomfinder_item_desc_occupied">Dieser Raum ist besetzt.</string>
+    <string name="feature_roomfinder_no_rooms">Keine Räume vorhanden.\nTippe auf +, um Räume hinzuzufügen!</string>
+	<string name="feature_roomfinder_image_previous_hour">vorherige Stunde</string>
+    <string name="feature_roomfinder_image_next_hour">nächste Stunde</string>
+    <string name="feature_roomfinder_loading_data">Lade Daten…</string>
+	<plurals name="feature_roomfinder_item_desc">
+        <item quantity="one">Dieser Raum ist gerade frei.</item>
+        <item quantity="other">Dieser Raum ist die nächsten %d Stunden frei.</item>
+    </plurals>
+	<string name="feature_roomfinder_item_desc_free_day">Dieser Raum ist den restlichen Tag frei.</string>
+    <string name="feature_roomfinder_item_desc_free_week">Dieser Raum ist die restliche Woche frei.</string>
+</resources>

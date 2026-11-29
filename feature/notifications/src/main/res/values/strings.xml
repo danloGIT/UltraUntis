@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+	<string name="feature_notifications_channel_backgrounderrors">Background errors</string>
+    <string name="feature_notifications_channel_backgrounderrors_desc">Shows error messages of background tasks</string>
+    <string name="feature_notifications_channel_breakinfo">Break info</string>
+    <string name="feature_notifications_channel_breakinfo_desc">Shows information about the current break and the following lesson</string>
+	<string name="feature_notifications_channel_firstlesson">First lesson</string>
+	<string name="feature_notifications_channel_firstlesson_desc">Shows information about the first lesson and daily messages</string>
+	<string name="feature_notifications_text_first_title">School starts at %1$s</string>
+    <string name="feature_notifications_text_message_classes">Class: %1$s</string>
+    <string name="feature_notifications_text_message_rooms">Room: %1$s</string>
+    <string name="feature_notifications_text_message_separator"> / </string>
+    <string name="feature_notifications_text_message_subjects">Next lesson: %1$s</string>
+    <string name="feature_notifications_text_message_teachers">Teacher: %1$s</string>
+    <string name="feature_notifications_text_title">Break until %1$s</string>
+	<string name="feature_notifications_text_motd_title">Today\'s school messages</string>
+	<string name="feature_notifications_text_motd_message">%1$d messages</string>
+	<string name="feature_notifications_channel_wakeup_alarm">Wake-up alarms</string>
+	<string name="feature_notifications_channel_wakeup_alarm_desc">Full-screen wake-up alarms timed automatically to your first school lesson</string>
+	<string name="feature_notifications_alarm_title">Time to wake up</string>
+	<string name="feature_notifications_alarm_lesson_info">First lesson: %1$s at %2$s</string>
+	<string name="feature_notifications_alarm_lesson_info_room">First lesson: %1$s (%2$s) at %3$s</string>
+	<string name="feature_notifications_alarm_dismiss">Dismiss</string>
+	<string name="feature_notifications_alarm_snooze">Snooze 10 min</string>
+	<string name="feature_notifications_channel_homework">Homework reminders</string>
+	<string name="feature_notifications_channel_homework_desc">Reminds you about upcoming unfinished homework before it is due</string>
+	<plurals name="feature_notifications_homework_title">
+		<item quantity="one">%1$d homework due %2$s</item>
+		<item quantity="other">%1$d homework assignments due %2$s</item>
+	</plurals>
+	<string name="feature_notifications_channel_exams">Exam reminders</string>
+	<string name="feature_notifications_channel_exams_desc">Reminds you about upcoming tests and exams</string>
+	<string name="feature_notifications_channel_cancelled">Cancelled lessons</string>
+	<string name="feature_notifications_channel_cancelled_desc">Alerts you when scheduled lessons are cancelled</string>
+	<string name="feature_notifications_channel_irregular">Irregular &amp; substituted lessons</string>
+	<string name="feature_notifications_channel_irregular_desc">Alerts you about substitutions or room/teacher changes</string>
+	<string name="feature_notifications_channel_next_alarm">Upcoming wake-up alarm</string>
+	<string name="feature_notifications_channel_next_alarm_desc">Shows your next calculated automatic wake-up alarm</string>
+	<string name="feature_notifications_next_alarm_title">Next wake-up alarm: %1$s %2$s</string>
+	<plurals name="feature_notifications_exam_title">
+		<item quantity="one">%1$d exam on %2$s</item>
+		<item quantity="other">%1$d exams on %2$s</item>
+	</plurals>
+	<plurals name="feature_notifications_cancelled_title">
+		<item quantity="one">%1$d cancelled lesson (%2$s)</item>
+		<item quantity="other">%1$d cancelled lessons (%2$s)</item>
+	</plurals>
+	<plurals name="feature_notifications_irregular_title">
+		<item quantity="one">%1$d irregular lesson (%2$s)</item>
+		<item quantity="other">%1$d irregular lessons (%2$s)</item>
+	</plurals>
+</resources>

@@ -1,0 +1,50 @@
+# built application files
+*.apk
+*.aab
+*.ap_
+.cxx/
+
+# files for the dex VM
+*.dex
+
+# Java class files
+*.class
+
+# generated files
+bin/
+gen/
+out/
+build/
+generated/
+
+# Local configuration file (sdk path, etc)
+local.properties
+*.jks
+signing.properties
+**/fastlane/key.json
+**/fastlane/report.xml
+**/fastlane/metadata/android/screenshots.html
+/vendor
+sentry.properties
+
+# Windows thumbnail db
+.DS_Store
+
+# IDEA/Android Studio project files, because
+# the project can be imported from settings.gradle.kts
+*.iml
+.idea/*
+
+# Gradle cache
+.gradle
+
+# Android Studio captures folder
+captures/
+
+# Generated screenshots
+/screenshots
+
+# Kotlin
+.kotlin
+
+/app_old

@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+	<string name="feature_notifications_channel_wakeup_alarm">Automatyczne budziki</string>
+	<string name="feature_notifications_channel_wakeup_alarm_desc">Pełnoekranowe budziki automatycznie dopasowane do pierwszej lekcji</string>
+	<string name="feature_notifications_alarm_title">Czas wstać</string>
+	<string name="feature_notifications_alarm_lesson_info">Pierwsza lekcja: %1$s o %2$s</string>
+	<string name="feature_notifications_alarm_lesson_info_room">Pierwsza lekcja: %1$s (%2$s) o %3$s</string>
+	<string name="feature_notifications_alarm_dismiss">Wyłącz</string>
+	<string name="feature_notifications_alarm_snooze">Drzemka 10 min</string>
+	<string name="feature_notifications_channel_homework">Przypomnienia o zadaniach</string>
+	<string name="feature_notifications_channel_homework_desc">Przypomina o nieukończonych zadaniach domowych przed terminem</string>
+	<plurals name="feature_notifications_homework_title">
+		<item quantity="one">%1$d zadanie na %2$s</item>
+		<item quantity="other">%1$d zadania na %2$s</item>
+	</plurals>
+</resources>

@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="feature_login_scan_code">Сканувати QR-код</string>
+    <string name="welcome_skip">Пропустити</string>
+    <string name="welcome_back">Назад</string>
+    <string name="welcome_next">Продовжити</string>
+    <string name="welcome_finish">Відкрити розклад</string>
+    <string name="welcome_title_default">Вітаємо в UltraUntis</string>
+    <string name="welcome_title_named">Вітаємо, %1$s</string>
+    <string name="welcome_subtitle_intro">Ваш розклад, розумні будильники, нагадування про домашні завдання та Ultra Glass в одному чистому просторі.</string>
+    <string name="welcome_highlight_glass">Живі поверхні Ultra Glass з реалістичним світлом і регулюванням розмиття</string>
+    <string name="welcome_highlight_alerts">Нагадування за вибором про іспити, скасування, заміни та домашні завдання</string>
+    <string name="welcome_highlight_outlines">Кольори предметів збережено, а іспити, заміни та скасування виділено чіткою рамкою</string>
+    <string name="welcome_visuals_title">Ultra Glass і рамки уроків</string>
+    <string name="welcome_visuals_desc">Налаштуйте матовість скла та виділення особливих уроків без втрати кольорів предметів.</string>
+    <string name="welcome_preview_exam">Іспит</string>
+    <string name="welcome_preview_irregular">Заміна</string>
+    <string name="welcome_preview_cancelled">Скасовано</string>
+    <string name="welcome_feature_ultraglass">Ultra Glass</string>
+    <string name="welcome_feature_ultraglass_desc">Напівпрозоре матове скло з заломленням на панелях і спливаючих вікнах</string>
+    <string name="welcome_feature_ultraglass_blur">Інтенсивність матового розмиття</string>
+    <string name="welcome_feature_outlines">Кольорові рамки уроків</string>
+    <string name="welcome_feature_outlines_desc">Чіткі рамки для іспитів, змінених і скасованих уроків</string>
+    <string name="welcome_feature_cancelled_glow">Світіння скасованих уроків</string>
+    <string name="welcome_feature_cancelled_glow_desc">М’яке червоне світіння навколо скасованих занять</string>
+    <string name="welcome_alerts_title">Сповіщення та розумні будильники</string>
+    <string name="welcome_alerts_desc">Усе спочатку вимкнено. Увімкніть лише потрібні вам нагадування.</string>
+    <string name="welcome_feature_autoalarm">Автоматичний будильник</string>
+    <string name="welcome_feature_autoalarm_desc">Автоматично встановлює будильник перед вашим першим уроком</string>
+    <string name="welcome_feature_next_alarm_notif">Сповіщення про наступний будильник</string>
+    <string name="welcome_feature_next_alarm_notif_desc">Показувати час наступного пробудження у сповіщенні</string>
+    <string name="welcome_feature_homework_notif">Нагадування про домашні завдання</string>
+    <string name="welcome_feature_homework_notif_desc">Нагадує про невиконані домашні завдання до строку здачі</string>
+    <string name="welcome_feature_exam_notif">Нагадування про іспити</string>
+    <string name="welcome_feature_exam_notif_desc">Надсилає нагадування перед найближчими тестами й іспитами</string>
+    <string name="welcome_feature_cancelled_notif">Сповіщення про скасовані уроки</string>
+    <string name="welcome_feature_cancelled_notif_desc">Попереджає, коли запланований урок скасовано</string>
+    <string name="welcome_feature_irregular_notif">Сповіщення про заміни та кабінети</string>
+    <string name="welcome_feature_irregular_notif_desc">Попереджає про зміну кабінету, вчителя чи деталей уроку</string>
+    <string name="welcome_ready_title">Усе готово</string>
+    <string name="welcome_ready_desc">Усі параметри можна змінити будь-коли в Налаштуваннях — зокрема мову, кольори теми, рамки та стиль застосунку.</string>
+    <string name="welcome_feature_disguise">Маскувати під Untis</string>
+    <string name="welcome_feature_disguise_desc">Використовувати офіційну іконку та колір теми Untis замість UltraUntis</string>
+</resources>

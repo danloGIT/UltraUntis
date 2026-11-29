@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+	<plurals name="feature_roomfinder_item_desc">
+        <item quantity="one">Ova je prostorija trenutačno slobodna.</item>
+        <item quantity="few">Ova je prostorija još %d sata slobodna.</item>
+        <item quantity="other">Ova je prostorija još %d sati slobodna.</item>
+    </plurals>
+	<string name="feature_roomfinder_no_rooms">Nema prostorija.\nDodirni + za dodavanje prostorije!</string>
+    <string name="feature_roomfinder_loading_data">Učitavanje podataka …</string>
+    <string name="feature_roomfinder_item_desc_occupied">Ova je prostorija zauzeta.</string>
+    <string name="feature_roomfinder_image_previous_hour">prethodni sat</string>
+    <string name="feature_roomfinder_image_next_hour">sljedeći sat</string>
+    <string name="feature_roomfinder_image_availability_indicator">Indikator slobodne prostorije</string>
+	<string name="feature_roomfinder_delete_item">Izbriši prostoriju</string>
+    <string name="feature_roomfinder_current_hour_time">%1$s – %2$s</string>
+    <string name="feature_roomfinder_current_hour">%1$s, %2$s. sat</string>
+	<string name="feature_roomfinder_mainactivitydrawer_profile_delete_hint">Dodirni dugo za uređivanje profila</string>
+	<string name="feature_roomfinder_activity_title_free_rooms">Slobodne prostorije</string>
+	<string name="feature_roomfinder_error">Greška</string>
+	<string name="feature_roomfinder_item_desc_free_day">Ova je prostorija slobodna do kraja dana.</string>
+    <string name="feature_roomfinder_item_desc_free_week">Ova je prostorija slobodna do kraja tjedna.</string>
+</resources>

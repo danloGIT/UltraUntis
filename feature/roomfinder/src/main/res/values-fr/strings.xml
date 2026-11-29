@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+	<plurals name="feature_roomfinder_item_desc">
+        <item quantity="one">Cette salle est libre actuellement.</item>
+        <item quantity="other">Cette salle est libre pendant %d heures.</item>
+    </plurals>
+	<string name="feature_roomfinder_loading_data">Chargement des données…</string>
+    <string name="feature_roomfinder_image_next_hour">heure suivante</string>
+    <string name="feature_roomfinder_image_previous_hour">heure précédente</string>
+	<string name="feature_roomfinder_no_rooms">Aucune salle à afficher.
+\nCliquez sur + pour en ajouter une !</string>
+    <string name="feature_roomfinder_item_desc_occupied">Cette salle est occupée.</string>
+    <string name="feature_roomfinder_image_availability_indicator">Indicateur de disponibilité des salles</string>
+    <string name="feature_roomfinder_delete_item">Supprimer l’élément</string>
+    <string name="feature_roomfinder_current_hour_time">%1$s – %2$s</string>
+	<string name="feature_roomfinder_mainactivitydrawer_profile_delete_hint">Restez appuyé sur un profil pour le modifier</string>
+	<string name="feature_roomfinder_activity_title_free_rooms">Salles libres</string>
+	<string name="feature_roomfinder_error">Erreur</string>
+</resources>

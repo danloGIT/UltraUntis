@@ -1,0 +1,128 @@
+package com.sapuseven.untis.activity
+
+import android.os.Build
+import androidx.compose.ui.graphics.Color
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.sapuseven.untis.core.datastore.GlobalSettingsDataSource
+import com.sapuseven.untis.core.datastore.UserSettingsDataSource
+import com.sapuseven.untis.core.datastore.model.DarkTheme
+import com.sapuseven.untis.core.datastore.model.UserSettings
+import com.sapuseven.untis.core.domain.repository.UserRepository
+import com.sapuseven.untis.core.ui.branding.AppBrand
+import com.sapuseven.untis.core.ui.glass.LiquidGlassConfig
+import com.sapuseven.untis.core.ui.theme.UntisAubergine
+import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
+import javax.inject.Inject
+
+@HiltViewModel
+class MainActivityViewModel @Inject constructor(
+	userRepository: UserRepository,
+	userSettingsDataSource: UserSettingsDataSource,
+	globalSettingsDataSource: GlobalSettingsDataSource,
+) : ViewModel() {
+	val appBrand: StateFlow<AppBrand> = globalSettingsDataSource.getSettings()
+		.map {
+			val variant = if (it.hasUntisLogoVariant()) it.untisLogoVariant else 2
+			AppBrand.fromSettings(it.disguiseAsUntis, variant)
+		}
+		.stateIn(
+			scope = viewModelScope,
+			initialValue = AppBrand.ULTRA_UNTIS,
+			started = SharingStarted.WhileSubscribed(5_000),
+		)
+
+	val liquidGlassConfig: StateFlow<LiquidGlassConfig> = globalSettingsDataSource.getSettings()
+		.map {
+			LiquidGlassConfig(
+				enabled = it.liquidGlassEnable,
+				blurDp = (if (it.hasLiquidGlassBlur()) it.liquidGlassBlur else 14f).coerceIn(0f, 28f),
+			)
+		}
+		.stateIn(
+			scope = viewModelScope,
+			initialValue = LiquidGlassConfig(),
+			started = SharingStarted.WhileSubscribed(5_000),
+		)
+
+	val uiState = combine(
+		userRepository.observeActiveUser(),
+		userSettingsDataSource.getSettings(),
+		globalSettingsDataSource.getSettings(),
+	) { activeUserId, userSettings, globalSettings ->
+		val variant = if (globalSettings.hasUntisLogoVariant()) globalSettings.untisLogoVariant else 2
+		val brand = AppBrand.fromSettings(globalSettings.disguiseAsUntis, variant)
+		if (activeUserId != null) {
+			MainActivityUiState.Success(userSettings, brand.defaultThemeColor)
+		} else {
+			MainActivityUiState.Login(brand.defaultThemeColor)
+		}
+	}
+		.stateIn(
+			scope = viewModelScope,
+			initialValue = MainActivityUiState.Loading,
+			started = SharingStarted.WhileSubscribed(5_000),
+		)
+}
+
+sealed interface MainActivityUiState {
+	data object Loading : MainActivityUiState
+
+	data class Login(val brandDefaultColor: Color = UntisAubergine) : MainActivityUiState {
+		override val customThemeColor: Color = brandDefaultColor
+	}
+
+	data class Success(
+		val userSettings: UserSettings,
+		val brandDefaultColor: Color = UntisAubergine,
+	) : MainActivityUiState {
+		override val customThemeColor: Color? = when {
+			userSettings.hasThemeColor() -> Color(userSettings.themeColor)
+			userSettings.useSystemThemeColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> null
+			else -> brandDefaultColor
+		}
+
+		override val shouldUseDarkThemeOled = userSettings.darkThemeOled
+
+		override val followSystemDark =
+			userSettings.darkTheme == DarkTheme.AUTO || userSettings.darkTheme == DarkTheme.UNRECOGNIZED
+
+		override fun shouldUseDarkTheme(isSystemDarkTheme: Boolean) =
+			when (userSettings.darkTheme) {
+				DarkTheme.AUTO, DarkTheme.UNRECOGNIZED -> isSystemDarkTheme
+				DarkTheme.LIGHT -> false
+				DarkTheme.DARK -> true
+			}
+	}
+
+	/**
+	 * Returns `true` if the state wasn't loaded yet and it should keep showing the splash screen.
+	 */
+	fun shouldKeepSplashScreen() = this is Loading
+
+	/**
+	 * Returns the theme base color to be used.
+	 * Defaults to [UntisAubergine] unless overridden by user selection or system dynamic color.
+	 */
+	val customThemeColor: Color? get() = UntisAubergine
+
+	/**
+	 * Returns `true` if dark theme with total black background should be used.
+	 */
+	val shouldUseDarkThemeOled: Boolean get() = false
+
+	/**
+	 * Returns `true` if theme follows the system light/dark mode.
+	 */
+	val followSystemDark: Boolean get() = true
+
+	/**
+	 * Returns `true` if dark theme should be used.
+	 */
+	fun shouldUseDarkTheme(isSystemDarkTheme: Boolean) = isSystemDarkTheme
+}

@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+	<string name="feature_notifications_channel_wakeup_alarm">Automatische wekkers</string>
+	<string name="feature_notifications_channel_wakeup_alarm_desc">Wekkers op volledig scherm, automatisch ingesteld op je eerste les</string>
+	<string name="feature_notifications_alarm_title">Tijd om op te staan</string>
+	<string name="feature_notifications_alarm_lesson_info">Eerste les: %1$s om %2$s</string>
+	<string name="feature_notifications_alarm_lesson_info_room">Eerste les: %1$s (%2$s) om %3$s</string>
+	<string name="feature_notifications_alarm_dismiss">Uitschakelen</string>
+	<string name="feature_notifications_alarm_snooze">10 min sluimeren</string>
+	<string name="feature_notifications_channel_homework">Huiswerkherinneringen</string>
+	<string name="feature_notifications_channel_homework_desc">Herinnert je aan openstaand huiswerk vóór de inleverdatum</string>
+	<plurals name="feature_notifications_homework_title">
+		<item quantity="one">%1$d huiswerkopdracht voor %2$s</item>
+		<item quantity="other">%1$d huiswerkopdrachten voor %2$s</item>
+	</plurals>
+</resources>

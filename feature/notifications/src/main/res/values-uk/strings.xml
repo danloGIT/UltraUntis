@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="feature_notifications_channel_backgrounderrors">Фонові помилки</string>
+    <string name="feature_notifications_channel_backgrounderrors_desc">Показує повідомлення про помилки фонових завдань</string>
+    <string name="feature_notifications_channel_breakinfo">Інформація про перерву</string>
+    <string name="feature_notifications_channel_breakinfo_desc">Показує інформацію про поточну перерву та наступний урок</string>
+    <string name="feature_notifications_channel_firstlesson">Перший урок</string>
+    <string name="feature_notifications_channel_firstlesson_desc">Показує інформацію про перший урок і щоденні повідомлення</string>
+    <string name="feature_notifications_text_first_title">Заняття починаються о %1$s</string>
+    <string name="feature_notifications_text_message_classes">Клас: %1$s</string>
+    <string name="feature_notifications_text_message_rooms">Кабінет: %1$s</string>
+    <string name="feature_notifications_text_message_separator"> / </string>
+    <string name="feature_notifications_text_message_subjects">Наступний урок: %1$s</string>
+    <string name="feature_notifications_text_message_teachers">Вчитель: %1$s</string>
+    <string name="feature_notifications_text_title">Перерва до %1$s</string>
+    <string name="feature_notifications_text_motd_title">Шкільні повідомлення на сьогодні</string>
+    <string name="feature_notifications_text_motd_message">Повідомлень: %1$d</string>
+    <string name="feature_notifications_channel_wakeup_alarm">Будильники</string>
+    <string name="feature_notifications_channel_wakeup_alarm_desc">Повноекранні будильники, що автоматично налаштовуються під перший урок</string>
+    <string name="feature_notifications_alarm_title">Час прокидатися</string>
+    <string name="feature_notifications_alarm_lesson_info">Перший урок: %1$s о %2$s</string>
+    <string name="feature_notifications_alarm_lesson_info_room">Перший урок: %1$s (%2$s) о %3$s</string>
+    <string name="feature_notifications_alarm_dismiss">Вимкнути</string>
+    <string name="feature_notifications_alarm_snooze">Відкласти на 10 хв</string>
+    <string name="feature_notifications_channel_homework">Нагадування про домашні завдання</string>
+    <string name="feature_notifications_channel_homework_desc">Нагадує про невиконані домашні завдання до терміну здачі</string>
+    <string name="feature_notifications_channel_exams">Нагадування про іспити</string>
+    <string name="feature_notifications_channel_exams_desc">Нагадує про найближчі контрольні та іспити</string>
+    <string name="feature_notifications_channel_cancelled">Скасовані уроки</string>
+    <string name="feature_notifications_channel_cancelled_desc">Попереджає про скасування запланованих уроків</string>
+    <string name="feature_notifications_channel_irregular">Зміни та заміни уроків</string>
+    <string name="feature_notifications_channel_irregular_desc">Попереджає про заміни або зміну кабінету чи вчителя</string>
+    <string name="feature_notifications_channel_next_alarm">Наступний будильник</string>
+    <string name="feature_notifications_channel_next_alarm_desc">Показує розрахований час наступного автоматичного будильника</string>
+    <string name="feature_notifications_next_alarm_title">Наступний будильник: %1$s %2$s</string>
+    <plurals name="feature_notifications_homework_title">
+        <item quantity="one">%1$d домашнє завдання до %2$s</item>
+        <item quantity="few">%1$d домашні завдання до %2$s</item>
+        <item quantity="many">%1$d домашніх завдань до %2$s</item>
+        <item quantity="other">%1$d домашніх завдань до %2$s</item>
+    </plurals>
+    <plurals name="feature_notifications_exam_title">
+        <item quantity="one">%1$d іспит (%2$s)</item>
+        <item quantity="few">%1$d іспити (%2$s)</item>
+        <item quantity="many">%1$d іспитів (%2$s)</item>
+        <item quantity="other">%1$d іспитів (%2$s)</item>
+    </plurals>
+    <plurals name="feature_notifications_cancelled_title">
+        <item quantity="one">%1$d скасований урок (%2$s)</item>
+        <item quantity="few">%1$d скасовані уроки (%2$s)</item>
+        <item quantity="many">%1$d скасованих уроків (%2$s)</item>
+        <item quantity="other">%1$d скасованих уроків (%2$s)</item>
+    </plurals>
+    <plurals name="feature_notifications_irregular_title">
+        <item quantity="one">%1$d змінений урок (%2$s)</item>
+        <item quantity="few">%1$d змінені уроки (%2$s)</item>
+        <item quantity="many">%1$d змінених уроків (%2$s)</item>
+        <item quantity="other">%1$d змінених уроків (%2$s)</item>
+    </plurals>
+</resources>

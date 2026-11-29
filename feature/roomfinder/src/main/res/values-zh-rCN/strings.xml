@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+	<string name="feature_roomfinder_error">错误</string>
+	<string name="feature_roomfinder_activity_title_free_rooms">空教室</string>
+	<string name="feature_roomfinder_mainactivitydrawer_profile_delete_hint">长按进行编辑</string>
+	<string name="feature_roomfinder_delete_item">删除此项</string>
+    <string name="feature_roomfinder_image_availability_indicator">可用教室标识</string>
+    <string name="feature_roomfinder_item_desc_occupied">此教室被占。</string>
+    <string name="feature_roomfinder_no_rooms">没有可显示的教室。
+\n点击 + 添加！</string>
+	<string name="feature_roomfinder_image_previous_hour">前一小时</string>
+    <string name="feature_roomfinder_image_next_hour">后一小时</string>
+    <string name="feature_roomfinder_loading_data">数据加载中…</string>
+	<string name="feature_roomfinder_current_hour_time">%1$s — %2$s</string>
+</resources>

@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+	<string name="feature_roomfinder_error">Error</string>
+	<string name="feature_roomfinder_activity_title_free_rooms">Aulas libres</string>
+	<string name="feature_roomfinder_loading_data">Cargando datos…</string>
+	<string name="feature_roomfinder_image_availability_indicator">Indicador de disponibilidad de aulas</string>
+	<string name="feature_roomfinder_item_desc_occupied">Esta aula está ocupada.</string>
+	<string name="feature_roomfinder_delete_item">Eliminar elemento</string>
+    <string name="feature_roomfinder_current_hour">%1$s, lección %2$s</string>
+    <string name="feature_roomfinder_current_hour_time">%1$s-%2$s</string>
+	<string name="feature_roomfinder_image_next_hour">próxima hora</string>
+	<string name="feature_roomfinder_image_previous_hour">hora anterior</string>
+    <string name="feature_roomfinder_item_desc_free_day">Esta aula está libre por el resto del día.</string>
+    <string name="feature_roomfinder_item_desc_free_week">Esta aula está libre por el resto de la semana.</string>
+    <string name="feature_roomfinder_no_rooms">No hay aulas para mostrar.\nToque + para añadir una.</string>
+</resources>
