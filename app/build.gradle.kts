@@ -24,7 +24,7 @@ android {
 	defaultConfig {
 		applicationId = "org.kardani.ultrauntis"
 		versionCode = generateVersionCode()
-		versionName = "1.0.1"
+		versionName = "1.0.2"
 
 		testInstrumentationRunner = "com.sapuseven.untis.HiltTestRunner"
 	}

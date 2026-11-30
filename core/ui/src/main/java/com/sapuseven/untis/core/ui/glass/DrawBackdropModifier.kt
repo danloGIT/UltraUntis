@@ -41,7 +41,12 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.toIntSize
 
 @Immutable
-internal class ShapeProvider(val shapeBlock: () -> Shape) {
+internal class ShapeProvider(
+	private val shapeKey: Any,
+	val shapeBlock: () -> Shape,
+) {
+	constructor(shapeBlock: () -> Shape) : this(shapeBlock, shapeBlock)
+
 	private var _shape: Shape? = null
 	private var _outline: Outline? = null
 	private var _size: Size = Size.Unspecified
@@ -71,6 +76,14 @@ internal class ShapeProvider(val shapeBlock: () -> Shape) {
 			return _outline!!
 		}
 	}
+
+	override fun equals(other: Any?): Boolean {
+		if (this === other) return true
+		if (other !is ShapeProvider) return false
+		return shapeKey == other.shapeKey
+	}
+
+	override fun hashCode(): Int = shapeKey.hashCode()
 }
 
 internal fun DrawScope.recordLayer(
@@ -107,8 +120,9 @@ fun Modifier.drawPlainBackdrop(
 	onDrawSurface: (DrawScope.() -> Unit)? = null,
 	onDrawFront: (DrawScope.() -> Unit)? = null,
 	backdropScale: Float = 1f,
+	shapeKey: Any? = null,
 ): Modifier {
-	val shapeProvider = ShapeProvider(shape)
+	val shapeProvider = ShapeProvider(shapeKey ?: shape, shape)
 	return this
 		.then(if (layerBlock != null) Modifier.graphicsLayer(layerBlock) else Modifier)
 		.then(
@@ -140,8 +154,9 @@ fun Modifier.drawBackdrop(
 	onDrawSurface: (DrawScope.() -> Unit)? = null,
 	onDrawFront: (DrawScope.() -> Unit)? = null,
 	backdropScale: Float = 1f,
+	shapeKey: Any? = null,
 ): Modifier {
-	val shapeProvider = ShapeProvider(shape)
+	val shapeProvider = ShapeProvider(shapeKey ?: shape, shape)
 	return this
 		.then(if (layerBlock != null) Modifier.graphicsLayer(layerBlock) else Modifier)
 		.then(
@@ -194,6 +209,10 @@ private class DrawBackdropElement(
 	)
 
 	override fun update(node: DrawBackdropNode) {
+		val effectsChanged = node.backdrop != backdrop ||
+			node.shapeProvider != shapeProvider ||
+			node.effects != effects ||
+			node.backdropScale != backdropScale
 		node.backdrop = backdrop
 		node.shapeProvider = shapeProvider
 		node.effects = effects
@@ -207,7 +226,9 @@ private class DrawBackdropElement(
 		node.onDrawSurface = onDrawSurface
 		node.onDrawFront = onDrawFront
 		node.backdropScale = backdropScale
-		node.invalidateDrawCache()
+		if (effectsChanged) {
+			node.invalidateDrawCache()
+		}
 	}
 
 	override fun InspectorInfo.inspectableProperties() {

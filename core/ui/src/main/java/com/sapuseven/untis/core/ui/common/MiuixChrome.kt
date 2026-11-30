@@ -174,40 +174,16 @@ object UltraPalette {
 	}
 
 	@Composable
-	fun textPrimary(isDark: Boolean): Color {
-		val target = if (isDark) Color(0xFFEFEFF2) else Color(0xFF161618)
-		val speedScale = LocalAnimationSpeedScale.current
-		val animated by animateColorAsState(
-			targetValue = target,
-			animationSpec = tween(durationMillis = ultraDuration(260, speedScale), easing = FastOutSlowInEasing),
-			label = "ultraTextPrimary",
-		)
-		return animated
-	}
+	fun textPrimary(isDark: Boolean): Color =
+		if (isDark) Color(0xFFEFEFF2) else Color(0xFF161618)
 
 	@Composable
-	fun textSecondary(isDark: Boolean): Color {
-		val target = if (isDark) Color(0xFFA8A8B2) else Color(0xFF4E4E56)
-		val speedScale = LocalAnimationSpeedScale.current
-		val animated by animateColorAsState(
-			targetValue = target,
-			animationSpec = tween(durationMillis = ultraDuration(260, speedScale), easing = FastOutSlowInEasing),
-			label = "ultraTextSecondary",
-		)
-		return animated
-	}
+	fun textSecondary(isDark: Boolean): Color =
+		if (isDark) Color(0xFFA8A8B2) else Color(0xFF4E4E56)
 
 	@Composable
-	fun textMuted(isDark: Boolean): Color {
-		val target = if (isDark) Color(0xFF83838D) else Color(0xFF6B6B74)
-		val speedScale = LocalAnimationSpeedScale.current
-		val animated by animateColorAsState(
-			targetValue = target,
-			animationSpec = tween(durationMillis = ultraDuration(260, speedScale), easing = FastOutSlowInEasing),
-			label = "ultraTextMuted",
-		)
-		return animated
-	}
+	fun textMuted(isDark: Boolean): Color =
+		if (isDark) Color(0xFF83838D) else Color(0xFF6B6B74)
 
 	/**
 	 * Guarantees readable contrast against [background] (composited over [surface]) so text

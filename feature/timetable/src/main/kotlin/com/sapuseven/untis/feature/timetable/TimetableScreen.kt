@@ -307,6 +307,25 @@ internal fun TimetableScreen(
 						}
 					}
 				} else {
+					val onPageChangeCallback = remember<suspend (Int) -> Unit>(viewModel) {
+						{ pageOffset -> viewModel.onPageChanged(pageOffset) }
+					}
+					val onReloadCallback = remember<suspend (Int) -> Unit>(viewModel) {
+						{ pageOffset -> viewModel.onPageReload(pageOffset) }
+					}
+					val onItemClickCallback = remember<(List<Period>, Int) -> Unit> {
+						{ periods, initialPeriod ->
+							if (periods.isNotEmpty()) {
+								selectedPeriodSheet = periods to initialPeriod
+							}
+						}
+					}
+					val onZoomCallback = remember<suspend (Float) -> Unit>(viewModel) {
+						{ zoomLevel -> viewModel.onZoom(zoomLevel) }
+					}
+					val currentTimeLocal = remember(uiState.currentTime) {
+						uiState.currentTime.toLocalDateTime(TimeZone.currentSystemDefault())
+					}
 					WeekViewStyle(uiState.eventStyle) {
 						WeekView(
 							events = displayedEvents,
@@ -315,21 +334,11 @@ internal fun TimetableScreen(
 							loading = if (uiState.pagerState.isLoading) true else null,
 							weekLogicService = viewModel.weekLogicService,
 							backdrop = timetableBackdrop,
-							onPageChange = { pageOffset ->
-								viewModel.onPageChanged(pageOffset)
-							},
-							onReload = { pageOffset ->
-								viewModel.onPageReload(pageOffset)
-							},
-							onItemClick = { periods, initialPeriod ->
-								if (periods.isNotEmpty()) {
-									selectedPeriodSheet = periods to initialPeriod
-								}
-							},
-							onZoom = { zoomLevel ->
-								viewModel.onZoom(zoomLevel)
-							},
-							currentTime = uiState.currentTime.toLocalDateTime(TimeZone.currentSystemDefault()),
+							onPageChange = onPageChangeCallback,
+							onReload = onReloadCallback,
+							onItemClick = onItemClickCallback,
+							onZoom = onZoomCallback,
+							currentTime = currentTimeLocal,
 							startTime = uiState.hourList.firstOrNull()?.startTime ?: LocalTime(8, 0),
 							endTime = uiState.hourList.lastOrNull()?.endTime ?: LocalTime(16, 0),
 							endTimeOffset = dockClearance,

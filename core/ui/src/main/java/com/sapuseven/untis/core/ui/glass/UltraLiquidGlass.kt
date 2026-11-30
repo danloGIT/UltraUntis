@@ -25,6 +25,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.GraphicsLayerScope
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
@@ -215,64 +216,86 @@ fun Modifier.ultraLiquidGlass(
 			null
 		}
 
-		val blurPx = with(density) { effectiveBlurDp.dp.toPx() }
-		val bevelPx = with(density) { refractionHeight.toPx() }
-		val thicknessPx = with(density) { refractionAmount.toPx() }
+		val scale = if (effectiveBlurDp >= 6f) 0.5f else 1f
+		val blurPx = with(density) { effectiveBlurDp.dp.toPx() } * scale
+		val bevelPx = with(density) { refractionHeight.toPx() } * scale
+		val thicknessPx = with(density) { refractionAmount.toPx() } * scale
+		val shapeLambda = remember(shape) { { shape } }
+		val onDrawBackdropLambda: DrawScope.(DrawScope.() -> Unit) -> Unit = remember(ambientEdgeFill) {
+			{ drawBackdropContent ->
+				drawRect(
+					color = ambientEdgeFill,
+					topLeft = Offset(-96f, -96f),
+					size = Size(size.width + 192f, size.height + 192f),
+				)
+				drawBackdropContent()
+			}
+		}
+		val effectsLambda: BackdropEffectScope.() -> Unit = remember(
+			isDark,
+			blurPx,
+			bevelPx,
+			thicknessPx,
+			chromaticAberration,
+			baseTint,
+			tintAlpha,
+			reactive,
+			strength,
+		) {
+			{
+				colorControls(
+					brightness = if (isDark) 0.05f else 0.0f,
+					contrast = 1.12f,
+					saturation = 1.52f,
+				)
+				if (blurPx > 0.5f) {
+					blur(blurPx)
+				}
+				if (isRuntimeShaderSupported()) {
+					liquidGlass3D(
+						bevelDepth = bevelPx,
+						thickness = thicknessPx,
+						ior = 1.50f,
+						dispersion = if (chromaticAberration) 0.048f else 0f,
+						isDark = isDark,
+						surfaceTint = baseTint,
+						surfaceTintAlpha = tintAlpha,
+						pullOffsetX = if (reactive) pullX.value * strength else 0f,
+						pullOffsetY = if (reactive) pullY.value * strength else 0f,
+						pressAmount = if (reactive) pressAmount.value * strength else 0f,
+					)
+				}
+			}
+		}
+		val surfaceFallbackLambda: (DrawScope.() -> Unit)? = if (isRuntimeShaderSupported()) null else {
+			remember(isDark, baseTint, tintAlpha) {
+				{
+					drawRect(color = baseTint.copy(alpha = tintAlpha), size = size)
+					drawRect(
+						brush = Brush.verticalGradient(
+							colors = listOf(
+								if (isDark) Color.White.copy(alpha = 0.16f) else Color.Black.copy(alpha = 0.055f),
+								Color.Transparent,
+							)
+						),
+						size = size,
+					)
+				}
+			}
+		}
 		return this
 			.then(pullTrackingModifier)
 			.drawBackdrop(
 				backdrop = backdrop,
-				shape = { shape },
-				backdropScale = 1f,
+				shape = shapeLambda,
+				shapeKey = shape,
+				backdropScale = scale,
 				layerBlock = elasticLayerBlock,
-				onDrawBackdrop = { drawBackdropContent ->
-					drawRect(
-						color = ambientEdgeFill,
-						topLeft = Offset(-2000f, -2000f),
-						size = Size(size.width + 4000f, size.height + 4000f),
-					)
-					drawBackdropContent()
-				},
-				effects = {
-					colorControls(
-						brightness = if (isDark) 0.05f else 0.0f,
-						contrast = 1.12f,
-						saturation = 1.52f,
-					)
-					if (blurPx > 0.5f) {
-						blur(blurPx)
-					}
-					if (isRuntimeShaderSupported()) {
-						liquidGlass3D(
-							bevelDepth = bevelPx,
-							thickness = thicknessPx,
-							ior = 1.50f,
-							dispersion = if (chromaticAberration) 0.048f else 0f,
-							isDark = isDark,
-							surfaceTint = baseTint,
-							surfaceTintAlpha = tintAlpha,
-							pullOffsetX = if (reactive) pullX.value * strength else 0f,
-							pullOffsetY = if (reactive) pullY.value * strength else 0f,
-							pressAmount = if (reactive) pressAmount.value * strength else 0f,
-						)
-					}
-				},
+				onDrawBackdrop = onDrawBackdropLambda,
+				effects = effectsLambda,
 				highlight = null,
 				shadow = { shadow },
-				onDrawSurface = if (isRuntimeShaderSupported()) null else {
-					{
-						drawRect(color = baseTint.copy(alpha = tintAlpha), size = size)
-						drawRect(
-							brush = Brush.verticalGradient(
-								colors = listOf(
-									if (isDark) Color.White.copy(alpha = 0.16f) else Color.Black.copy(alpha = 0.055f),
-									Color.Transparent,
-								)
-							),
-							size = size,
-						)
-					}
-				},
+				onDrawSurface = surfaceFallbackLambda,
 			)
 	}
 
@@ -317,17 +340,16 @@ fun Modifier.ultraFrostedBar(
 	if (glassConfig.dynamicBlurEnabled && backdrop != null && isRenderEffectSupported()) {
 		val configuredDynamicDp = glassConfig.dynamicBlurDp.coerceIn(0f, 28f)
 		val maxBlurDp = (configuredDynamicDp * 1.25f).coerceIn(0f, 34f)
-		val maxBlurPx = with(density) { maxBlurDp.dp.toPx() }
+		val scale = 0.5f
+		val maxBlurPx = with(density) { maxBlurDp.dp.toPx() } * scale
 		val frost = (configuredDynamicDp / 28f).coerceIn(0f, 1f)
 		val frostedAtTop = edge != EdgeSpecular.Top
 
 		val strongAlpha = (if (isDark) (0.58f + 0.24f * frost).coerceAtLeast(darkAlpha * 0.78f) else (0.68f + 0.20f * frost).coerceAtLeast(lightAlpha * 0.80f)).coerceIn(0f, 1f)
 
-		return this.drawPlainBackdrop(
-			backdrop = backdrop,
-			shape = { shape },
-			backdropScale = 1f,
-			effects = {
+		val shapeLambda = remember(shape) { { shape } }
+		val effectsLambda: BackdropEffectScope.() -> Unit = remember(maxBlurPx, strongAlpha, frostedAtTop, isDark, baseTint) {
+			{
 				if (isRuntimeShaderSupported()) {
 					progressiveFrostedBlur(
 						maxRadius = maxBlurPx,
@@ -339,8 +361,10 @@ fun Modifier.ultraFrostedBar(
 				} else {
 					blur(maxBlurPx)
 				}
-			},
-			onDrawSurface = if (isRuntimeShaderSupported()) null else {
+			}
+		}
+		val surfaceFallbackLambda: (DrawScope.() -> Unit)? = if (isRuntimeShaderSupported()) null else {
+			remember(frostedAtTop, baseTint, strongAlpha) {
 				{
 					val stops = if (frostedAtTop) {
 						arrayOf(
@@ -362,7 +386,16 @@ fun Modifier.ultraFrostedBar(
 						size = size,
 					)
 				}
-			},
+			}
+		}
+
+		return this.drawPlainBackdrop(
+			backdrop = backdrop,
+			shape = shapeLambda,
+			shapeKey = shape,
+			backdropScale = scale,
+			effects = effectsLambda,
+			onDrawSurface = surfaceFallbackLambda,
 		)
 	}
 
@@ -399,33 +432,46 @@ fun Modifier.ultraConstantGlassBar(
 	val scrimAlpha = if (isDark) darkScrimAlpha else lightScrimAlpha
 
 	if (backdrop != null && isRenderEffectSupported()) {
-		val blurPx = with(density) { blurRadius.toPx().coerceAtLeast(1f) }
-		return this.drawPlainBackdrop(
-			backdrop = backdrop,
-			shape = { shape },
-			backdropScale = 1f,
-			onDrawBackdrop = { drawBackdropContent ->
+		val scale = 0.35f
+		val blurPx = with(density) { blurRadius.toPx().coerceAtLeast(1f) } * scale
+		val shapeLambda = remember(shape) { { shape } }
+		val onDrawBackdropLambda: DrawScope.(DrawScope.() -> Unit) -> Unit = remember(baseScrim) {
+			{ drawBackdropContent ->
 				drawRect(
 					color = baseScrim,
-					topLeft = Offset(-2000f, -2000f),
-					size = Size(size.width + 4000f, size.height + 4000f),
+					topLeft = Offset(-64f, -64f),
+					size = Size(size.width + 128f, size.height + 128f),
 				)
 				drawBackdropContent()
-			},
-			effects = {
+			}
+		}
+		val effectsLambda: BackdropEffectScope.() -> Unit = remember(isDark, blurPx) {
+			{
 				colorControls(
 					brightness = if (isDark) -0.02f else 0.0f,
 					contrast = 1.06f,
 					saturation = 1.25f,
 				)
 				blur(blurPx)
-			},
-			onDrawSurface = {
+			}
+		}
+		val resolvedScrim = baseScrim.copy(alpha = scrimAlpha.coerceIn(0f, 1f))
+		val onDrawSurfaceLambda: DrawScope.() -> Unit = remember(resolvedScrim) {
+			{
 				drawRect(
-					color = baseScrim.copy(alpha = scrimAlpha.coerceIn(0f, 1f)),
+					color = resolvedScrim,
 					size = size,
 				)
-			},
+			}
+		}
+		return this.drawPlainBackdrop(
+			backdrop = backdrop,
+			shape = shapeLambda,
+			shapeKey = shape,
+			backdropScale = scale,
+			onDrawBackdrop = onDrawBackdropLambda,
+			effects = effectsLambda,
+			onDrawSurface = onDrawSurfaceLambda,
 		)
 	}
 

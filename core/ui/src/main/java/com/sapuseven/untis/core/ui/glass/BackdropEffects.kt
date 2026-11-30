@@ -42,6 +42,7 @@ internal abstract class BackdropEffectScopeImpl : BackdropEffectScope, RuntimeSh
 	override var layoutDirection: LayoutDirection = LayoutDirection.Ltr
 	override var padding: Float = 0f
 	override var renderEffect: RenderEffect? = null
+	internal var contentScale: Float = 1f
 
 	private val runtimeShaderCache = RuntimeShaderCacheImpl()
 
@@ -59,13 +60,15 @@ internal abstract class BackdropEffectScopeImpl : BackdropEffectScope, RuntimeSh
 		val changed = newDensity != density ||
 			newFontScale != fontScale ||
 			newSize != size ||
-			newLayoutDirection != layoutDirection
+			newLayoutDirection != layoutDirection ||
+			contentScale != this.contentScale
 
 		if (changed) {
 			density = newDensity
 			fontScale = newFontScale
 			size = newSize
 			layoutDirection = newLayoutDirection
+			this.contentScale = contentScale
 		}
 		return changed
 	}
@@ -83,6 +86,7 @@ internal abstract class BackdropEffectScopeImpl : BackdropEffectScope, RuntimeSh
 		layoutDirection = LayoutDirection.Ltr
 		padding = 0f
 		renderEffect = null
+		contentScale = 1f
 		runtimeShaderCache.clear()
 	}
 }
@@ -339,13 +343,19 @@ private fun sanitizeRadius(radius: Float, maxRadius: Float): Float =
 	if (radius.isFinite()) radius.coerceIn(0f, maxRadius) else 0f
 
 private fun BackdropEffectScope.extractCornerRadii(): FloatArray {
+	val scale = (this as? BackdropEffectScopeImpl)?.contentScale ?: 1f
+	val unscaledSize = if (scale != 1f && scale > 0f) {
+		Size(size.width / scale, size.height / scale)
+	} else {
+		size
+	}
 	val maxRadius = (size.minDimension / 2f).let { if (it.isFinite() && it >= 0f) it else 0f }
 	return when (val s = shape) {
 		is AbsoluteRoundedCornerShape -> {
-			val topLeft = s.topStart.toPx(size, this)
-			val topRight = s.topEnd.toPx(size, this)
-			val bottomRight = s.bottomEnd.toPx(size, this)
-			val bottomLeft = s.bottomStart.toPx(size, this)
+			val topLeft = s.topStart.toPx(unscaledSize, this) * scale
+			val topRight = s.topEnd.toPx(unscaledSize, this) * scale
+			val bottomRight = s.bottomEnd.toPx(unscaledSize, this) * scale
+			val bottomLeft = s.bottomStart.toPx(unscaledSize, this) * scale
 			floatArrayOf(
 				sanitizeRadius(topLeft, maxRadius),
 				sanitizeRadius(topRight, maxRadius),
@@ -356,10 +366,10 @@ private fun BackdropEffectScope.extractCornerRadii(): FloatArray {
 
 		is CornerBasedShape -> {
 			val isLtr = layoutDirection == LayoutDirection.Ltr
-			val topLeft = if (isLtr) s.topStart.toPx(size, this) else s.topEnd.toPx(size, this)
-			val topRight = if (isLtr) s.topEnd.toPx(size, this) else s.topStart.toPx(size, this)
-			val bottomRight = if (isLtr) s.bottomEnd.toPx(size, this) else s.bottomStart.toPx(size, this)
-			val bottomLeft = if (isLtr) s.bottomStart.toPx(size, this) else s.bottomEnd.toPx(size, this)
+			val topLeft = (if (isLtr) s.topStart.toPx(unscaledSize, this) else s.topEnd.toPx(unscaledSize, this)) * scale
+			val topRight = (if (isLtr) s.topEnd.toPx(unscaledSize, this) else s.topStart.toPx(unscaledSize, this)) * scale
+			val bottomRight = (if (isLtr) s.bottomEnd.toPx(unscaledSize, this) else s.bottomStart.toPx(unscaledSize, this)) * scale
+			val bottomLeft = (if (isLtr) s.bottomStart.toPx(unscaledSize, this) else s.bottomEnd.toPx(unscaledSize, this)) * scale
 			floatArrayOf(
 				sanitizeRadius(topLeft, maxRadius),
 				sanitizeRadius(topRight, maxRadius),

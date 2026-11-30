@@ -7,10 +7,8 @@ import android.text.format.DateFormat
 import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionScope
-import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.animateIntAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -24,7 +22,6 @@ import androidx.compose.foundation.gestures.calculateZoom
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -62,6 +59,7 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.BlurEffect
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
@@ -106,6 +104,7 @@ import com.sapuseven.untis.core.ui.glass.Backdrop
 import com.sapuseven.untis.core.ui.glass.LayerBackdrop
 import com.sapuseven.untis.core.ui.glass.layerBackdrop
 import com.sapuseven.untis.core.ui.glass.ultraConstantGlassBar
+import androidx.compose.animation.core.animateIntAsState
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -150,22 +149,29 @@ fun WeekViewHeaderDay(
 ) {
 	val isDark = LocalIsDarkTheme.current
 	val todayPillBg = MiuixTheme.colorScheme.primary
-	val todayInk = UltraPalette.ensureReadableTextColor(
-		preferred = MiuixTheme.colorScheme.onPrimary,
-		background = todayPillBg,
-		surface = UltraPalette.canvas(isDark),
-	)
-	val dayNameColor by animateColorAsState(
-		targetValue = if (isToday) MiuixTheme.colorScheme.primary else UltraPalette.textSecondary(isDark),
-		animationSpec = tween(240, easing = FastOutSlowInEasing),
-		label = "weekDayNameColor",
-	)
-	val dayNumberColor by animateColorAsState(
-		targetValue = if (isToday) todayInk else UltraPalette.textPrimary(isDark),
-		animationSpec = tween(240, easing = FastOutSlowInEasing),
-		label = "weekDayNumberColor",
-	)
-	val performHaptic = rememberUltraHaptics()
+	val todayOnPrimary = MiuixTheme.colorScheme.onPrimary
+	val todayInk = remember(isToday, isDark, todayPillBg, todayOnPrimary) {
+		if (!isToday) {
+			Color.Unspecified
+		} else {
+			UltraPalette.ensureReadableTextColor(
+				preferred = todayOnPrimary,
+				background = todayPillBg,
+				surface = if (isDark) Color(0xFF121214) else Color(0xFFF6F6F3),
+			)
+		}
+	}
+	val dayNameColor = if (isToday) MiuixTheme.colorScheme.primary else UltraPalette.textSecondary(isDark)
+	val dayNumberColor = if (isToday) todayInk else UltraPalette.textPrimary(isDark)
+	val clickModifier = if (onClick != null) {
+		val performHaptic = rememberUltraHaptics()
+		Modifier.clickable {
+			performHaptic(UltraHaptic.Tick)
+			onClick(day)
+		}
+	} else {
+		Modifier
+	}
 
 	Column(
 		horizontalAlignment = Alignment.CenterHorizontally,
@@ -174,12 +180,7 @@ fun WeekViewHeaderDay(
 			.fillMaxWidth()
 			.padding(horizontal = 2.dp, vertical = 4.dp)
 			.clip(SquircleShape(10.dp))
-			.ifNotNull(onClick) {
-				clickable {
-					performHaptic(UltraHaptic.Tick)
-					it(day)
-				}
-			}
+			.then(clickModifier)
 			.padding(vertical = 2.dp)
 	) {
 		Text(
@@ -261,19 +262,20 @@ fun WeekViewSidebarLabel(
 	hour: TimeGridUnit,
 	hideTimeStamps: Boolean = false,
 	modifier: Modifier = Modifier,
+	slotHeight: Dp = 56.dp,
 ) {
 	val timeFormat = if (DateFormat.is24HourFormat(LocalContext.current)) timeFormat24h else timeFormat12h
 	val isDark = LocalIsDarkTheme.current
 	val mutedInk = UltraPalette.textMuted(isDark)
 	val tabularStyle = TextStyle(fontFeatureSettings = "tnum", fontSize = 9.5.sp)
 
-	BoxWithConstraints(
+	Box(
 		modifier = modifier
 			.fillMaxSize()
 			.padding(horizontal = 4.dp, vertical = 2.dp)
 	) {
-		val showStart = !hideTimeStamps && maxHeight >= 36.dp
-		val showEnd = !hideTimeStamps && maxHeight >= 48.dp
+		val showStart = !hideTimeStamps && slotHeight >= 36.dp
+		val showEnd = !hideTimeStamps && slotHeight >= 48.dp
 
 		if (showStart) {
 			Text(
@@ -327,8 +329,14 @@ fun WeekViewSidebar(
 	modifier: Modifier = Modifier,
 	hourList: List<TimeGridUnit>,
 	hideTimeStamps: Boolean = false,
-	label: @Composable (hour: TimeGridUnit) -> Unit = {
-		WeekViewSidebarLabel(hour = it, hideTimeStamps = hideTimeStamps)
+	label: @Composable (hour: TimeGridUnit) -> Unit = { hour ->
+		val durationMins = (hour.endTime.hour * 60 + hour.endTime.minute) -
+			(hour.startTime.hour * 60 + hour.startTime.minute)
+		WeekViewSidebarLabel(
+			hour = hour,
+			hideTimeStamps = hideTimeStamps,
+			slotHeight = hourHeight * (durationMins.coerceAtLeast(1) / 60f),
+		)
 	},
 ) {
 	val totalMinutes = Duration.between(startTime, endTime).toMinutes().coerceAtLeast(60L)
@@ -384,21 +392,34 @@ fun DrawScope.weekViewContentGrid(
 	hourList: List<TimeGridUnit>,
 	dividerColor: Color,
 	dividerWidth: Float,
+	boundaryMinutes: IntArray? = null,
 ) {
 	val gridWidth = (size.width - startX).coerceAtLeast(1f)
-	val hours = hourList.map { listOf(it.startTime, it.endTime) }.flatten().toSet()
+	val pxPerMinute = hourHeight.toPx() / 60f
 
-	hours.forEach {
-		val yPos = topOffsetPx + ChronoUnit.MINUTES.between(startTime, it.toJavaLocalTime()) / 60f * hourHeight.toPx()
-
-		if (yPos <= topOffsetPx || yPos >= size.height) return@forEach
-
-		drawLine(
-			dividerColor,
-			start = Offset(startX, yPos),
-			end = Offset(size.width, yPos),
-			strokeWidth = dividerWidth
-		)
+	if (boundaryMinutes != null) {
+		for (i in boundaryMinutes.indices) {
+			val yPos = topOffsetPx + boundaryMinutes[i] * pxPerMinute
+			if (yPos <= topOffsetPx || yPos >= size.height) continue
+			drawLine(
+				dividerColor,
+				start = Offset(startX, yPos),
+				end = Offset(size.width, yPos),
+				strokeWidth = dividerWidth
+			)
+		}
+	} else {
+		val hours = hourList.map { listOf(it.startTime, it.endTime) }.flatten().toSet()
+		hours.forEach {
+			val yPos = topOffsetPx + ChronoUnit.MINUTES.between(startTime, it.toJavaLocalTime()) * pxPerMinute
+			if (yPos <= topOffsetPx || yPos >= size.height) return@forEach
+			drawLine(
+				dividerColor,
+				start = Offset(startX, yPos),
+				end = Offset(size.width, yPos),
+				strokeWidth = dividerWidth
+			)
+		}
 	}
 	repeat(numDays - 1) {
 		val xPos = startX + (it + 1) * (gridWidth / numDays)
@@ -588,19 +609,37 @@ fun <T> WeekViewContent(
 	}
 ) {
 	val maxSimultaneous = 100
-	arrangeEvents(events, maxSimultaneous)
+	val arrangedEvents = remember(events) {
+		arrangeEvents(events, maxSimultaneous)
+		events.sortedBy(WeekViewEvent<*>::start)
+	}
 
 	val density = LocalDensity.current
 	val isDark = LocalIsDarkTheme.current
 	val startXPx = with(density) { startPadding.toPx() }
 	val topOffsetPx = with(density) { topPadding.toPx() }
 	val todayColumnWash = MiuixTheme.colorScheme.primary.copy(alpha = if (isDark) 0.045f else 0.035f)
+	val startMinutesOfDay = remember(startTime) { startTime.hour * 60 + startTime.minute }
+	val totalMinutes = remember(startMinutesOfDay, endTime) {
+		((endTime.hour * 60 + endTime.minute) - startMinutesOfDay).coerceAtLeast(60)
+	}
+	val startDateEpochDays = remember(startDate) { startDate.toEpochDay() }
+	val boundaryMinutes = remember(hourList, startMinutesOfDay) {
+		buildSet {
+			hourList.forEach { unit ->
+				add(unit.startTime.hour * 60 + unit.startTime.minute - startMinutesOfDay)
+				add(unit.endTime.hour * 60 + unit.endTime.minute - startMinutesOfDay)
+			}
+		}.toIntArray()
+	}
 
 	Layout(
 		content = {
-			events.sortedBy(WeekViewEvent<*>::start).forEach { event ->
-				Box(modifier = Modifier.eventData(event)) {
-					eventContent(event)
+			arrangedEvents.forEach { event ->
+				key(event.id, event.start, event.end, event.title) {
+					Box(modifier = Modifier.eventData(event)) {
+						eventContent(event)
+					}
 				}
 			}
 		},
@@ -627,7 +666,8 @@ fun <T> WeekViewContent(
 					hourHeight = hourHeight,
 					hourList = hourList,
 					dividerColor = dividerColor,
-					dividerWidth = dividerWidth
+					dividerWidth = dividerWidth,
+					boundaryMinutes = boundaryMinutes,
 				)
 
 				drawContent()
@@ -644,18 +684,19 @@ fun <T> WeekViewContent(
 				)
 			}
 	) { measureables, constraints ->
-		val totalMinutes = ChronoUnit.MINUTES.between(startTime, endTime).coerceAtLeast(60L)
+		val pxPerMinute = hourHeight.toPx() / 60f
 		val height = constraints.minHeight.coerceAtLeast(
-			(topOffsetPx + totalMinutes / 60f * hourHeight.toPx() + endTimeOffset.toPx()).roundToInt()
+			(topOffsetPx + totalMinutes * pxPerMinute + endTimeOffset.toPx()).roundToInt()
 		)
 		val width = constraints.maxWidth
 		val gridWidth = (width.toFloat() - startXPx).coerceAtLeast(1f)
 		val dayWidth = gridWidth / numDays
 		val placeablesWithEvents = measureables.map { measurable ->
 			val event = measurable.parentData as WeekViewEvent<*>
-			val eventDurationMinutes =
-				ChronoUnit.MINUTES.between(event.start.toJavaLocalDateTime(), event.end.toJavaLocalDateTime())
-			val eventHeight = ((eventDurationMinutes / 60f) * hourHeight.toPx()).roundToInt().coerceAtLeast(1)
+			val startTotalMins = event.start.date.toEpochDays() * 1440 + event.start.hour * 60 + event.start.minute
+			val endTotalMins = event.end.date.toEpochDays() * 1440 + event.end.hour * 60 + event.end.minute
+			val eventDurationMinutes = endTotalMins - startTotalMins
+			val eventHeight = (eventDurationMinutes * pxPerMinute).roundToInt().coerceAtLeast(1)
 			val itemWidth = (dayWidth / event.numSimultaneous).toInt().coerceAtLeast(1)
 			val placeable = measurable.measure(
 				constraints.copy(
@@ -670,11 +711,9 @@ fun <T> WeekViewContent(
 
 		layout(width, height) {
 			placeablesWithEvents.forEach { (placeable, event) ->
-				val eventOffsetMinutes =
-					ChronoUnit.MINUTES.between(startTime, event.start.toJavaLocalDateTime().toLocalTime())
-				val eventY = (topOffsetPx + (eventOffsetMinutes / 60f) * hourHeight.toPx()).roundToInt()
-				val eventOffsetDays =
-					ChronoUnit.DAYS.between(startDate, event.start.toJavaLocalDateTime().toLocalDate())
+				val eventOffsetMinutes = (event.start.hour * 60 + event.start.minute) - startMinutesOfDay
+				val eventY = (topOffsetPx + eventOffsetMinutes * pxPerMinute).roundToInt()
+				val eventOffsetDays = event.start.date.toEpochDays().toLong() - startDateEpochDays
 				val eventOffset = event.offsetSteps * (dayWidth / event.numSimultaneous)
 				val eventX = startXPx + eventOffsetDays * dayWidth + eventOffset
 				placeable.place(eventX.toInt(), eventY)
@@ -704,7 +743,7 @@ fun <T> WeekView(
 	onZoom: suspend (zoomLevel: Float) -> Unit = {},
 	currentTime: kotlinx.datetime.LocalDateTime = Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault()),
 	sharedTransitionScope: SharedTransitionScope,
-	animatedVisibilityScope: AnimatedVisibilityScope,
+	@Suppress("UNUSED_PARAMETER") animatedVisibilityScope: AnimatedVisibilityScope,
 	eventContent: @Composable SharedTransitionScope.(event: WeekViewEvent<T>) -> Unit = { event ->
 		WeekViewEvent(
 			event = event,
@@ -714,10 +753,6 @@ fun <T> WeekView(
 					event.simultaneousEvents.toList().mapNotNull { it.data }, event.simultaneousEvents.indexOf(event)
 				)
 			},
-			modifier = Modifier.sharedBounds(
-				rememberSharedContentState(key = "period-${event.id}"),
-				animatedVisibilityScope = animatedVisibilityScope
-			)
 		)
 	},
 	enableZoomGesture: Boolean = true,
@@ -888,6 +923,7 @@ fun <T> WeekView(
 	val hairlineColor = UltraPalette.hairline(isDark)
 
 	val layerBackdropTarget = backdrop as? LayerBackdrop
+	val isAtTop by remember { derivedStateOf { verticalScrollState.value == 0 } }
 
 	Box(modifier = modifier.fillMaxSize()) {
 		// LAYER 0: Ambient mesh background + scrollable timetable canvas recorded into shared backdrop
@@ -907,6 +943,8 @@ fun <T> WeekView(
 				) {
 					HorizontalPager(
 						state = pagerState,
+						beyondViewportPageCount = 1,
+						key = { it },
 						modifier = Modifier.fillMaxSize()
 					) { index ->
 					val pageOffset = index - startPage
@@ -975,13 +1013,21 @@ fun <T> WeekView(
 								.fillMaxSize()
 								.weekViewPullToRefresh(
 									state = pullRefreshState,
-									enabled = verticalScrollState.value == 0,
+									enabled = isAtTop,
 									isRefreshing = isRefreshing,
 									onRefresh = onRefresh
 								)
 						) {
+							val pageEvents = events[pageOffset]
+							val combinedEvents = remember(pageEvents, holidayEvents) {
+								when {
+									pageEvents.isNullOrEmpty() -> holidayEvents
+									holidayEvents.isEmpty() -> pageEvents
+									else -> pageEvents + holidayEvents
+								}
+							}
 							WeekViewContent(
-								events = events.getOrDefault(pageOffset, emptyList()) + holidayEvents,
+								events = combinedEvents,
 								eventContent = { sharedTransitionScope.eventContent(it) },
 								currentTime = currentTime,
 								startDate = visibleStartDate,
@@ -1001,14 +1047,16 @@ fun <T> WeekView(
 								sharedTransitionScope = sharedTransitionScope,
 								modifier = Modifier
 									.fillMaxSize()
-									.then(
-										if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && refreshBlur.value > 0.1f) {
-											Modifier.blur(refreshBlur.value.dp)
+									.graphicsLayer {
+										alpha = refreshAlpha.value
+										val blurVal = refreshBlur.value
+										renderEffect = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && blurVal > 0.1f) {
+											val px = blurVal.dp.toPx()
+											BlurEffect(px, px)
 										} else {
-											Modifier
+											null
 										}
-									)
-									.graphicsLayer { alpha = refreshAlpha.value }
+									}
 									.conditional(enableZoomGesture) {
 										pointerInput(Unit) {
 											detectZoomGesture { centroid, zoom ->
@@ -1050,13 +1098,7 @@ fun <T> WeekView(
 				.padding(top = topChromeHeightDp)
 				.width(gutterWidth)
 				.fillMaxHeight()
-				.ultraConstantGlassBar(
-					backdrop = backdrop,
-					blurRadius = 18.dp,
-					darkScrimAlpha = 0.86f,
-					lightScrimAlpha = 0.92f,
-				)
-				.background(UltraPalette.rail(isDark).copy(alpha = 0.82f))
+				.background(UltraPalette.rail(isDark))
 				.clipToBounds()
 				.drawWithContent {
 					drawContent()

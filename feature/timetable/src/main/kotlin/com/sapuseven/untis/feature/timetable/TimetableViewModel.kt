@@ -293,7 +293,7 @@ class TimetableViewModel @AssistedInject constructor(
 		viewModelScope.launch {
 			while (true) {
 				_uiState.update { it.copy(currentTime = clock.now()) }
-				delay(10.seconds)
+				delay(60.seconds)
 			}
 		}
 	}
