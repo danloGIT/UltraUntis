@@ -51,7 +51,6 @@ import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.toJavaLocalDate
 import kotlinx.datetime.toJavaLocalDateTime
-import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.SmallTitle
@@ -224,18 +223,20 @@ fun InfoCenterEvents(
 @Composable
 private fun ExamItem(item: Exam) {
 	val subject = item.subject?.shortName.orEmpty()
-	Card(modifier = Modifier.fillMaxWidth()) {
+	InfoCenterCard(modifier = Modifier.fillMaxWidth()) {
 		Column(
 			verticalArrangement = Arrangement.spacedBy(4.dp),
 			modifier = Modifier
 				.fillMaxWidth()
 				.padding(16.dp)
 		) {
-			Text(
-				text = formatExamTime(item.startDateTime, item.endDateTime),
-				style = MiuixTheme.textStyles.footnote1,
-				color = MiuixTheme.colorScheme.primary
-			)
+			if (isValidDisplayTimestamp(item.startDateTime) && isValidDisplayTimestamp(item.endDateTime)) {
+				Text(
+					text = formatExamTime(item.startDateTime, item.endDateTime),
+					style = MiuixTheme.textStyles.footnote1,
+					color = MiuixTheme.colorScheme.primary
+				)
+			}
 			Text(
 				text = item.name?.takeIf { subject.isEmpty() || it.contains(subject) }
 					?: stringResource(
@@ -259,7 +260,7 @@ private fun HomeworkItem(
 ) {
 	val isDark = LocalIsDarkTheme.current
 	val performHaptic = rememberUltraHaptics()
-	Card(modifier = Modifier.fillMaxWidth()) {
+	InfoCenterCard(modifier = Modifier.fillMaxWidth()) {
 		Row(
 			verticalAlignment = Alignment.CenterVertically,
 			modifier = Modifier
@@ -302,27 +303,32 @@ private fun HomeworkItem(
 				verticalArrangement = Arrangement.spacedBy(4.dp),
 				modifier = Modifier.weight(1f)
 			) {
-				Row(
-					verticalAlignment = Alignment.CenterVertically,
-					horizontalArrangement = Arrangement.spacedBy(8.dp),
-				) {
-					Text(
-						text = item.endDate.toJavaLocalDate()
-							.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM)),
-						style = MiuixTheme.textStyles.footnote1,
-						color = MiuixTheme.colorScheme.primary
-					)
-					if (item.isCustom) {
-						Text(
-							text = stringResource(id = com.sapuseven.untis.core.ui.R.string.core_ui_homework_personal_badge),
-							fontSize = 10.5.sp,
-							fontWeight = FontWeight.Medium,
-							color = MiuixTheme.colorScheme.primary,
-							modifier = Modifier
-								.clip(SquircleShape(6.dp))
-								.background(MiuixTheme.colorScheme.primary.copy(alpha = 0.14f))
-								.padding(horizontal = 6.dp, vertical = 2.dp)
-						)
+				val hasValidDueDate = isValidDisplayDate(item.endDate)
+				if (hasValidDueDate || item.isCustom) {
+					Row(
+						verticalAlignment = Alignment.CenterVertically,
+						horizontalArrangement = Arrangement.spacedBy(8.dp),
+					) {
+						if (hasValidDueDate) {
+							Text(
+								text = item.endDate.toJavaLocalDate()
+									.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM)),
+								style = MiuixTheme.textStyles.footnote1,
+								color = MiuixTheme.colorScheme.primary
+							)
+						}
+						if (item.isCustom) {
+							Text(
+								text = stringResource(id = com.sapuseven.untis.core.ui.R.string.core_ui_homework_personal_badge),
+								fontSize = 10.5.sp,
+								fontWeight = FontWeight.Medium,
+								color = MiuixTheme.colorScheme.primary,
+								modifier = Modifier
+									.clip(SquircleShape(6.dp))
+									.background(MiuixTheme.colorScheme.primary.copy(alpha = 0.14f))
+									.padding(horizontal = 6.dp, vertical = 2.dp)
+							)
+						}
 					}
 				}
 				item.subject?.let {

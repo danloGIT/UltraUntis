@@ -69,6 +69,8 @@ import com.sapuseven.untis.core.ui.common.UltraSurfaceCard
 import com.sapuseven.untis.core.ui.common.liquidGlassBar
 import com.sapuseven.untis.core.ui.common.rememberUltraHaptics
 import com.sapuseven.untis.core.ui.common.ultraPressScale
+import com.sapuseven.untis.core.ui.dev.DemoDataMasker
+import com.sapuseven.untis.core.ui.dev.LocalDemoMode
 import com.sapuseven.untis.core.ui.dialogs.ElementPickerDialogFullscreen
 import com.sapuseven.untis.core.ui.functional.None
 import com.sapuseven.untis.core.ui.glass.ultraLiquidGlass
@@ -97,6 +99,7 @@ fun RoomFinderScreen(
 ) {
 	val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 	var showElementPicker by rememberSaveable { mutableStateOf(false) }
+	val isDemoMode = LocalDemoMode.current
 
 	UltraGlassScaffold(
 		topBar = {
@@ -179,8 +182,10 @@ fun RoomFinderScreen(
 						modifier = Modifier.fillMaxSize()
 					) {
 						items(state.roomList, key = { it.room.elementId }) { item ->
+							val rawElement = state.elements[ElementType.ROOM]?.find { element -> element.id == item.room.elementId }
+							val displayElement = rawElement?.let { if (isDemoMode) DemoDataMasker.maskElement(it) else it }
 							RoomListItem(
-								element = state.elements[ElementType.ROOM]?.find { element -> element.id == item.room.elementId },
+								element = displayElement,
 								itemData = item,
 								hourState = state.hourState,
 								onDelete = { viewModel.deleteRoom(item.room) },
@@ -224,7 +229,9 @@ fun RoomFinderScreen(
 					showElementPicker = false
 				},
 				onMultiSelect = { viewModel.addRooms(it) },
-				elements = success.elements
+				elements = remember(success.elements, isDemoMode) {
+					if (isDemoMode) DemoDataMasker.maskElementsMap(success.elements) else success.elements
+				}
 			)
 		}
 	}

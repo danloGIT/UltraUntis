@@ -19,12 +19,13 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.sapuseven.untis.core.model.officehours.OfficeHour
+import com.sapuseven.untis.core.ui.dev.DemoDataMasker
+import com.sapuseven.untis.core.ui.dev.LocalDemoMode
 import com.sapuseven.untis.feature.infocenter.LocalInfoCenterContentPadding
 import com.sapuseven.untis.feature.infocenter.LocalInfoCenterScrollBehavior
 import com.sapuseven.untis.feature.infocenter.R
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.toJavaLocalDateTime
-import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import java.time.format.DateTimeFormatter
@@ -75,7 +76,14 @@ fun InfoCenterOfficeHours(uiState: OfficeHoursUiState) {
 							}
 						}
 					},
-					onFailure = { Box(Modifier.fillMaxSize().padding(infoPadding)) { InfoCenterError(it) } }
+					onFailure = {
+						Box(
+							Modifier
+								.fillMaxSize()
+								.padding(infoPadding)
+								.padding(horizontal = 12.dp, vertical = 8.dp)
+						) { InfoCenterError(it) }
+					}
 				)
 			}
 		}
@@ -84,26 +92,37 @@ fun InfoCenterOfficeHours(uiState: OfficeHoursUiState) {
 
 @Composable
 private fun OfficeHourItem(item: OfficeHour) {
+	val isDemoMode = LocalDemoMode.current
+	val teacherName = if (isDemoMode) {
+		DemoDataMasker.maskTeacherDisplayName(item.teacher.longName, item.teacher.id)
+	} else {
+		item.teacher.longName
+	}
+	val roomsLabel = if (isDemoMode) DemoDataMasker.maskRoomLabel(item.displayNameRooms) else item.displayNameRooms
+	val phoneLabel = if (isDemoMode && item.registrationInfo.phone?.isNotEmpty() == true) "+49 89 123456" else item.registrationInfo.phone
+	val emailLabel = if (isDemoMode && item.registrationInfo.email?.isNotEmpty() == true) "sekretariat@goethe-gym.de" else item.registrationInfo.email
 	val body = listOf(
-		item.displayNameRooms,
-		item.registrationInfo.phone,
-		item.registrationInfo.email
+		roomsLabel,
+		phoneLabel,
+		emailLabel,
 	).filter { it?.isNotEmpty() == true }.joinToString("\n")
 
-	Card(modifier = Modifier.fillMaxWidth()) {
+	InfoCenterCard(modifier = Modifier.fillMaxWidth()) {
 		Column(
 			verticalArrangement = Arrangement.spacedBy(4.dp),
 			modifier = Modifier
 				.fillMaxWidth()
 				.padding(16.dp)
 		) {
+			if (isValidDisplayTimestamp(item.startDateTime) && isValidDisplayTimestamp(item.endDateTime)) {
+				Text(
+					text = formatOfficeHourTime(item.startDateTime, item.endDateTime),
+					style = MiuixTheme.textStyles.footnote1,
+					color = MiuixTheme.colorScheme.primary
+				)
+			}
 			Text(
-				text = formatOfficeHourTime(item.startDateTime, item.endDateTime),
-				style = MiuixTheme.textStyles.footnote1,
-				color = MiuixTheme.colorScheme.primary
-			)
-			Text(
-				text = item.teacher.longName,
+				text = teacherName,
 				style = MiuixTheme.textStyles.body1,
 				fontWeight = FontWeight.SemiBold,
 				color = MiuixTheme.colorScheme.onSurface

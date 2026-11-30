@@ -16,6 +16,7 @@ import com.sapuseven.untis.feature.settings.SettingsCategoryScreen
 import com.sapuseven.untis.feature.settings.fragments.SettingsCategoryAbout
 import com.sapuseven.untis.feature.settings.fragments.SettingsCategoryAboutContributors
 import com.sapuseven.untis.feature.settings.fragments.SettingsCategoryAboutLibraries
+import com.sapuseven.untis.feature.settings.fragments.SettingsCategoryDeveloper
 import com.sapuseven.untis.feature.settings.fragments.SettingsCategoryGeneral
 import com.sapuseven.untis.feature.settings.fragments.SettingsCategoryNotifications
 import com.sapuseven.untis.feature.settings.fragments.SettingsCategoryStyling
@@ -48,6 +49,9 @@ data object SettingsRoute {
 		@Serializable
 		data object Contributors
 	}
+
+	@Serializable
+	data object DeveloperSuite
 }
 
 fun NavController.navigateToSettings() {
@@ -56,6 +60,8 @@ fun NavController.navigateToSettings() {
 
 fun NavGraphBuilder.settingsScreen(
 	navController: NavHostController,
+	onLaunchTimetableStressTest: () -> Unit = {},
+	onLaunchInfoCenterStressTest: () -> Unit = {},
 ) {
 	navigation<SettingsRoute>(startDestination = SettingsRoute.Categories) {
 		composable<SettingsRoute.Categories> { entry ->
@@ -107,8 +113,8 @@ fun NavGraphBuilder.settingsScreen(
 			SettingsCategoryScreen(
 				navController = navController,
 				title = stringResource(id = R.string.feature_settings_preferences_info)
-			) {
-				SettingsCategoryAbout(navController)
+			) { viewModel ->
+				SettingsCategoryAbout(navController, viewModel)
 			}
 		}
 
@@ -118,6 +124,19 @@ fun NavGraphBuilder.settingsScreen(
 
 		composable<SettingsRoute.About.Libraries> {
 			SettingsCategoryAboutLibraries(navController)
+		}
+
+		composable<SettingsRoute.DeveloperSuite> {
+			SettingsCategoryScreen(
+				navController = navController,
+				title = stringResource(id = R.string.feature_settings_developer_suite_title)
+			) { viewModel ->
+				SettingsCategoryDeveloper(
+					viewModel = viewModel,
+					onLaunchTimetableStressTest = onLaunchTimetableStressTest,
+					onLaunchInfoCenterStressTest = onLaunchInfoCenterStressTest,
+				)
+			}
 		}
 	}
 }

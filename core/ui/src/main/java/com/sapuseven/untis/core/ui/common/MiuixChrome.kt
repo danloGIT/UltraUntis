@@ -123,6 +123,7 @@ import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.ToolbarPosition
 import top.yukonga.miuix.kmp.squircle.SquircleDefaults
 import top.yukonga.miuix.kmp.squircle.addSquircleRect
+import top.yukonga.miuix.kmp.theme.LocalContentColor
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import kotlin.math.abs
 import kotlin.math.roundToInt
@@ -443,32 +444,34 @@ fun UltraSurfaceCard(
 	val performHaptic = rememberUltraHaptics()
 	val interactionSource = remember { MutableInteractionSource() }
 
-	Column(
-		modifier = modifier
-			.then(
-				if (onClick != null) Modifier.ultraPressScale(interactionSource, pressedScale = 0.985f)
-				else Modifier
-			)
-			.clip(shape)
-			.background(bg)
-			.then(
-				if (onClick != null) {
-					Modifier.clickable(
-						interactionSource = interactionSource,
-						indication = LocalIndication.current,
-						onClick = {
-							performHaptic(UltraHaptic.Tap)
-							onClick()
-						},
-					)
-				} else {
-					Modifier
-				}
-			)
-			.border(0.75.dp, border, shape)
-			.padding(insideMargin),
-		content = content,
-	)
+	CompositionLocalProvider(LocalContentColor provides UltraPalette.textPrimary(isDark)) {
+		Column(
+			modifier = modifier
+				.then(
+					if (onClick != null) Modifier.ultraPressScale(interactionSource, pressedScale = 0.985f)
+					else Modifier
+				)
+				.clip(shape)
+				.background(bg)
+				.then(
+					if (onClick != null) {
+						Modifier.clickable(
+							interactionSource = interactionSource,
+							indication = LocalIndication.current,
+							onClick = {
+								performHaptic(UltraHaptic.Tap)
+								onClick()
+							},
+						)
+					} else {
+						Modifier
+					}
+				)
+				.border(1.dp, border, shape)
+				.padding(insideMargin),
+			content = content,
+		)
+	}
 }
 
 @Composable
@@ -488,7 +491,7 @@ fun UltraGlassScaffold(
 	content: @Composable (PaddingValues) -> Unit,
 ) {
 	val glassConfig = LocalLiquidGlassConfig.current
-	val backdrop = if (enableBackdrop && glassConfig.enabled && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+	val backdrop = if (enableBackdrop && (glassConfig.enabled || glassConfig.dynamicBlurEnabled) && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
 		rememberLayerBackdrop()
 	} else {
 		null
@@ -560,10 +563,10 @@ fun UltraGlassTopAppBar(
 			modifier = Modifier
 				.fillMaxWidth()
 				.heightIn(min = 56.dp)
-				.padding(horizontal = 12.dp, vertical = 6.dp)
+				.padding(horizontal = 12.dp, vertical = 8.dp)
 		) {
 			navigationIcon()
-			Spacer(Modifier.width(8.dp))
+			Spacer(Modifier.width(10.dp))
 			Column(modifier = Modifier.weight(1f)) {
 				AnimatedContent(
 					targetState = title,
@@ -749,14 +752,14 @@ fun UltraGlassFloatingDock(
 	) {
 		val itemCount = items.size.coerceAtLeast(1)
 		val slotWidth = maxWidth / itemCount
-		val pillWidth = (slotWidth - 2.dp).coerceAtLeast(1.dp)
+		val pillWidth = slotWidth.coerceAtLeast(1.dp)
 		val density = LocalDensity.current
 		val slotWidthPx = with(density) { slotWidth.toPx() }.coerceAtLeast(1f)
 		val maxIndex = (itemCount - 1).toFloat()
 
 		Box(
 			modifier = Modifier
-				.offset(x = slotWidth * currentPos.coerceIn(-0.18f, maxIndex + 0.18f) + 1.dp)
+				.offset(x = slotWidth * currentPos.coerceIn(-0.18f, maxIndex + 0.18f))
 				.width(pillWidth)
 				.height(50.dp)
 				.graphicsLayer {
@@ -966,30 +969,32 @@ fun UltraDialog(
 						) {}
 						.padding(horizontal = insideMargin.width, vertical = insideMargin.height)
 				) {
-					if (!title.isNullOrBlank()) {
-						Text(
-							text = title,
-							fontSize = 18.sp,
-							fontWeight = FontWeight.SemiBold,
-							color = UltraPalette.textPrimary(isDark),
-							textAlign = TextAlign.Center,
-							modifier = Modifier
-								.fillMaxWidth()
-								.padding(bottom = if (summary.isNullOrBlank()) 12.dp else 6.dp)
-						)
+					CompositionLocalProvider(LocalContentColor provides UltraPalette.textPrimary(isDark)) {
+						if (!title.isNullOrBlank()) {
+							Text(
+								text = title,
+								fontSize = 18.sp,
+								fontWeight = FontWeight.SemiBold,
+								color = UltraPalette.textPrimary(isDark),
+								textAlign = TextAlign.Center,
+								modifier = Modifier
+									.fillMaxWidth()
+									.padding(bottom = if (summary.isNullOrBlank()) 12.dp else 6.dp)
+							)
+						}
+						if (!summary.isNullOrBlank()) {
+							Text(
+								text = summary,
+								fontSize = 14.sp,
+								color = UltraPalette.textSecondary(isDark),
+								textAlign = TextAlign.Center,
+								modifier = Modifier
+									.fillMaxWidth()
+									.padding(bottom = 14.dp)
+							)
+						}
+						content()
 					}
-					if (!summary.isNullOrBlank()) {
-						Text(
-							text = summary,
-							fontSize = 14.sp,
-							color = UltraPalette.textSecondary(isDark),
-							textAlign = TextAlign.Center,
-							modifier = Modifier
-								.fillMaxWidth()
-								.padding(bottom = 14.dp)
-						)
-					}
-					content()
 				}
 			}
 		}
@@ -1024,7 +1029,7 @@ fun UltraBottomSheet(
 	title: String? = null,
 	startAction: @Composable (() -> Unit)? = null,
 	endAction: @Composable (() -> Unit)? = null,
-	insideMargin: DpSize = DpSize(12.dp, 12.dp),
+	insideMargin: DpSize = DpSize(16.dp, 8.dp),
 	allowDismiss: Boolean = true,
 	content: @Composable () -> Unit,
 ) {
@@ -1192,7 +1197,7 @@ fun UltraBottomSheet(
 							Box(
 								modifier = Modifier
 									.fillMaxWidth()
-									.padding(horizontal = 16.dp, vertical = 10.dp)
+									.padding(horizontal = 16.dp, vertical = 8.dp)
 							) {
 								if (startAction != null) {
 									Box(modifier = Modifier.align(Alignment.CenterStart)) {
@@ -1229,7 +1234,9 @@ fun UltraBottomSheet(
 							.fillMaxWidth()
 							.padding(horizontal = insideMargin.width, vertical = insideMargin.height)
 					) {
-						content()
+						CompositionLocalProvider(LocalContentColor provides UltraPalette.textPrimary(isDark)) {
+							content()
+						}
 					}
 				}
 			}

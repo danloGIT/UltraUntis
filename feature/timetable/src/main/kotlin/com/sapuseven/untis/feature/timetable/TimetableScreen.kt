@@ -24,10 +24,12 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -51,6 +53,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -93,6 +99,8 @@ import com.sapuseven.untis.core.ui.common.rememberDeviceCornerRadii
 import com.sapuseven.untis.core.ui.common.rememberUltraHaptics
 import com.sapuseven.untis.core.ui.common.ultraPressBounce
 import com.sapuseven.untis.core.ui.common.ultraPressScale
+import com.sapuseven.untis.core.ui.dev.DemoDataMasker
+import com.sapuseven.untis.core.ui.dev.LocalDemoMode
 import com.sapuseven.untis.core.ui.dialogs.ElementPickerDialogFullscreen
 import com.sapuseven.untis.core.ui.functional.None
 import com.sapuseven.untis.core.ui.functional.bottomInsets
@@ -148,12 +156,52 @@ internal fun TimetableScreen(
 	onPeriodDetails: (id: Long, type: ElementType, timetablePage: Int, periodIds: List<Long>, initialPeriod: Int) -> Unit,
 ) {
 	val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-	val elements by viewModel.elements.collectAsStateWithLifecycle()
+	val rawElements by viewModel.elements.collectAsStateWithLifecycle()
 	val customHomeworks by viewModel.customHomeworks.collectAsStateWithLifecycle()
 	val bookmarks by drawerViewModel.bookmarks.collectAsStateWithLifecycle()
 	val appBrand = LocalAppBrand.current
 	val isDark = LocalIsDarkTheme.current
-	val topBarTitle = uiState.title.ifBlank { appBrand.displayName() }
+	val isDemoMode = LocalDemoMode.current
+	val elements = remember(rawElements, isDemoMode) {
+		if (isDemoMode) DemoDataMasker.maskElementsMap(rawElements) else rawElements
+	}
+	val displayUserName = remember(uiState.user?.displayName, uiState.user?.id, isDemoMode) {
+		if (isDemoMode) {
+			DemoDataMasker.maskUserName(uiState.user?.displayName, uiState.user?.id ?: 0L)
+		} else {
+			uiState.user?.displayName.orEmpty()
+		}
+	}
+	val brandDisplayName = appBrand.displayName()
+	val topBarTitle = remember(uiState.title, uiState.currentElement, displayUserName, brandDisplayName, isDemoMode) {
+		val currentEl = uiState.currentElement
+		when {
+			isDemoMode && currentEl != null -> DemoDataMasker.maskElement(currentEl).let { it.longName.ifBlank { it.shortName } }
+			isDemoMode -> displayUserName.ifBlank { brandDisplayName }
+			else -> uiState.title.ifBlank { brandDisplayName }
+		}
+	}
+	val displayedEvents = remember(uiState.pagerState.events, isDemoMode, uiState.currentElement?.type) {
+		if (!isDemoMode) {
+			uiState.pagerState.events
+		} else {
+			val ctxType = uiState.currentElement?.type
+			uiState.pagerState.events.mapValues { (_, list) ->
+				list.map { event ->
+					val maskedPeriod = event.data?.let { DemoDataMasker.maskPeriod(it) }
+					if (maskedPeriod == null) {
+						event
+					} else {
+						val topType = if (ctxType == ElementType.TEACHER) ElementType.CLASS else ElementType.TEACHER
+						val bottomType = if (ctxType == ElementType.ROOM) ElementType.CLASS else ElementType.ROOM
+						val newTop = maskedPeriod.elements.filter { it.type == topType }.joinToString(", ") { it.shortName }
+						val newBottom = maskedPeriod.elements.filter { it.type == bottomType }.joinToString(", ") { it.shortName }
+						event.copy(top = newTop, bottom = newBottom, data = maskedPeriod)
+					}
+				}
+			}
+		}
+	}
 	val scope = rememberCoroutineScope()
 
 	var jumpToTodaySignal by remember { mutableIntStateOf(0) }
@@ -164,7 +212,7 @@ internal fun TimetableScreen(
 	var selectedPeriodSheet by remember { mutableStateOf<Pair<List<Period>, Int>?>(null) }
 
 	val glassConfig = LocalLiquidGlassConfig.current
-	val timetableBackdrop = if (glassConfig.enabled && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+	val timetableBackdrop = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
 		rememberLayerBackdrop()
 	} else {
 		null
@@ -261,7 +309,7 @@ internal fun TimetableScreen(
 				} else {
 					WeekViewStyle(uiState.eventStyle) {
 						WeekView(
-							events = uiState.pagerState.events,
+							events = displayedEvents,
 							holidays = uiState.holidays,
 							pageRefreshVersions = uiState.pagerState.dataRefreshVersions,
 							loading = if (uiState.pagerState.isLoading) true else null,
@@ -300,8 +348,8 @@ internal fun TimetableScreen(
 								val isoWeek = remember(visibleStartDate) {
 									visibleStartDate.get(WeekFields.ISO.weekOfWeekBasedYear())
 								}
-								val avatarInitial = remember(uiState.user?.displayName) {
-									uiState.user?.displayName?.trim()?.firstOrNull()?.uppercaseChar()?.toString() ?: "U"
+								val avatarInitial = remember(displayUserName) {
+									displayUserName.trim().firstOrNull()?.uppercaseChar()?.toString() ?: "U"
 								}
 
 								Column(
@@ -391,7 +439,7 @@ internal fun TimetableScreen(
 
 											val avatarInteraction = remember { MutableInteractionSource() }
 											val context = LocalContext.current
-											val avatarUrl = uiState.userProfileImageUrl?.takeIf { it.isNotBlank() }
+											val avatarUrl = if (isDemoMode) null else uiState.userProfileImageUrl?.takeIf { it.isNotBlank() }
 											val avatarPainter = avatarUrl?.let { url ->
 												rememberAsyncImagePainter(
 													model = ImageRequest.Builder(context)
@@ -438,15 +486,39 @@ internal fun TimetableScreen(
 										}
 									}
 
+									val dayStripHairline = UltraPalette.hairline(isDark)
 									Row(
 										verticalAlignment = Alignment.CenterVertically,
-										modifier = Modifier.fillMaxWidth()
+										modifier = Modifier
+											.fillMaxWidth()
+											.height(IntrinsicSize.Min)
+											.background(if (isDark) Color(0x420B0E14) else Color(0x36FFFFFF))
+											.drawWithContent {
+												drawContent()
+												drawLine(
+													color = dayStripHairline,
+													start = Offset(0f, 0f),
+													end = Offset(size.width, 0f),
+													strokeWidth = 0.75.dp.toPx(),
+												)
+											}
 									) {
 										val performHaptic = rememberUltraHaptics()
 										Box(
 											contentAlignment = Alignment.Center,
 											modifier = Modifier
 												.width(gutterWidth)
+												.fillMaxHeight()
+												.background(UltraPalette.rail(isDark).copy(alpha = 0.78f))
+												.drawWithContent {
+													drawContent()
+													drawLine(
+														color = dayStripHairline,
+														start = Offset(size.width - 0.5.dp.toPx(), 0f),
+														end = Offset(size.width - 0.5.dp.toPx(), size.height),
+														strokeWidth = 0.75.dp.toPx(),
+													)
+												}
 												.clip(SquircleShape(8.dp))
 												.clickable {
 													performHaptic(UltraHaptic.Tap)
@@ -464,7 +536,11 @@ internal fun TimetableScreen(
 												color = UltraPalette.textMuted(isDark),
 											)
 										}
-										Box(modifier = Modifier.weight(1f)) {
+										Box(
+											modifier = Modifier
+												.weight(1f)
+												.clipToBounds()
+										) {
 											weekdayStrip()
 										}
 									}
@@ -488,7 +564,7 @@ internal fun TimetableScreen(
 											isOverlay = true,
 											fallbackColor = UltraPalette.card(isDark).copy(alpha = 0.94f),
 										)
-										.padding(18.dp)
+										.padding(20.dp)
 								) {
 									Column(
 										horizontalAlignment = Alignment.CenterHorizontally,
@@ -690,7 +766,7 @@ internal fun TimetableScreen(
 						.fillMaxWidth()
 						.verticalScroll(rememberScrollState())
 						.navigationBarsPadding()
-						.padding(bottom = 12.dp)
+						.padding(bottom = 8.dp)
 				) {
 					SmallTitle(
 						text = stringResource(id = R.string.feature_timetable_favourites),
@@ -726,7 +802,11 @@ internal fun TimetableScreen(
 									ElementType.ROOM -> com.sapuseven.untis.core.ui.R.drawable.core_ui_rooms
 									else -> com.sapuseven.untis.core.ui.R.drawable.core_ui_personal
 								},
-								label = drawerViewModel.getBookmarkDisplayName(bookmark),
+								label = if (isDemoMode) {
+									DemoDataMasker.maskElement(bookmark).let { it.longName.ifBlank { it.shortName } }
+								} else {
+									drawerViewModel.getBookmarkDisplayName(bookmark)
+								},
 								selected = !uiState.currentElementIsPersonal && uiState.currentElement?.equals(bookmark) == true,
 								isDark = isDark,
 								trailingContent = {
@@ -860,7 +940,7 @@ internal fun TimetableScreen(
 						.fillMaxWidth()
 						.verticalScroll(rememberScrollState())
 						.navigationBarsPadding()
-						.padding(bottom = 12.dp)
+						.padding(bottom = 8.dp)
 				) {
 					UltraSurfaceCard(
 						cornerRadius = 16.dp,
@@ -876,7 +956,8 @@ internal fun TimetableScreen(
 							}
 							val performHaptic = rememberUltraHaptics()
 							val isSelected = uiState.user?.id == user.id
-							val initial = user.displayName.trim().firstOrNull()?.uppercaseChar()?.toString() ?: "U"
+							val rowDisplayName = if (isDemoMode) DemoDataMasker.maskUserName(user.displayName, user.id) else user.displayName
+							val initial = rowDisplayName.trim().firstOrNull()?.uppercaseChar()?.toString() ?: "U"
 							Row(
 								verticalAlignment = Alignment.CenterVertically,
 								modifier = Modifier
@@ -907,7 +988,7 @@ internal fun TimetableScreen(
 								}
 								Spacer(Modifier.width(12.dp))
 								Text(
-									text = user.displayName,
+									text = rowDisplayName,
 									fontSize = 15.sp,
 									fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
 									color = UltraPalette.textPrimary(isDark),
@@ -927,7 +1008,7 @@ internal fun TimetableScreen(
 
 					UltraSurfaceCard(
 						cornerRadius = 16.dp,
-						insideMargin = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
+						insideMargin = PaddingValues(16.dp),
 						onClick = {
 							showProfileSheet = false
 							viewModel.editUsers()
@@ -1062,7 +1143,7 @@ private fun SwitcherSheetRow(
 				performHaptic(UltraHaptic.Tap)
 				onClick()
 			}
-			.padding(start = 16.dp, end = if (trailingContent != null) 6.dp else 16.dp, top = 10.dp, bottom = 10.dp)
+			.padding(start = 16.dp, end = if (trailingContent != null) 6.dp else 16.dp, top = 12.dp, bottom = 12.dp)
 	) {
 		val labelColor by animateColorAsState(
 			targetValue = if (selected) MiuixTheme.colorScheme.primary else UltraPalette.textPrimary(isDark),

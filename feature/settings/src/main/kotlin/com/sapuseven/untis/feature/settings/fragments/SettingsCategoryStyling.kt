@@ -136,6 +136,30 @@ fun SettingsCategoryStyling(viewModel: SettingsViewModel) {
 		)
 	}
 
+	PreferenceGroup(stringResource(id = R.string.feature_settings_category_dynamic_blur)) {
+		SwitchPreference(
+			title = stringResource(id = R.string.feature_settings_preference_dynamic_blur_enable),
+			summary = stringResource(id = R.string.feature_settings_preference_dynamic_blur_enable_desc),
+			settingsDataSource = viewModel.globalSettingsDataSource,
+			value = { if (it.hasDynamicBlurEnable()) it.dynamicBlurEnable else true },
+			onValueChange = { dynamicBlurEnable = it },
+		)
+
+		SliderPreference(
+			valueRange = 0f..28f,
+			steps = 27,
+			title = stringResource(id = R.string.feature_settings_preference_dynamic_blur_intensity),
+			summary = stringResource(id = R.string.feature_settings_preference_dynamic_blur_intensity_desc),
+			showSeekBarValue = true,
+			unit = " dp",
+			defaultValue = 16f,
+			enabledCondition = { if (it.hasDynamicBlurEnable()) it.dynamicBlurEnable else true },
+			settingsDataSource = viewModel.globalSettingsDataSource,
+			value = { (if (it.hasDynamicBlurIntensity()) it.dynamicBlurIntensity else 16f).coerceIn(0f, 28f) },
+			onValueChange = { dynamicBlurIntensity = it.coerceIn(0f, 28f) },
+		)
+	}
+
 	PreferenceGroup(stringResource(id = R.string.feature_settings_preference_category_styling_themes)) {
 		ColorPreference(
 			title = stringResource(R.string.feature_settings_preferences_theme_color),

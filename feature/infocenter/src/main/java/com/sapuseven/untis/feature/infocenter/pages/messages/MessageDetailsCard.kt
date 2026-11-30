@@ -30,6 +30,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -45,11 +46,13 @@ import com.sapuseven.untis.core.ui.common.MessageBubble
 import com.sapuseven.untis.core.ui.common.MessageBubbleDefaults
 import com.sapuseven.untis.core.ui.common.SquircleShape
 import com.sapuseven.untis.core.ui.common.ultraShimmer
+import com.sapuseven.untis.core.ui.dev.DemoDataMasker
+import com.sapuseven.untis.core.ui.dev.LocalDemoMode
 import com.sapuseven.untis.feature.infocenter.R
+import com.sapuseven.untis.feature.infocenter.pages.InfoCenterCard
 import kotlinx.datetime.LocalDateTime
 import top.yukonga.miuix.kmp.basic.Button
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
-import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Surface
 import top.yukonga.miuix.kmp.basic.Text
@@ -75,13 +78,13 @@ internal fun SharedTransitionScope.MessageDetailsCard(
 		Box(modifier = Modifier.fillMaxSize()) {
 			targetState?.let {
 				Surface(
-					color = MiuixTheme.colorScheme.surface,
+					color = Color.Transparent,
 					modifier = Modifier.fillMaxSize()
 				) {
 					Column {
-						Card(
-							insideMargin = PaddingValues(0.dp),
+						InfoCenterCard(
 							modifier = Modifier
+								.fillMaxWidth()
 								.padding(horizontal = 12.dp, vertical = 8.dp)
 								.sharedBounds(
 									sharedContentState = rememberSharedContentState(key = "${targetState.message.id}-bounds"),
@@ -91,15 +94,20 @@ internal fun SharedTransitionScope.MessageDetailsCard(
 								)
 						) {
 							Column {
+								val isDemoMode = LocalDemoMode.current
 								val sender = (targetState.message as? Message.Direct)?.sender
+								val maskedSenderName = sender?.let {
+									if (isDemoMode) DemoDataMasker.maskTeacherDisplayName(it.name, it.id)
+									else it.name
+								}
 								MessagePreview(
 									subject = targetState.message.subject ?: "",
 									modifier = Modifier.sharedElement(
 										sharedContentState = rememberSharedContentState(key = targetState.message.id),
 										animatedVisibilityScope = this@AnimatedContent,
 									),
-									sender = sender?.name,
-									imageUrl = sender?.avatarUrl,
+									sender = maskedSenderName,
+									imageUrl = if (isDemoMode) null else sender?.avatarUrl,
 									time = targetState.message.dateTime,
 									unread = targetState.message.unread
 								)
@@ -152,7 +160,7 @@ internal fun SharedTransitionScope.MessageDetailsCard(
 													Text(
 														style = MiuixTheme.textStyles.body1,
 														fontWeight = FontWeight.Medium,
-														color = MiuixTheme.colorScheme.onSecondaryContainer,
+														color = MiuixTheme.colorScheme.onSurface,
 														text = it.name
 													)
 												}

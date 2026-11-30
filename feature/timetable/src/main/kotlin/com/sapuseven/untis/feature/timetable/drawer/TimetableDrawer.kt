@@ -59,6 +59,8 @@ import com.sapuseven.untis.core.ui.common.LocalBackdrop
 import com.sapuseven.untis.core.ui.common.SquircleShape
 import com.sapuseven.untis.core.ui.common.UltraDialog
 import com.sapuseven.untis.core.ui.common.ultraGlassPanel
+import com.sapuseven.untis.core.ui.dev.DemoDataMasker
+import com.sapuseven.untis.core.ui.dev.LocalDemoMode
 import com.sapuseven.untis.core.ui.dialogs.ElementPickerDialogFullscreen
 import com.sapuseven.untis.feature.timetable.R
 import kotlinx.coroutines.launch
@@ -105,7 +107,11 @@ fun TimetableDrawer(
 
 	var showElementPicker by remember { mutableStateOf<ElementType?>(null) }
 	var bookmarksElementPicker by remember { mutableStateOf<ElementType?>(null) }
-	val elements by viewModel.elements.collectAsStateWithLifecycle()
+	val rawElements by viewModel.elements.collectAsStateWithLifecycle()
+	val isDemoMode = LocalDemoMode.current
+	val elements = remember(rawElements, isDemoMode) {
+		if (isDemoMode) DemoDataMasker.maskElementsMap(rawElements) else rawElements
+	}
 
 	BackHandler(enabled = drawerState.isOpen) {
 		drawerState.close()
@@ -230,7 +236,11 @@ fun TimetableDrawer(
 									else -> com.sapuseven.untis.core.ui.R.drawable.core_ui_personal
 								}
 							),
-							label = viewModel.getBookmarkDisplayName(bookmark),
+							label = if (isDemoMode) {
+								DemoDataMasker.maskElement(bookmark).let { it.longName.ifBlank { it.shortName } }
+							} else {
+								viewModel.getBookmarkDisplayName(bookmark)
+							},
 							selected = !personalTimetableSelected && displayedElement?.equals(bookmark) == true,
 							trailingContent = {
 								IconButton(onClick = { viewModel.showBookmarkDeleteDialog(bookmark) }) {

@@ -15,7 +15,7 @@ plugins {
 
 // Auto-generates a new version code every minute
 fun generateVersionCode(): Int {
-	return (Date().time / 1000 / 60).toInt()
+	return (Date().time / 1000 / 60).toInt() + 1
 }
 
 android {
@@ -24,7 +24,7 @@ android {
 	defaultConfig {
 		applicationId = "org.kardani.ultrauntis"
 		versionCode = generateVersionCode()
-		versionName = "1.0.0"
+		versionName = "1.0.1"
 
 		testInstrumentationRunner = "com.sapuseven.untis.HiltTestRunner"
 	}

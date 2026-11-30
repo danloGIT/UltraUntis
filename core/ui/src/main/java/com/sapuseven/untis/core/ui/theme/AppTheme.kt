@@ -16,6 +16,7 @@ import com.sapuseven.untis.core.ui.common.LocalAnimationSpeedScale
 import com.sapuseven.untis.core.ui.common.UltraPalette
 import com.sapuseven.untis.core.ui.common.ultraDuration
 import top.yukonga.miuix.kmp.theme.ColorSchemeMode
+import top.yukonga.miuix.kmp.theme.LocalContentColor
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.theme.ThemeController
 
@@ -100,6 +101,7 @@ fun AppTheme(
 		CompositionLocalProvider(
 			LocalIsDarkTheme provides darkTheme,
 			LocalIsOledTheme provides isOled,
+			LocalContentColor provides animOnSurface,
 		) {
 			content()
 		}

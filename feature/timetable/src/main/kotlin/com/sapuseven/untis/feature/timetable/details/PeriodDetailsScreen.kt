@@ -26,6 +26,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -57,6 +58,8 @@ import com.sapuseven.untis.core.ui.common.HorizontalPagerIndicator
 import com.sapuseven.untis.core.ui.common.UltraGlassIconButton
 import com.sapuseven.untis.core.ui.common.UltraGlassScaffold
 import com.sapuseven.untis.core.ui.common.UltraGlassTopAppBar
+import com.sapuseven.untis.core.ui.dev.DemoDataMasker
+import com.sapuseven.untis.core.ui.dev.LocalDemoMode
 import com.sapuseven.untis.core.ui.functional.None
 import com.sapuseven.untis.core.ui.functional.bottomInsets
 import com.sapuseven.untis.feature.timetable.R
@@ -157,6 +160,10 @@ private fun TimetableItemDetailsDialogPage(
 	error: Throwable? = null,
 	onElementClick: (element: Element) -> Unit,
 ) {
+	val isDemoMode = LocalDemoMode.current
+	val period = remember(period, isDemoMode) {
+		if (isDemoMode) DemoDataMasker.maskPeriod(period) else period
+	}
 	val uriHandler = LocalUriHandler.current
 	val title = period.subjects.toLongString().let { subjectTitle ->
 		when {
@@ -292,7 +299,12 @@ private fun TimetableItemDetailsDialogPage(
 							)
 						},
 						headlineContent = {
-							ClickableUrlText(homeWork.text) {
+							ClickableUrlText(
+								text = homeWork.text,
+								style = MiuixTheme.textStyles.body1.copy(
+									color = MiuixTheme.colorScheme.onSurface
+								)
+							) {
 								uriHandler.openUri(it)
 							}
 						},

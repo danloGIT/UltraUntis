@@ -24,11 +24,34 @@ object LocalDateSerializer : KSerializer<LocalDate> {
 	}
 
 	override fun deserialize(decoder: Decoder): LocalDate {
-		val string = decoder.decodeString()
+		val string = decoder.decodeString().trim()
+		if (string.isEmpty() || string == "0") {
+			return epochZeroFallback()
+		}
+		return parseIsoOrNull(string)
+			?: parseCompactDateOrNull(string)
+			?: epochZeroFallback()
+	}
+
+	private fun parseIsoOrNull(value: String): LocalDate? = try {
+		LocalDate.parse(value, format)
+	} catch (_: IllegalArgumentException) {
+		null
+	}
+
+	private fun parseCompactDateOrNull(value: String): LocalDate? {
+		if (value.length != 8 || !value.all { it.isDigit() }) return null
+		val year = value.substring(0, 4).toInt()
+		if (year < 2000) return null
+		val month = value.substring(4, 6).toInt()
+		val day = value.substring(6, 8).toInt()
 		return try {
-			LocalDate.parse(string, format)
-		} catch (e: IllegalArgumentException) {
-			Instant.fromEpochMilliseconds(0).toLocalDateTime(TimeZone.currentSystemDefault()).date
+			LocalDate(year, month, day)
+		} catch (_: IllegalArgumentException) {
+			null
 		}
 	}
+
+	private fun epochZeroFallback(): LocalDate =
+		Instant.fromEpochMilliseconds(0).toLocalDateTime(TimeZone.currentSystemDefault()).date
 }

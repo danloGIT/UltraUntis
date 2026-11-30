@@ -130,6 +130,12 @@ message GlobalSettings {
   string appLanguage = 9;
   bool onboardingCompleted = 10;
   bool fastAnimations = 11 [default = false];
+  bool dynamicBlurEnable = 12 [default = true];
+  float dynamicBlurIntensity = 13 [default = 16.0];
+  bool updateIncludePreReleases = 14 [default = false];
+  int64 lastUpdateCheckEpochMillis = 15 [default = 0];
+  bool developerModeUnlocked = 16 [default = false];
+  bool demoModeEnable = 17 [default = false];
 }
 
 message Settings {

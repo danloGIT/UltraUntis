@@ -10,20 +10,34 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.calculateStartPadding
+import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.union
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -129,39 +143,53 @@ fun InfoCenterScreen(
 
 	val selectedIndex = tabs.indexOfFirst { isCurrentRoute(it.route) }.coerceAtLeast(0)
 	val speedScale = LocalAnimationSpeedScale.current
+	val density = LocalDensity.current
+	val layoutDirection = LocalLayoutDirection.current
+	var topBarHeightPx by remember { mutableIntStateOf(0) }
+	var bottomBarHeightPx by remember { mutableIntStateOf(0) }
+	val statusBarTop = WindowInsets.statusBars.union(WindowInsets.displayCutout)
+		.asPaddingValues().calculateTopPadding()
+	val navBarBottom = WindowInsets.navigationBars.union(WindowInsets.ime)
+		.asPaddingValues().calculateBottomPadding()
 
 	UltraGlassScaffold(
 		topBar = {
-			UltraGlassTopAppBar(
-				title = stringResource(id = R.string.feature_infocenter_title),
-				expandable = false,
-				navigationIcon = {
-					UltraGlassIconButton(onClick = onBackClick) {
-						Icon(
-							imageVector = MiuixIcons.Glass.Back,
-							contentDescription = stringResource(id = com.sapuseven.untis.core.ui.R.string.all_back),
-							tint = MiuixTheme.colorScheme.onSurface
-						)
-					}
-				},
-				actions = {
-					AnimatedVisibility(
-						visible = isCurrentRoute(InfoCenterRoute.Absences),
-						enter = fadeIn(tween(ultraDuration(200, speedScale))) +
-							scaleIn(ultraSpring(dampingRatio = 0.70f, baseStiffness = 450f, speedScale = speedScale), initialScale = 0.8f),
-						exit = fadeOut(tween(ultraDuration(140, speedScale))) +
-							scaleOut(tween(ultraDuration(140, speedScale)), targetScale = 0.8f),
-					) {
-						UltraGlassIconButton(onClick = { absenceFilterDialog = true }) {
+			Box(
+				modifier = Modifier
+					.fillMaxWidth()
+					.onSizeChanged { topBarHeightPx = it.height }
+			) {
+				UltraGlassTopAppBar(
+					title = stringResource(id = R.string.feature_infocenter_title),
+					expandable = false,
+					navigationIcon = {
+						UltraGlassIconButton(onClick = onBackClick) {
 							Icon(
-								imageVector = MiuixIcons.Glass.Filter,
-								contentDescription = null,
+								imageVector = MiuixIcons.Glass.Back,
+								contentDescription = stringResource(id = com.sapuseven.untis.core.ui.R.string.all_back),
 								tint = MiuixTheme.colorScheme.onSurface
 							)
 						}
+					},
+					actions = {
+						AnimatedVisibility(
+							visible = isCurrentRoute(InfoCenterRoute.Absences),
+							enter = fadeIn(tween(ultraDuration(200, speedScale))) +
+								scaleIn(ultraSpring(dampingRatio = 0.70f, baseStiffness = 450f, speedScale = speedScale), initialScale = 0.8f),
+							exit = fadeOut(tween(ultraDuration(140, speedScale))) +
+								scaleOut(tween(ultraDuration(140, speedScale)), targetScale = 0.8f),
+						) {
+							UltraGlassIconButton(onClick = { absenceFilterDialog = true }) {
+								Icon(
+									imageVector = MiuixIcons.Glass.Filter,
+									contentDescription = null,
+									tint = MiuixTheme.colorScheme.onSurface
+								)
+							}
+						}
 					}
-				}
-			)
+				)
+			}
 		},
 		bottomBar = {
 			val dockItems = tabs.mapIndexed { idx, tab ->
@@ -179,21 +207,35 @@ fun InfoCenterScreen(
 					},
 				)
 			}
-			UltraGlassFloatingDock(
-				items = dockItems,
-				selectedIndex = selectedIndex,
-				onSelect = { idx -> tabs.getOrNull(idx)?.navigate?.invoke() },
-				backdrop = LocalBackdrop.current,
+			Box(
 				modifier = Modifier
 					.fillMaxWidth()
-					.bottomInsets()
-					.padding(horizontal = 16.dp, vertical = 12.dp),
-			)
+					.onSizeChanged { bottomBarHeightPx = it.height }
+			) {
+				UltraGlassFloatingDock(
+					items = dockItems,
+					selectedIndex = selectedIndex,
+					onSelect = { idx -> tabs.getOrNull(idx)?.navigate?.invoke() },
+					backdrop = LocalBackdrop.current,
+					modifier = Modifier
+						.fillMaxWidth()
+						.bottomInsets()
+						.padding(horizontal = 16.dp, vertical = 12.dp),
+				)
+			}
 		},
 		contentWindowInsets = WindowInsets.None
 	) { innerPadding ->
+		val measuredTopBarDp = with(density) { topBarHeightPx.toDp() }
+		val measuredBottomBarDp = with(density) { bottomBarHeightPx.toDp() }
+		val resolvedPadding = PaddingValues(
+			start = innerPadding.calculateStartPadding(layoutDirection),
+			top = maxOf(innerPadding.calculateTopPadding(), measuredTopBarDp, statusBarTop + 56.dp),
+			end = innerPadding.calculateEndPadding(layoutDirection),
+			bottom = maxOf(innerPadding.calculateBottomPadding(), measuredBottomBarDp, navBarBottom + 86.dp),
+		)
 		CompositionLocalProvider(
-			LocalInfoCenterContentPadding provides innerPadding,
+			LocalInfoCenterContentPadding provides resolvedPadding,
 			LocalInfoCenterScrollBehavior provides null,
 		) {
 			NavHost(

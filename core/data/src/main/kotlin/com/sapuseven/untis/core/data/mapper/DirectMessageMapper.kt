@@ -3,12 +3,21 @@ package com.sapuseven.untis.core.data.mapper
 import com.sapuseven.untis.core.api.rest.model.Message
 import com.sapuseven.untis.core.api.rest.model.Recipient
 import com.sapuseven.untis.core.api.rest.model.Sender
+import kotlinx.datetime.LocalDateTime
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.toInstant
 import com.sapuseven.untis.core.model.messages.DirectMessage as DomainDirectMessage
 import com.sapuseven.untis.core.model.messages.MessageParticipant as DomainMessageParticipant
 
+private fun LocalDateTime?.validTimestampOrNull(): LocalDateTime? {
+	if (this == null) return null
+	if (year < 2000) return null
+	return if (toInstant(TimeZone.currentSystemDefault()).toEpochMilliseconds() > 0L) this else null
+}
+
 internal fun Message.toDomain() = DomainDirectMessage(
 	id = id,
-	timestamp = sentDateTime,
+	timestamp = sentDateTime.validTimestampOrNull(),
 	subject = subject,
 	body = content ?: contentPreview,
 	attachments = emptyList(), // TODO attachments?.map { it.toDomain() } ?: emptyList()

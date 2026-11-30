@@ -8,11 +8,16 @@ import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.Lifecycle
@@ -23,12 +28,15 @@ import com.sapuseven.untis.core.ui.branding.LocalAppBrand
 import com.sapuseven.untis.core.ui.common.DEFAULT_ANIMATION_SPEED_SCALE
 import com.sapuseven.untis.core.ui.common.FAST_ANIMATION_SPEED_SCALE
 import com.sapuseven.untis.core.ui.common.LocalAnimationSpeedScale
+import com.sapuseven.untis.core.ui.dev.FpsOverlayHud
+import com.sapuseven.untis.core.ui.dev.LocalDemoMode
 import com.sapuseven.untis.core.ui.glass.LocalLiquidGlassConfig
 import com.sapuseven.untis.core.ui.locale.AppLocaleManager
 import com.sapuseven.untis.core.ui.theme.AppTheme
 import com.sapuseven.untis.feature.login.navigation.LoginRoute
 import com.sapuseven.untis.feature.timetable.navigation.TimetableBaseRoute
 import com.sapuseven.untis.ui.MainApp
+import com.sapuseven.untis.updater.UltraUpdateDialog
 import com.sapuseven.untis.util.isSystemInDarkTheme
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.flow.combine
@@ -96,7 +104,13 @@ class MainActivity : ComponentActivity() {
 			val appBrand by viewModel.appBrand.collectAsStateWithLifecycle()
 			val liquidGlassConfig by viewModel.liquidGlassConfig.collectAsStateWithLifecycle()
 			val fastAnimations by viewModel.fastAnimations.collectAsStateWithLifecycle()
+			val demoModeEnabled by viewModel.demoModeEnabled.collectAsStateWithLifecycle()
+			val updateState by viewModel.updateState.collectAsStateWithLifecycle()
 			val animationSpeedScale = if (fastAnimations) FAST_ANIMATION_SPEED_SCALE else DEFAULT_ANIMATION_SPEED_SCALE
+
+			LaunchedEffect(Unit) {
+				viewModel.checkForUpdatesIfDue()
+			}
 
 			if (!uiState.shouldKeepSplashScreen()) {
 				val initialStartDestination = remember {
@@ -110,6 +124,7 @@ class MainActivity : ComponentActivity() {
 					LocalAppBrand provides appBrand,
 					LocalLiquidGlassConfig provides liquidGlassConfig,
 					LocalAnimationSpeedScale provides animationSpeedScale,
+					LocalDemoMode provides demoModeEnabled,
 				) {
 					AppTheme(
 						darkTheme = themeSettings.darkTheme,
@@ -117,7 +132,14 @@ class MainActivity : ComponentActivity() {
 						themeColor = themeSettings.themeColor,
 						followSystemDark = themeSettings.followSystemDark,
 					) {
-						MainApp(startDestination = initialStartDestination)
+						Box(modifier = Modifier.fillMaxSize()) {
+							MainApp(startDestination = initialStartDestination)
+							FpsOverlayHud(modifier = Modifier.align(Alignment.TopEnd))
+							UltraUpdateDialog(
+								state = updateState,
+								updater = viewModel.appUpdater,
+							)
+						}
 					}
 				}
 			}

@@ -18,6 +18,7 @@ import androidx.navigation.compose.rememberNavController
 import com.sapuseven.untis.core.model.timetable.ElementType
 import com.sapuseven.untis.core.ui.common.LocalAnimationSpeedScale
 import com.sapuseven.untis.core.ui.common.ultraDuration
+import com.sapuseven.untis.feature.infocenter.navigation.InfoCenterRoute
 import com.sapuseven.untis.feature.infocenter.navigation.infoCenterRoute
 import com.sapuseven.untis.feature.infocenter.navigation.infoCenterScreen
 import com.sapuseven.untis.feature.login.navigation.loginScreen
@@ -26,6 +27,7 @@ import com.sapuseven.untis.feature.roomfinder.navigation.roomFinderRoute
 import com.sapuseven.untis.feature.roomfinder.navigation.roomFinderScreen
 import com.sapuseven.untis.feature.settings.navigation.settingsRoute
 import com.sapuseven.untis.feature.settings.navigation.settingsScreen
+import com.sapuseven.untis.feature.timetable.navigation.TimetableBaseRoute
 import com.sapuseven.untis.feature.timetable.navigation.navigateToPeriodDetails
 import com.sapuseven.untis.feature.timetable.navigation.navigateToTimetable
 import com.sapuseven.untis.feature.timetable.navigation.navigateToUserDelete
@@ -111,7 +113,15 @@ fun AppNavHost(
 			)
 
 			settingsScreen(
-				navController = navController
+				navController = navController,
+				onLaunchTimetableStressTest = {
+					if (!navController.popBackStack(TimetableBaseRoute, inclusive = false)) {
+						navController.navigateToTimetable { launchSingleTop = true }
+					}
+				},
+				onLaunchInfoCenterStressTest = {
+					navController.navigate(InfoCenterRoute) { launchSingleTop = true }
+				},
 			)
 		}
 	}

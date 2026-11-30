@@ -24,7 +24,6 @@ import com.sapuseven.untis.feature.infocenter.LocalInfoCenterContentPadding
 import com.sapuseven.untis.feature.infocenter.LocalInfoCenterScrollBehavior
 import com.sapuseven.untis.feature.infocenter.R
 import kotlinx.datetime.toJavaLocalDateTime
-import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import java.time.format.DateTimeFormatter
@@ -75,7 +74,14 @@ fun InfoCenterAbsences(uiState: AbsencesUiState) {
 							}
 						}
 					},
-					onFailure = { Box(Modifier.fillMaxSize().padding(infoPadding)) { InfoCenterError(it) } }
+					onFailure = {
+						Box(
+							Modifier
+								.fillMaxSize()
+								.padding(infoPadding)
+								.padding(horizontal = 12.dp, vertical = 8.dp)
+						) { InfoCenterError(it) }
+					}
 				)
 			}
 		}
@@ -86,32 +92,36 @@ fun InfoCenterAbsences(uiState: AbsencesUiState) {
 private fun AbsenceItem(item: Absence) {
 	val excused = item.excuse?.excused ?: false
 
-	Card(modifier = Modifier.fillMaxWidth()) {
+	InfoCenterCard(modifier = Modifier.fillMaxWidth()) {
 		Column(
 			verticalArrangement = Arrangement.spacedBy(4.dp),
 			modifier = Modifier
 				.fillMaxWidth()
 				.padding(16.dp)
 		) {
-			Text(
-				text = item.startDateTime.toJavaLocalDateTime()
-					.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.LONG)),
-				style = MiuixTheme.textStyles.body1,
-				fontWeight = FontWeight.SemiBold,
-				color = MiuixTheme.colorScheme.onSurface
-			)
+			if (isValidDisplayTimestamp(item.startDateTime)) {
+				Text(
+					text = item.startDateTime.toJavaLocalDateTime()
+						.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.LONG)),
+					style = MiuixTheme.textStyles.body1,
+					fontWeight = FontWeight.SemiBold,
+					color = MiuixTheme.colorScheme.onSurface
+				)
 
-			Text(
-				text = stringResource(
-					R.string.feature_infocenter_absences_timerange,
-					item.startDateTime.toJavaLocalDateTime()
-						.format(DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT)),
-					item.endDateTime.toJavaLocalDateTime()
-						.format(DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT))
-				),
-				style = MiuixTheme.textStyles.body2,
-				color = MiuixTheme.colorScheme.onSurfaceVariantSummary
-			)
+				if (isValidDisplayTimestamp(item.endDateTime)) {
+					Text(
+						text = stringResource(
+							R.string.feature_infocenter_absences_timerange,
+							item.startDateTime.toJavaLocalDateTime()
+								.format(DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT)),
+							item.endDateTime.toJavaLocalDateTime()
+								.format(DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT))
+						),
+						style = MiuixTheme.textStyles.body2,
+						color = MiuixTheme.colorScheme.onSurfaceVariantSummary
+					)
+				}
+			}
 
 			Text(
 				text = stringResource(

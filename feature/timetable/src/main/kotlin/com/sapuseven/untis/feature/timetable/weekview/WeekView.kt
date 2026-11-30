@@ -15,6 +15,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.calculateCentroid
@@ -43,6 +44,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -83,25 +85,29 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.util.fastAny
 import androidx.compose.ui.util.fastForEach
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.sapuseven.untis.core.domain.timetable.WeekLogicService
 import com.sapuseven.untis.core.model.timetable.TimeGridUnit
 import com.sapuseven.untis.core.ui.branding.LocalIsDarkTheme
 import com.sapuseven.untis.core.ui.common.AmbientGlassCanvas
-import com.sapuseven.untis.core.ui.common.EdgeSpecular
 import com.sapuseven.untis.core.ui.common.LocalAnimationSpeedScale
 import com.sapuseven.untis.core.ui.common.SquircleShape
 import com.sapuseven.untis.core.ui.common.UltraHaptic
 import com.sapuseven.untis.core.ui.common.UltraPalette
 import com.sapuseven.untis.core.ui.common.conditional
 import com.sapuseven.untis.core.ui.common.ifNotNull
-import com.sapuseven.untis.core.ui.common.liquidGlassBar
 import com.sapuseven.untis.core.ui.common.rememberUltraHaptics
 import com.sapuseven.untis.core.ui.common.ultraDuration
+import com.sapuseven.untis.core.ui.dev.DeveloperStressCoordinator
+import com.sapuseven.untis.core.ui.dev.StressTestTarget
 import com.sapuseven.untis.core.ui.dialogs.DatePickerDialog
 import com.sapuseven.untis.core.ui.functional.useDebounce
 import com.sapuseven.untis.core.ui.glass.Backdrop
 import com.sapuseven.untis.core.ui.glass.LayerBackdrop
 import com.sapuseven.untis.core.ui.glass.layerBackdrop
+import com.sapuseven.untis.core.ui.glass.ultraConstantGlassBar
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.datetime.Clock
 import kotlinx.datetime.TimeZone
@@ -508,7 +514,7 @@ fun DrawScope.weekViewIndicator(
 		drawCircle(
 			color = indicatorColor,
 			radius = 4.dp.toPx(),
-			center = Offset(leftX + 3.dp.toPx(), yPos)
+			center = Offset(leftX + 4.dp.toPx(), yPos)
 		)
 	}
 }
@@ -755,9 +761,54 @@ fun <T> WeekView(
 	var datePickerDialog by remember { mutableStateOf(false) }
 	var datePickerDialogLastSelection by remember { mutableStateOf<LocalDate>(LocalDate.now()) }
 
+	val devState by DeveloperStressCoordinator.state.collectAsStateWithLifecycle()
+
 	LaunchedEffect(jumpToTodaySignal) {
 		if (jumpToTodaySignal > 0 && pagerState.currentPage != startPage) {
 			pagerState.animateScrollToPage(startPage)
+		}
+	}
+
+	LaunchedEffect(devState.activeTest) {
+		if (devState.activeTest != StressTestTarget.TIMETABLE) return@LaunchedEffect
+		val sequence = listOf(1 to 1.0f, -1 to 0.0f, 2 to 0.85f, -2 to 0.15f, 1 to 1.0f, 0 to 0.0f)
+		val totalSteps = sequence.size * 3
+		try {
+			var step = 0
+			repeat(3) {
+				for ((pageDelta, verticalFrac) in sequence) {
+					if (DeveloperStressCoordinator.state.value.activeTest != StressTestTarget.TIMETABLE) {
+						return@LaunchedEffect
+					}
+					val targetY = (verticalScrollState.maxValue * verticalFrac).roundToInt()
+						.coerceIn(0, verticalScrollState.maxValue.coerceAtLeast(0))
+					coroutineScope {
+						launch {
+							pagerState.animateScrollToPage(
+								page = startPage + pageDelta,
+								animationSpec = tween(durationMillis = 380, easing = FastOutSlowInEasing),
+							)
+						}
+						launch {
+							verticalScrollState.animateScrollTo(
+								value = targetY,
+								animationSpec = tween(durationMillis = 380, easing = FastOutSlowInEasing),
+							)
+						}
+					}
+					step++
+					DeveloperStressCoordinator.updateProgress(step.toFloat() / totalSteps.toFloat())
+					delay(40L)
+				}
+			}
+			DeveloperStressCoordinator.finishStressTest()
+		} finally {
+			if (pagerState.currentPage != startPage) {
+				runCatching { pagerState.animateScrollToPage(startPage) }
+			}
+			if (verticalScrollState.value != 0) {
+				runCatching { verticalScrollState.animateScrollTo(0) }
+			}
 		}
 	}
 
@@ -848,10 +899,16 @@ fun <T> WeekView(
 			AmbientGlassCanvas(modifier = Modifier.fillMaxSize())
 
 			with(sharedTransitionScope) {
-				HorizontalPager(
-					state = pagerState,
-					modifier = Modifier.fillMaxSize()
-				) { index ->
+				Box(
+					modifier = Modifier
+						.fillMaxSize()
+						.padding(start = gutterWidth)
+						.clipToBounds()
+				) {
+					HorizontalPager(
+						state = pagerState,
+						modifier = Modifier.fillMaxSize()
+					) { index ->
 					val pageOffset = index - startPage
 					val visibleStartDate =
 						weekLogicService.currentWeekStartDate().plusWeeks(pageOffset.toLong())
@@ -929,7 +986,7 @@ fun <T> WeekView(
 								currentTime = currentTime,
 								startDate = visibleStartDate,
 								numDays = numDays,
-								startPadding = gutterWidth,
+								startPadding = 0.dp,
 								topPadding = topChromeHeightDp,
 								startTime = startTimeWithOffset,
 								endTime = endTimeWithOffset,
@@ -982,6 +1039,7 @@ fun <T> WeekView(
 						}
 					}
 				}
+				}
 			}
 		}
 
@@ -992,7 +1050,14 @@ fun <T> WeekView(
 				.padding(top = topChromeHeightDp)
 				.width(gutterWidth)
 				.fillMaxHeight()
-				.background(UltraPalette.rail(isDark))
+				.ultraConstantGlassBar(
+					backdrop = backdrop,
+					blurRadius = 18.dp,
+					darkScrimAlpha = 0.86f,
+					lightScrimAlpha = 0.92f,
+				)
+				.background(UltraPalette.rail(isDark).copy(alpha = 0.82f))
+				.clipToBounds()
 				.drawWithContent {
 					drawContent()
 					drawLine(
@@ -1020,21 +1085,27 @@ fun <T> WeekView(
 			}
 		}
 
-		// LAYER 1B: Frosted Liquid Glass Top Chrome + Weekday Strip (with 26dp feather tail for seamless fade)
-		val glassConfig = com.sapuseven.untis.core.ui.glass.LocalLiquidGlassConfig.current
+		// LAYER 1B: Constant Frosted Glass Top Chrome + Weekday Strip
 		Box(
 			modifier = Modifier
 				.align(Alignment.TopCenter)
 				.fillMaxWidth()
-				.liquidGlassBar(
+				.ultraConstantGlassBar(
 					backdrop = backdrop,
 					shape = RectangleShape,
-					blurRadius = 30.dp,
-					darkAlpha = 0.74f,
-					lightAlpha = 0.80f,
-					edge = EdgeSpecular.Bottom,
+					blurRadius = 18.dp,
+					darkScrimAlpha = 0.68f,
+					lightScrimAlpha = 0.82f,
 				)
-				.padding(bottom = if (glassConfig.enabled) 26.dp else 0.dp)
+				.drawWithContent {
+					drawContent()
+					drawLine(
+						color = hairlineColor,
+						start = Offset(0f, size.height - 0.5.dp.toPx()),
+						end = Offset(size.width, size.height - 0.5.dp.toPx()),
+						strokeWidth = 0.75.dp.toPx(),
+					)
+				}
 		) {
 			Box(
 				modifier = Modifier
@@ -1043,16 +1114,41 @@ fun <T> WeekView(
 						if (it.size.height > 0) topChromeHeightPx = it.size.height
 					}
 			) {
+				val currentDay = currentTime.toJavaLocalDateTime().toLocalDate()
+				val basePage by remember(pagerState) { derivedStateOf { pagerState.currentPage } }
 				topChromeHeader(
 					activeVisibleStartDate,
 					gutterWidth,
 					{ datePickerDialog = true },
 				) {
-					WeekViewHeader(
-						startDate = activeVisibleStartDate,
-						currentDate = currentTime.toJavaLocalDateTime().toLocalDate(),
-						numDays = numDays,
-					)
+					Box(
+						modifier = Modifier
+							.fillMaxWidth()
+							.clipToBounds()
+					) {
+						(-1..1).forEach { delta ->
+							val targetPage = basePage + delta
+							key(targetPage) {
+								val pageOffset = targetPage - startPage
+								val headerStartDate = remember(pageOffset, weekLogicService) {
+									weekLogicService.currentWeekStartDate().plusWeeks(pageOffset.toLong())
+								}
+								Box(
+									modifier = Modifier
+										.fillMaxWidth()
+										.graphicsLayer {
+											translationX = (delta - pagerState.currentPageOffsetFraction) * size.width
+										}
+								) {
+									WeekViewHeader(
+										startDate = headerStartDate,
+										currentDate = currentDay,
+										numDays = numDays,
+									)
+								}
+							}
+						}
+					}
 				}
 			}
 		}

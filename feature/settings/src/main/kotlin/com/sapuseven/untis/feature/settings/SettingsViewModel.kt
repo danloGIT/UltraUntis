@@ -13,6 +13,8 @@ import com.sapuseven.untis.core.domain.service.AutoAlarmService
 import com.sapuseven.untis.core.domain.service.AutoMuteService
 import com.sapuseven.untis.core.domain.service.EventNotificationService
 import com.sapuseven.untis.core.domain.service.HomeworkNotificationService
+import com.sapuseven.untis.core.domain.updater.AppUpdateState
+import com.sapuseven.untis.core.domain.updater.AppUpdater
 import com.sapuseven.untis.core.domain.worker.TimetableActionService
 import com.sapuseven.untis.core.model.timetable.Element
 import com.sapuseven.untis.core.model.timetable.ElementType
@@ -37,11 +39,100 @@ class SettingsViewModel @Inject constructor(
 	internal val autoAlarmService: AutoAlarmService,
 	internal val homeworkNotificationService: HomeworkNotificationService,
 	internal val eventNotificationService: EventNotificationService,
+	internal val appUpdater: AppUpdater,
 	private val timetableActionService: TimetableActionService,
 	private val userRepository: UserRepository,
 ) : ViewModel() {
 	init {
 		autoMuteService.setUser(userRepository.getActiveUser())
+	}
+
+	val updateState: StateFlow<AppUpdateState> = appUpdater.state
+
+	val globalSettingsState = globalSettingsDataSource.getSettings()
+		.stateIn(
+			scope = viewModelScope,
+			started = SharingStarted.WhileSubscribed(5_000),
+			initialValue = null,
+		)
+
+	val userSettingsState = userSettingsDataSource.getSettings()
+		.stateIn(
+			scope = viewModelScope,
+			started = SharingStarted.WhileSubscribed(5_000),
+			initialValue = null,
+		)
+
+	val developerModeUnlocked: StateFlow<Boolean> = globalSettingsDataSource.getSettings()
+		.map { if (it.hasDeveloperModeUnlocked()) it.developerModeUnlocked else false }
+		.stateIn(
+			scope = viewModelScope,
+			started = SharingStarted.WhileSubscribed(5_000),
+			initialValue = false,
+		)
+
+	val demoModeEnabled: StateFlow<Boolean> = globalSettingsDataSource.getSettings()
+		.map { if (it.hasDemoModeEnable()) it.demoModeEnable else false }
+		.stateIn(
+			scope = viewModelScope,
+			started = SharingStarted.WhileSubscribed(5_000),
+			initialValue = false,
+		)
+
+	val includePreReleases: StateFlow<Boolean> = globalSettingsDataSource.getSettings()
+		.map { if (it.hasUpdateIncludePreReleases()) it.updateIncludePreReleases else false }
+		.stateIn(
+			scope = viewModelScope,
+			started = SharingStarted.WhileSubscribed(5_000),
+			initialValue = false,
+		)
+
+	fun checkForUpdatesManual() = viewModelScope.launch {
+		appUpdater.checkForUpdates(manual = true)
+	}
+
+	fun setIncludePreReleases(enabled: Boolean) = viewModelScope.launch {
+		globalSettingsDataSource.updateSettings {
+			updateIncludePreReleases = enabled
+		}
+	}
+
+	fun setDeveloperModeUnlocked(unlocked: Boolean) = viewModelScope.launch {
+		globalSettingsDataSource.updateSettings {
+			developerModeUnlocked = unlocked
+		}
+	}
+
+	fun setDemoModeEnabled(enabled: Boolean) = viewModelScope.launch {
+		globalSettingsDataSource.updateSettings {
+			demoModeEnable = enabled
+		}
+	}
+
+	fun applyRenderingPreset(
+		ultraGlassEnabled: Boolean,
+		ultraGlassBlurDp: Float,
+		dynamicBlurEnabled: Boolean,
+		dynamicBlurIntensityDp: Float,
+		outlinesEnabled: Boolean,
+		cancelledGlowEnabled: Boolean,
+		sharedTransitionsEnabled: Boolean,
+		outlineWidthPx: Int = 5,
+	) = viewModelScope.launch {
+		globalSettingsDataSource.updateSettings {
+			this.liquidGlassEnable = ultraGlassEnabled
+			this.liquidGlassBlur = ultraGlassBlurDp.coerceIn(0f, 28f)
+			this.dynamicBlurEnable = dynamicBlurEnabled
+			this.dynamicBlurIntensity = dynamicBlurIntensityDp.coerceIn(0f, 28f)
+		}
+		userSettingsDataSource.updateSettings {
+			this.lessonOutlineExamEnable = outlinesEnabled
+			this.lessonOutlineIrregularEnable = outlinesEnabled
+			this.lessonOutlineCancelledEnable = outlinesEnabled
+			this.lessonCancelledGlowEnable = cancelledGlowEnabled
+			this.lessonOutlineWidthPx = outlineWidthPx.coerceIn(2, 10)
+			this.enableSharedTransitions = sharedTransitionsEnabled
+		}
 	}
 
 	val elements: StateFlow<Map<ElementType, List<Element>>> = elementRepository.timetableElements.stateIn(

@@ -9,6 +9,8 @@ import com.sapuseven.untis.core.datastore.UserSettingsDataSource
 import com.sapuseven.untis.core.datastore.model.DarkTheme
 import com.sapuseven.untis.core.datastore.model.UserSettings
 import com.sapuseven.untis.core.domain.repository.UserRepository
+import com.sapuseven.untis.core.domain.updater.AppUpdateState
+import com.sapuseven.untis.core.domain.updater.AppUpdater
 import com.sapuseven.untis.core.ui.branding.AppBrand
 import com.sapuseven.untis.core.ui.glass.LiquidGlassConfig
 import com.sapuseven.untis.core.ui.theme.UntisAubergine
@@ -18,6 +20,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 @HiltViewModel
@@ -25,7 +28,21 @@ class MainActivityViewModel @Inject constructor(
 	userRepository: UserRepository,
 	userSettingsDataSource: UserSettingsDataSource,
 	globalSettingsDataSource: GlobalSettingsDataSource,
+	internal val appUpdater: AppUpdater,
 ) : ViewModel() {
+	val updateState: StateFlow<AppUpdateState> = appUpdater.state
+
+	fun checkForUpdatesIfDue() = viewModelScope.launch {
+		appUpdater.checkForUpdatesIfDue()
+	}
+
+	val demoModeEnabled: StateFlow<Boolean> = globalSettingsDataSource.getSettings()
+		.map { if (it.hasDemoModeEnable()) it.demoModeEnable else false }
+		.stateIn(
+			scope = viewModelScope,
+			initialValue = false,
+			started = SharingStarted.WhileSubscribed(5_000),
+		)
 	val appBrand: StateFlow<AppBrand> = globalSettingsDataSource.getSettings()
 		.map {
 			val variant = if (it.hasUntisLogoVariant()) it.untisLogoVariant else 2
@@ -42,6 +59,8 @@ class MainActivityViewModel @Inject constructor(
 			LiquidGlassConfig(
 				enabled = it.liquidGlassEnable,
 				blurDp = (if (it.hasLiquidGlassBlur()) it.liquidGlassBlur else 14f).coerceIn(0f, 28f),
+				dynamicBlurEnabled = if (it.hasDynamicBlurEnable()) it.dynamicBlurEnable else true,
+				dynamicBlurDp = (if (it.hasDynamicBlurIntensity()) it.dynamicBlurIntensity else 16f).coerceIn(0f, 28f),
 			)
 		}
 		.stateIn(

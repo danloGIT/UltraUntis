@@ -8,6 +8,7 @@ import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
@@ -15,7 +16,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -32,15 +35,20 @@ import com.sapuseven.untis.core.model.messages.DirectMessage
 import com.sapuseven.untis.core.model.messages.MessageOfDay
 import com.sapuseven.untis.core.model.timetable.Attachment
 import com.sapuseven.untis.core.ui.common.SquircleShape
+import com.sapuseven.untis.core.ui.dev.DeveloperStressCoordinator
+import com.sapuseven.untis.core.ui.dev.StressTestTarget
 import com.sapuseven.untis.core.ui.dialogs.AttachmentsDialog
 import com.sapuseven.untis.feature.infocenter.InfoCenterViewModel
 import com.sapuseven.untis.feature.infocenter.LocalInfoCenterContentPadding
 import com.sapuseven.untis.feature.infocenter.LocalInfoCenterScrollBehavior
 import com.sapuseven.untis.feature.infocenter.R
 import com.sapuseven.untis.feature.infocenter.pages.CardLoading
+import com.sapuseven.untis.feature.infocenter.pages.InfoCenterCard
 import com.sapuseven.untis.feature.infocenter.pages.InfoCenterError
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
+import kotlinx.coroutines.delay
 import kotlinx.datetime.LocalDateTime
-import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
@@ -52,9 +60,47 @@ fun InfoCenterMessages(viewModel: InfoCenterViewModel = hiltViewModel()) {
 	val infoPadding = LocalInfoCenterContentPadding.current
 	val scrollBehavior = LocalInfoCenterScrollBehavior.current
 	val scrollModifier = scrollBehavior?.let { Modifier.nestedScroll(it.nestedScrollConnection) } ?: Modifier
+	val devState by DeveloperStressCoordinator.state.collectAsStateWithLifecycle()
+	val messageListState = rememberLazyListState()
 
 	BackHandler(enabled = uiState is MessagesUiState.Details) {
 		viewModel.onMessageDismiss()
+	}
+
+	LaunchedEffect(devState.activeTest, uiState) {
+		if (devState.activeTest != StressTestTarget.INFOCENTER) return@LaunchedEffect
+		if (uiState !is MessagesUiState.Success) return@LaunchedEffect
+		val sweeps = 5
+		val totalSteps = sweeps * 2
+		try {
+			var step = 0
+			repeat(sweeps) {
+				if (DeveloperStressCoordinator.state.value.activeTest != StressTestTarget.INFOCENTER) {
+					return@LaunchedEffect
+				}
+				messageListState.animateScrollBy(
+					value = 3400f,
+					animationSpec = tween(durationMillis = 480, easing = FastOutSlowInEasing),
+				)
+				step++
+				DeveloperStressCoordinator.updateProgress(step.toFloat() / totalSteps.toFloat())
+				delay(40L)
+
+				if (DeveloperStressCoordinator.state.value.activeTest != StressTestTarget.INFOCENTER) {
+					return@LaunchedEffect
+				}
+				messageListState.animateScrollBy(
+					value = -3400f,
+					animationSpec = tween(durationMillis = 480, easing = FastOutSlowInEasing),
+				)
+				step++
+				DeveloperStressCoordinator.updateProgress(step.toFloat() / totalSteps.toFloat())
+				delay(40L)
+			}
+			DeveloperStressCoordinator.finishStressTest()
+		} finally {
+			runCatching { messageListState.animateScrollToItem(0) }
+		}
 	}
 
 	SharedTransitionLayout(modifier = Modifier.fillMaxSize()) {
@@ -67,7 +113,10 @@ fun InfoCenterMessages(viewModel: InfoCenterViewModel = hiltViewModel()) {
 				MessagesUiState.Loading -> {
 					LazyColumn(
 						horizontalAlignment = Alignment.CenterHorizontally,
+						verticalArrangement = Arrangement.spacedBy(8.dp),
 						contentPadding = PaddingValues(
+							start = 12.dp,
+							end = 12.dp,
 							top = infoPadding.calculateTopPadding() + 8.dp,
 							bottom = infoPadding.calculateBottomPadding() + 16.dp
 						),
@@ -80,7 +129,29 @@ fun InfoCenterMessages(viewModel: InfoCenterViewModel = hiltViewModel()) {
 				}
 
 				is MessagesUiState.Success -> {
+					val displayMessages = remember(state.messages, devState.activeTest) {
+						if (devState.activeTest != StressTestTarget.INFOCENTER || state.messages.size >= 28) {
+							state.messages
+						} else {
+							val fillerCount = 28 - state.messages.size
+							state.messages + List(fillerCount) { idx ->
+								Message.Direct(
+									DirectMessage(
+										id = -10_000L - idx,
+										timestamp = null,
+										subject = "Stress Benchmark Item #${idx + 1}",
+										body = "Automated scroll-jank & hairline card border throughput pass for UltraUntis.",
+										unread = idx % 3 == 0,
+										sender = null,
+										recipients = emptyList(),
+									)
+								)
+							}
+						}
+					}
+
 					LazyColumn(
+						state = messageListState,
 						horizontalAlignment = Alignment.CenterHorizontally,
 						verticalArrangement = Arrangement.spacedBy(8.dp),
 						contentPadding = PaddingValues(
@@ -97,7 +168,7 @@ fun InfoCenterMessages(viewModel: InfoCenterViewModel = hiltViewModel()) {
 							InfoCenterError(it)
 						}
 
-						if (state.messages.isEmpty()) {
+						if (displayMessages.isEmpty()) {
 							item {
 								Text(
 									text = stringResource(R.string.feature_infocenter_messages_empty),
@@ -110,10 +181,9 @@ fun InfoCenterMessages(viewModel: InfoCenterViewModel = hiltViewModel()) {
 								)
 							}
 						} else {
-							items(state.messages) { message ->
-								Card(
+							items(displayMessages) { message ->
+								InfoCenterCard(
 									onClick = { viewModel.onMessageClicked(message) },
-									insideMargin = PaddingValues(0.dp),
 									modifier = Modifier
 										.fillMaxWidth()
 										.sharedBounds(

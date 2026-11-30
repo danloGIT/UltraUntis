@@ -24,6 +24,7 @@ import coil.compose.rememberAsyncImagePainter
 import com.sapuseven.untis.core.model.timetable.Attachment
 import com.sapuseven.untis.core.ui.common.ultraShimmer
 import com.sapuseven.untis.feature.infocenter.R
+import com.sapuseven.untis.feature.infocenter.pages.isValidDisplayTimestamp
 import kotlinx.datetime.Clock
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
@@ -110,12 +111,12 @@ internal fun MessagePreview(
 			horizontalAlignment = Alignment.End,
 			modifier = Modifier.padding(start = 12.dp)
 		) {
-			time?.let {
+			time?.takeIf(::isValidDisplayTimestamp)?.let { validTime ->
 				Text(
-					text = if (time.date == Clock.System.todayIn(TimeZone.currentSystemDefault()))
-						time.toJavaLocalDateTime().format(DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT))
+					text = if (validTime.date == Clock.System.todayIn(TimeZone.currentSystemDefault()))
+						validTime.toJavaLocalDateTime().format(DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT))
 					else
-						time.toJavaLocalDateTime().format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM)),
+						validTime.toJavaLocalDateTime().format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM)),
 					style = MiuixTheme.textStyles.footnote1,
 					color = MiuixTheme.colorScheme.onSurfaceVariantSummary
 				)

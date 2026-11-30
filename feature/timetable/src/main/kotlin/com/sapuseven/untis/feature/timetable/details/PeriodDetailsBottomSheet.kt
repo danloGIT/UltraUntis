@@ -58,6 +58,8 @@ import com.sapuseven.untis.core.model.timetable.Homework
 import com.sapuseven.untis.core.model.timetable.InfoTextType
 import com.sapuseven.untis.core.model.timetable.Period
 import com.sapuseven.untis.core.ui.branding.LocalIsDarkTheme
+import com.sapuseven.untis.core.ui.dev.DemoDataMasker
+import com.sapuseven.untis.core.ui.dev.LocalDemoMode
 import com.sapuseven.untis.core.ui.common.ClickableUrlText
 import com.sapuseven.untis.core.ui.common.HorizontalPagerIndicator
 import com.sapuseven.untis.core.ui.common.SquircleShape
@@ -260,6 +262,10 @@ private fun PeriodDetailsPageContent(
 	onToggleCustomHomework: (homeworkId: Long, completed: Boolean) -> Unit,
 	onDeleteCustomHomework: (homeworkId: Long) -> Unit,
 ) {
+	val isDemoMode = LocalDemoMode.current
+	val period = remember(period, isDemoMode) {
+		if (isDemoMode) DemoDataMasker.maskPeriod(period) else period
+	}
 	val uriHandler = LocalUriHandler.current
 	val performHaptic = rememberUltraHaptics()
 	val hairline = UltraPalette.hairline(isDark)
@@ -309,7 +315,7 @@ private fun PeriodDetailsPageContent(
 			.fillMaxWidth()
 			.verticalScroll(rememberScrollState())
 			.navigationBarsPadding()
-			.padding(bottom = 12.dp)
+			.padding(bottom = 8.dp)
 	) {
 		// Editorial Hero Card
 		UltraSurfaceCard(
@@ -514,7 +520,7 @@ private fun PeriodDetailsPageContent(
 					color = UltraPalette.textSecondary(isDark),
 					modifier = Modifier
 						.fillMaxWidth()
-						.padding(horizontal = 16.dp, vertical = 14.dp)
+						.padding(horizontal = 16.dp, vertical = 12.dp)
 				)
 			} else {
 				Column {
@@ -530,7 +536,12 @@ private fun PeriodDetailsPageContent(
 							verticalAlignment = Alignment.CenterVertically,
 							modifier = Modifier
 								.fillMaxWidth()
-								.padding(horizontal = 16.dp, vertical = 12.dp)
+								.padding(
+									start = 16.dp,
+									end = if (isCustom || homeWork.attachments.isNotEmpty()) 6.dp else 16.dp,
+									top = 12.dp,
+									bottom = 12.dp,
+								)
 						) {
 							if (isCustom) {
 								Box(
@@ -592,7 +603,13 @@ private fun PeriodDetailsPageContent(
 										color = UltraPalette.textMuted(isDark),
 									)
 								} else {
-									ClickableUrlText(homeWork.text) {
+									ClickableUrlText(
+										text = homeWork.text,
+										style = TextStyle(
+											fontSize = 14.sp,
+											color = UltraPalette.textPrimary(isDark),
+										)
+									) {
 										uriHandler.openUri(it)
 									}
 								}
@@ -705,7 +722,12 @@ private fun PeriodDetailsPageContent(
 		if (period.onlinePeriod == true) {
 			UltraSurfaceCard(
 				cornerRadius = 16.dp,
-				insideMargin = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
+				insideMargin = PaddingValues(
+					start = 16.dp,
+					end = if (period.onlinePeriodLink != null) 6.dp else 16.dp,
+					top = 12.dp,
+					bottom = 12.dp,
+				),
 				modifier = Modifier.fillMaxWidth()
 			) {
 				Row(

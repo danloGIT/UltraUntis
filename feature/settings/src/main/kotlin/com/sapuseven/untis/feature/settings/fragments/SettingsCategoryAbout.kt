@@ -1,15 +1,16 @@
 package com.sapuseven.untis.feature.settings.fragments
 
+import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -19,19 +20,25 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
+import com.sapuseven.untis.core.domain.updater.AppUpdateState
 import com.sapuseven.untis.core.ui.branding.AppBrand
 import com.sapuseven.untis.core.ui.branding.BrandHeroBanner
+import com.sapuseven.untis.core.ui.common.SmallCircularProgressIndicator
 import com.sapuseven.untis.core.ui.common.UltraDialog
 import com.sapuseven.untis.core.ui.common.UltraHaptic
+import com.sapuseven.untis.core.ui.common.UltraSwitchPreference
 import com.sapuseven.untis.core.ui.common.rememberUltraHaptics
 import com.sapuseven.untis.core.ui.preferences.Preference
 import com.sapuseven.untis.core.ui.preferences.PreferenceGroup
 import com.sapuseven.untis.feature.settings.R
+import com.sapuseven.untis.feature.settings.SettingsViewModel
 import com.sapuseven.untis.feature.settings.model.GitHubApi.URL_GITHUB_MAINTAINER
 import com.sapuseven.untis.feature.settings.model.GitHubApi.URL_GITHUB_PRIVACY_POLICY
 import com.sapuseven.untis.feature.settings.model.GitHubApi.URL_GITHUB_REPOSITORY
@@ -40,9 +47,16 @@ import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.TextButton
 
+private const val DEVELOPER_UNLOCK_TAP_COUNT = 7
+private const val DEVELOPER_TAP_WINDOW_MS = 2_500L
+
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun SettingsCategoryAbout(navController: NavController) {
+fun SettingsCategoryAbout(
+	navController: NavController,
+	viewModel: SettingsViewModel,
+) {
+	val context = LocalContext.current
 	val uriHandler = LocalUriHandler.current
 	val externalSourceDialog = remember { mutableStateOf(false) }
 	val performHaptic = rememberUltraHaptics()
@@ -50,13 +64,26 @@ fun SettingsCategoryAbout(navController: NavController) {
 	var lastHeaderTapMs by remember { mutableLongStateOf(0L) }
 	var showEasterEgg by remember { mutableStateOf(false) }
 
+	var versionTapCount by remember { mutableIntStateOf(0) }
+	var lastVersionTapMs by remember { mutableLongStateOf(0L) }
+	var activeToast by remember { mutableStateOf<Toast?>(null) }
+
+	val updateState by viewModel.updateState.collectAsStateWithLifecycle()
+	val includePreReleases by viewModel.includePreReleases.collectAsStateWithLifecycle()
+	val developerUnlocked by viewModel.developerModeUnlocked.collectAsStateWithLifecycle()
+
+	fun showStatusToast(message: String) {
+		activeToast?.cancel()
+		activeToast = Toast.makeText(context, message, Toast.LENGTH_SHORT).apply { show() }
+	}
+
 	BrandHeroBanner(
 		subtitle = stringResource(id = R.string.feature_settings_app_desc),
 		brand = AppBrand.ULTRA_UNTIS,
 		showChevron = false,
 		onClick = {
 			val now = System.currentTimeMillis()
-			val nextCount = if (now - lastHeaderTapMs <= 2_500L) headerTapCount + 1 else 1
+			val nextCount = if (now - lastHeaderTapMs <= DEVELOPER_TAP_WINDOW_MS) headerTapCount + 1 else 1
 			lastHeaderTapMs = now
 			if (nextCount >= 5) {
 				headerTapCount = 0
@@ -77,7 +104,31 @@ fun SettingsCategoryAbout(navController: NavController) {
 	PreferenceGroup(stringResource(id = R.string.feature_settings_preference_info_general)) {
 		Preference(
 			title = stringResource(R.string.feature_settings_preference_info_app_version),
-			summary = "1.0.0",
+			summary = "${viewModel.appUpdater.currentVersionName} (${viewModel.appUpdater.currentFlavor})",
+			onClick = {
+				if (developerUnlocked) {
+					performHaptic(UltraHaptic.Tap)
+					navController.navigate(SettingsRoute.DeveloperSuite)
+				} else {
+					val now = System.currentTimeMillis()
+					val nextCount = if (now - lastVersionTapMs <= DEVELOPER_TAP_WINDOW_MS) versionTapCount + 1 else 1
+					lastVersionTapMs = now
+					if (nextCount >= DEVELOPER_UNLOCK_TAP_COUNT) {
+						versionTapCount = 0
+						performHaptic(UltraHaptic.Confirm)
+						viewModel.setDeveloperModeUnlocked(true)
+						showStatusToast("Developer / Stability Suite unlocked")
+						navController.navigate(SettingsRoute.DeveloperSuite)
+					} else {
+						versionTapCount = nextCount
+						performHaptic(UltraHaptic.Tick)
+						val remaining = DEVELOPER_UNLOCK_TAP_COUNT - nextCount
+						if (nextCount >= 3) {
+							showStatusToast("$remaining more taps to unlock Developer Suite")
+						}
+					}
+				}
+			},
 			leadingContent = {
 				Icon(
 					painter = painterResource(R.drawable.feature_settings_info),
@@ -85,6 +136,24 @@ fun SettingsCategoryAbout(navController: NavController) {
 				)
 			}
 		)
+
+		if (developerUnlocked) {
+			Preference(
+				title = stringResource(R.string.feature_settings_developer_suite_title),
+				summary = stringResource(R.string.feature_settings_developer_suite_desc),
+				onClick = {
+					performHaptic(UltraHaptic.Tap)
+					navController.navigate(SettingsRoute.DeveloperSuite)
+				},
+				leadingContent = {
+					Icon(
+						painter = painterResource(com.sapuseven.untis.core.ui.R.drawable.core_ui_debug),
+						contentDescription = null,
+						modifier = Modifier.size(22.dp),
+					)
+				}
+			)
+		}
 
 		Preference(
 			title = "Maintainer",
@@ -144,6 +213,55 @@ fun SettingsCategoryAbout(navController: NavController) {
 					contentDescription = null
 				)
 			}
+		)
+	}
+
+	Spacer(Modifier.height(4.dp))
+
+	PreferenceGroup(stringResource(id = R.string.feature_settings_category_updates)) {
+		val updateSummary = when (val state = updateState) {
+			AppUpdateState.Checking -> "Checking GitHub Releases…"
+			is AppUpdateState.UpToDate -> "Up to date (v${state.currentVersion})"
+			is AppUpdateState.Available -> "Update available: v${state.update.versionName}"
+			is AppUpdateState.Downloading -> {
+				val pct = state.progressFraction?.let { " ${(it * 100).toInt()}%" }.orEmpty()
+				"Downloading update…$pct"
+			}
+			is AppUpdateState.ReadyToInstall -> "Ready to install v${state.update.versionName}"
+			is AppUpdateState.Error -> "Check failed: ${state.message}"
+			AppUpdateState.Idle -> stringResource(id = R.string.feature_settings_preference_check_updates_desc)
+		}
+
+		Preference(
+			title = stringResource(id = R.string.feature_settings_preference_check_updates),
+			summary = updateSummary,
+			onClick = {
+				if (updateState !is AppUpdateState.Checking && updateState !is AppUpdateState.Downloading) {
+					performHaptic(UltraHaptic.Tap)
+					viewModel.checkForUpdatesManual()
+				}
+			},
+			endActions = if (updateState is AppUpdateState.Checking || updateState is AppUpdateState.Downloading) {
+				{ SmallCircularProgressIndicator() }
+			} else {
+				null
+			},
+			leadingContent = {
+				Icon(
+					painter = painterResource(R.drawable.feature_settings_info),
+					contentDescription = null
+				)
+			}
+		)
+
+		UltraSwitchPreference(
+			title = stringResource(id = R.string.feature_settings_preference_include_prereleases),
+			summary = stringResource(id = R.string.feature_settings_preference_include_prereleases_desc),
+			checked = includePreReleases,
+			onCheckedChange = { enabled ->
+				performHaptic(if (enabled) UltraHaptic.ToggleOn else UltraHaptic.ToggleOff)
+				viewModel.setIncludePreReleases(enabled)
+			},
 		)
 	}
 

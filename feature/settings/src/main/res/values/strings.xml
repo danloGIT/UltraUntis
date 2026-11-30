@@ -105,6 +105,11 @@
 	<string name="feature_settings_preference_liquid_glass_enable_desc">Use frosted refracting glass on navigation docks, headers, sheets, and dialogs.</string>
 	<string name="feature_settings_preference_liquid_glass_blur">Frosted blur intensity</string>
 	<string name="feature_settings_preference_liquid_glass_blur_desc">Control how frosted and diffused Ultra Glass surfaces look.</string>
+	<string name="feature_settings_category_dynamic_blur">Dynamic / Progressive Blur</string>
+	<string name="feature_settings_preference_dynamic_blur_enable">Dynamic / Progressive Blur</string>
+	<string name="feature_settings_preference_dynamic_blur_enable_desc">Apply progressive edge blur behind floating headers and scroll bars independently of Ultra Glass blur.</string>
+	<string name="feature_settings_preference_dynamic_blur_intensity">Progressive blur intensity</string>
+	<string name="feature_settings_preference_dynamic_blur_intensity_desc">Control the blur strength used for top and bottom edge scroll transitions.</string>
 	<string name="feature_settings_elementpicker_hint_search">Search…</string>
 	<string name="feature_settings_elementpicker_hint_search_classes">Search for classes…</string>
 	<string name="feature_settings_elementpicker_hint_search_rooms">Search for rooms…</string>
@@ -522,4 +527,11 @@
 	<string name="feature_settings_preference_info_thanks">Thanks</string>
 	<string name="feature_settings_preference_info_thanks_betteruntis_title" translatable="false">BetterUntis</string>
 	<string name="feature_settings_preference_info_thanks_betteruntis_desc">Built upon SapuSeven\'s open-source BetterUntis foundation</string>
+	<string name="feature_settings_category_updates">App Updates</string>
+	<string name="feature_settings_preference_check_updates">Check for updates</string>
+	<string name="feature_settings_preference_check_updates_desc">Query GitHub Releases for newer APK versions</string>
+	<string name="feature_settings_preference_include_prereleases">Include pre-releases</string>
+	<string name="feature_settings_preference_include_prereleases_desc">Include alpha, beta, and release-candidate builds when checking for updates</string>
+	<string name="feature_settings_developer_suite_title">Developer / Stability Suite</string>
+	<string name="feature_settings_developer_suite_desc">Scroll-jank stress tests, live shader load toggles, FPS HUD &amp; Demo Mode</string>
 </resources>

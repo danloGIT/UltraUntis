@@ -43,6 +43,8 @@ import kotlin.math.tanh
 data class LiquidGlassConfig(
 	val enabled: Boolean = true,
 	val blurDp: Float = 14f,
+	val dynamicBlurEnabled: Boolean = true,
+	val dynamicBlurDp: Float = 16f,
 )
 
 val LocalBackdrop = compositionLocalOf<Backdrop?> { null }
@@ -312,10 +314,11 @@ fun Modifier.ultraFrostedBar(
 		}
 	}
 
-	if (glassConfig.enabled && backdrop != null && isRenderEffectSupported()) {
-		val maxBlurDp = (glassConfig.blurDp * 1.25f).coerceIn(0f, 34f)
+	if (glassConfig.dynamicBlurEnabled && backdrop != null && isRenderEffectSupported()) {
+		val configuredDynamicDp = glassConfig.dynamicBlurDp.coerceIn(0f, 28f)
+		val maxBlurDp = (configuredDynamicDp * 1.25f).coerceIn(0f, 34f)
 		val maxBlurPx = with(density) { maxBlurDp.dp.toPx() }
-		val frost = (glassConfig.blurDp / 28f).coerceIn(0f, 1f)
+		val frost = (configuredDynamicDp / 28f).coerceIn(0f, 1f)
 		val frostedAtTop = edge != EdgeSpecular.Top
 
 		val strongAlpha = (if (isDark) (0.58f + 0.24f * frost).coerceAtLeast(darkAlpha * 0.78f) else (0.68f + 0.20f * frost).coerceAtLeast(lightAlpha * 0.80f)).coerceIn(0f, 1f)
@@ -366,4 +369,67 @@ fun Modifier.ultraFrostedBar(
 	return this
 		.clip(shape)
 		.background(baseTint.copy(alpha = 0.96f))
+}
+
+/**
+ * Constant-strength frosted background blur bar paired with a subtle surface scrim so sticky
+ * headers (such as the timetable day-header row) stay crisp and readable at all times—even
+ * during vertical scrolling or when Ultra Glass frosted blur is set to 0 dp.
+ */
+@Composable
+fun Modifier.ultraConstantGlassBar(
+	backdrop: Backdrop? = LocalBackdrop.current,
+	shape: Shape = RectangleShape,
+	blurRadius: Dp = 18.dp,
+	darkScrimAlpha: Float = 0.62f,
+	lightScrimAlpha: Float = 0.78f,
+	scrimColor: Color? = null,
+): Modifier {
+	val isDark = LocalIsDarkTheme.current
+	val isOled = LocalIsOledTheme.current
+	val density = LocalDensity.current
+
+	val baseScrim = remember(isDark, isOled, scrimColor) {
+		scrimColor ?: when {
+			isDark && isOled -> Color(0xFF000000)
+			isDark -> Color(0xFF101015)
+			else -> Color(0xFFFCFCFD)
+		}
+	}
+	val scrimAlpha = if (isDark) darkScrimAlpha else lightScrimAlpha
+
+	if (backdrop != null && isRenderEffectSupported()) {
+		val blurPx = with(density) { blurRadius.toPx().coerceAtLeast(1f) }
+		return this.drawPlainBackdrop(
+			backdrop = backdrop,
+			shape = { shape },
+			backdropScale = 1f,
+			onDrawBackdrop = { drawBackdropContent ->
+				drawRect(
+					color = baseScrim,
+					topLeft = Offset(-2000f, -2000f),
+					size = Size(size.width + 4000f, size.height + 4000f),
+				)
+				drawBackdropContent()
+			},
+			effects = {
+				colorControls(
+					brightness = if (isDark) -0.02f else 0.0f,
+					contrast = 1.06f,
+					saturation = 1.25f,
+				)
+				blur(blurPx)
+			},
+			onDrawSurface = {
+				drawRect(
+					color = baseScrim.copy(alpha = scrimAlpha.coerceIn(0f, 1f)),
+					size = size,
+				)
+			},
+		)
+	}
+
+	return this
+		.clip(shape)
+		.background(baseScrim.copy(alpha = 0.94f))
 }
