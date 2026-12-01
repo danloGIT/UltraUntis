@@ -61,9 +61,9 @@ Official Untis keeps locking down customization and feels sluggish. UltraUntis i
 
 ## Roadmap
 
-- **`v1.0.3`** — Automatic lesson alarm fixes and expanded in-app stability testing tools.
-- **`v1.1.0`** — Smooth feathered glow & cross-out thickness controls, local *Hide/Ignore lesson* rules, pinch-to-zoom day counts, lesson renaming dictionary, and on-device cancellation detection from notifications.
-- **`v2.0.0`** — Transit integration (starting with VVS), revamped Settings & Info Center Plus, home screen widgets, and legacy Android compatibility builds.
+- **`v1.0.4`** — Automatic lesson alarm fixes and expanded in-app stability testing tools. ***Scheduled:*** Dec. 18
+- **`v1.1.0`** — Smooth feathered glow & cross-out thickness controls, local *Hide/Ignore lesson* rules, pinch-to-zoom day counts, lesson renaming dictionary, and on-device cancellation detection from notifications. ***Scheduled:*** Q1 2027
+- **`v2.0.0`** — Transit integration (starting with VVS), revamped Settings & Info Center Plus, home screen widgets, legacy Android compatibility builds, and a full Addon Suite (AddStore). ***Scheduled:*** *Pre-Release/Alpha*: Q1 2027, *Stable*: Q2 2027 
 
 ---
 
