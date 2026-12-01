@@ -11,6 +11,7 @@ import com.sapuseven.untis.core.database.dao.UserDao
 import com.sapuseven.untis.core.domain.cache.FromCache
 import com.sapuseven.untis.core.domain.repository.ElementRepository
 import com.sapuseven.untis.core.domain.repository.TimetableRepository
+import com.sapuseven.untis.core.domain.util.runSuspendCatching
 import com.sapuseven.untis.core.model.absences.Absence
 import com.sapuseven.untis.core.model.timetable.Element
 import com.sapuseven.untis.core.model.timetable.ElementKey
@@ -65,7 +66,7 @@ class UntisTimetableRepository @Inject constructor(
 
 	private suspend fun getMasterDataTimestamp(userId: Long): Long {
 		masterDataTimestampByUser[userId]?.let { return it }
-		val ts = runCatching { userDao.getById(userId)?.masterDataTimestamp ?: 0L }.getOrDefault(0L)
+		val ts = runSuspendCatching { userDao.getById(userId)?.masterDataTimestamp ?: 0L }.getOrDefault(0L)
 		masterDataTimestampByUser[userId] = ts
 		return ts
 	}

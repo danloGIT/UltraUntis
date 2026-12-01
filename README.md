@@ -82,8 +82,8 @@ Official Untis keeps locking down customization and feels sluggish. UltraUntis i
 
 ### Commands
 ```bash
-# Run timetable unit tests
-./gradlew :feature:timetable:testDebugUnitTest
+# Run unit tests across all modules
+./gradlew testDebugUnitTest :core:api:test
 
 # Build both GMS and FOSS release APKs
 ./gradlew :app:assembleRelease

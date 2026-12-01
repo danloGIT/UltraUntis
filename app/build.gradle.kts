@@ -1,5 +1,4 @@
 import java.io.FileInputStream
-import java.util.Date
 import java.util.Properties
 
 plugins {
@@ -11,20 +10,19 @@ plugins {
 	alias(libs.plugins.mikepenz.aboutlibraries)
 	alias(libs.plugins.mannodermaus.android.junit5)
 	alias(libs.plugins.kotlin.parcelize)
+	alias(libs.plugins.kotlin.serialization)
 }
 
-// Auto-generates a new version code every minute
-fun generateVersionCode(): Int {
-	return (Date().time / 1000 / 60).toInt() + 1
-}
+val appVersionName = "1.0.3"
+val defaultVersionCode = 31_010_003 // 31_000_000 + major * 10_000 + minor * 100 + patch (strictly > legacy epoch-minute codes)
 
 android {
 	namespace = "com.sapuseven.untis"
 
 	defaultConfig {
 		applicationId = "org.kardani.ultrauntis"
-		versionCode = generateVersionCode()
-		versionName = "1.0.2"
+		versionCode = providers.gradleProperty("versionCode").map(String::toInt).getOrElse(defaultVersionCode)
+		versionName = appVersionName
 
 		testInstrumentationRunner = "com.sapuseven.untis.HiltTestRunner"
 	}
@@ -134,58 +132,4 @@ dependencies {
 
 	// TODO: Move to relevant modules
 	implementation(libs.andrew0000.cache)
-
-	//implementation(libs.accompanist.swiperefresh)
-	//implementation(libs.accompanist.systemuicontroller)
-	//implementation(libs.accompanist.permissions)
-	//implementation(libs.androidx.appcompat)
-	//implementation(platform(libs.androidx.compose.bom))
-	//implementation(libs.androidx.compose.animation)
-	//implementation(libs.androidx.compose.runtime.livedata)
-	//implementation(libs.androidx.compose.ui)
-	//implementation(libs.androidx.compose.ui.tooling)
-	//implementation(libs.androidx.constraintlayout)
-	//implementation(libs.androidx.datastore)
-	//implementation(libs.androidx.fragment)
-	//implementation(libs.androidx.lifecycle.viewModelCompose)
-	//implementation(libs.androidx.navigation.compose)
-	//implementation(libs.androidx.preference)
-	//implementation(libs.androidx.recyclerview)
-	//implementation(libs.androidx.swiperefreshlayout)
-	//implementation(libs.colormath)
-	//implementation(libs.fuel)
-	//implementation(libs.fuel.coroutines)
-	//implementation(libs.fuel.serialization)
-	//implementation(libs.hilt.android)
-	//implementation(libs.hilt.compiler)
-	//implementation(libs.kotlin.reflect)
-	//implementation(libs.kotlinx.coroutines)
-	//implementation(libs.kotlinx.serialization.cbor)
-	//implementation(libs.material)
-	//implementation(libs.material.theme.adapter)
-	//implementation(libs.androidx.transition.ktx)
-	//implementation(libs.fornewid.placeholder.material3)
-	//implementation(libs.fornewid.material.motion.compose.core)
-
-	//coreLibraryDesugaring(libs.android.desugarJdkLibs)
-
-	//ksp(libs.androidx.hilt.compiler)
-	//ksp(libs.dagger.compiler)
-
-	//testImplementation(libs.junit.jupiter.api)
-	//testImplementation(libs.junit.jupiter.params)
-	//testRuntimeOnly(libs.junit.jupiter.engine)
-	//testRuntimeOnly(libs.junit.vintage.engine)
-
-	//testImplementation(libs.junit)
-	//testImplementation(libs.mock)
-	//testImplementation(libs.mockito)
-	//testImplementation(libs.hamcrest)
-	//testImplementation(libs.hamcrest.library)
-
-	//androidTestImplementation(libs.androidx.test)
-	//androidTestImplementation(libs.androidx.test.runner)
-	//androidTestImplementation(libs.androidx.compose.ui.test)
-	//androidTestImplementation(libs.hilt.android.testing)
-	//debugImplementation(libs.androidx.compose.ui.test.manifest)
 }

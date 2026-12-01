@@ -13,7 +13,9 @@ import androidx.compose.ui.graphics.Color
 import com.sapuseven.untis.core.ui.branding.LocalIsDarkTheme
 import com.sapuseven.untis.core.ui.branding.LocalIsOledTheme
 import com.sapuseven.untis.core.ui.common.LocalAnimationSpeedScale
+import com.sapuseven.untis.core.ui.common.LocalUltraPaletteColors
 import com.sapuseven.untis.core.ui.common.UltraPalette
+import com.sapuseven.untis.core.ui.common.UltraPaletteColors
 import com.sapuseven.untis.core.ui.common.ultraDuration
 import top.yukonga.miuix.kmp.theme.ColorSchemeMode
 import top.yukonga.miuix.kmp.theme.LocalContentColor
@@ -84,6 +86,17 @@ fun AppTheme(
 	val animOnTertiaryContainer by animateColorAsState(safeOnTertiaryContainer, fadeSpec, label = "onTerCont")
 	val animOnErrorContainer by animateColorAsState(safeOnErrorContainer, fadeSpec, label = "onErrCont")
 
+	val animTextPrimary by animateColorAsState(UltraPalette.staticTextPrimary(darkTheme), fadeSpec, label = "ultraTextPrimary")
+	val animTextSecondary by animateColorAsState(UltraPalette.staticTextSecondary(darkTheme), fadeSpec, label = "ultraTextSecondary")
+	val animTextMuted by animateColorAsState(UltraPalette.staticTextMuted(darkTheme), fadeSpec, label = "ultraTextMuted")
+	val ultraPaletteColors = remember(animTextPrimary, animTextSecondary, animTextMuted) {
+		UltraPaletteColors(
+			textPrimary = animTextPrimary,
+			textSecondary = animTextSecondary,
+			textMuted = animTextMuted,
+		)
+	}
+
 	val resolvedColors = targetColors.copy(
 		onBackground = animOnBackground,
 		onSurface = animOnSurface,
@@ -101,6 +114,7 @@ fun AppTheme(
 		CompositionLocalProvider(
 			LocalIsDarkTheme provides darkTheme,
 			LocalIsOledTheme provides isOled,
+			LocalUltraPaletteColors provides ultraPaletteColors,
 			LocalContentColor provides animOnSurface,
 		) {
 			content()

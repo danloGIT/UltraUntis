@@ -53,5 +53,5 @@ object LocalDateSerializer : KSerializer<LocalDate> {
 	}
 
 	private fun epochZeroFallback(): LocalDate =
-		Instant.fromEpochMilliseconds(0).toLocalDateTime(TimeZone.currentSystemDefault()).date
+		Instant.fromEpochMilliseconds(0).toLocalDateTime(TimeZone.UTC).date
 }

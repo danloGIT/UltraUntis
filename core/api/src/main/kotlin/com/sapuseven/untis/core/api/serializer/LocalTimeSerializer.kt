@@ -34,7 +34,7 @@ object LocalTimeSerializer : KSerializer<LocalTime> {
 		return try {
 			LocalTime.parse(string, format)
 		} catch (e: IllegalArgumentException) {
-			Instant.fromEpochMilliseconds(0).toLocalDateTime(TimeZone.currentSystemDefault()).time
+			Instant.fromEpochMilliseconds(0).toLocalDateTime(TimeZone.UTC).time
 		}
 	}
 }

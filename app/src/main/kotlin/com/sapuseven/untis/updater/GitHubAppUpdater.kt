@@ -12,12 +12,29 @@ import com.sapuseven.untis.core.domain.updater.AppUpdateInfo
 import com.sapuseven.untis.core.domain.updater.AppUpdateState
 import com.sapuseven.untis.core.domain.updater.AppUpdater
 import com.sapuseven.untis.core.domain.updater.SemVerParser
+import com.sapuseven.untis.core.domain.util.runSuspendCatching
 import dagger.Binds
 import dagger.Module
 import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
+import io.ktor.client.HttpClient
+import io.ktor.client.engine.HttpClientEngineFactory
+import io.ktor.client.plugins.HttpTimeout
+import io.ktor.client.plugins.HttpTimeoutConfig
+import io.ktor.client.plugins.timeout
+import io.ktor.client.request.header
+import io.ktor.client.request.prepareGet
+import io.ktor.client.statement.HttpResponse
+import io.ktor.client.statement.bodyAsChannel
+import io.ktor.client.statement.bodyAsText
+import io.ktor.http.HttpHeaders
+import io.ktor.http.contentLength
+import io.ktor.utils.io.readAvailable
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -25,11 +42,11 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
-import org.json.JSONArray
-import org.json.JSONObject
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
 import java.io.File
 import java.io.FileOutputStream
-import java.net.HttpURLConnection
 import java.net.URL
 import java.util.concurrent.atomic.AtomicBoolean
 import javax.inject.Inject
@@ -43,10 +60,35 @@ abstract class AppUpdaterModule {
 	abstract fun bindAppUpdater(impl: GitHubAppUpdater): AppUpdater
 }
 
+@Serializable
+private data class GitHubReleaseDto(
+	@SerialName("tag_name") val tagName: String = "",
+	val name: String = "",
+	val body: String = "",
+	val draft: Boolean = false,
+	val prerelease: Boolean = false,
+	@SerialName("html_url") val htmlUrl: String = "",
+	val assets: List<GitHubAssetDto> = emptyList(),
+)
+
+@Serializable
+private data class GitHubAssetDto(
+	val name: String = "",
+	@SerialName("browser_download_url") val browserDownloadUrl: String = "",
+	val size: Long = 0L,
+)
+
+private sealed interface RedirectStep<out T> {
+	data class Redirect(val url: String) : RedirectStep<Nothing>
+	data class Completed<T>(val value: T) : RedirectStep<T>
+}
+
 @Singleton
 class GitHubAppUpdater @Inject constructor(
 	@param:ApplicationContext private val context: Context,
 	private val globalSettingsDataSource: GlobalSettingsDataSource,
+	private val httpClientEngineFactory: HttpClientEngineFactory<*>,
+	private val json: Json,
 ) : AppUpdater {
 
 	companion object {
@@ -61,10 +103,23 @@ class GitHubAppUpdater @Inject constructor(
 	}
 
 	private val checkMutex = Mutex()
+	private val downloadMutex = Mutex()
 	private val startupCheckStarted = AtomicBoolean(false)
 	private val _state = MutableStateFlow<AppUpdateState>(AppUpdateState.Idle)
 	private var pendingApkFile: File? = null
 	private var pendingUpdateInfo: AppUpdateInfo? = null
+
+	private val httpClient: HttpClient by lazy {
+		HttpClient(httpClientEngineFactory) {
+			followRedirects = false
+			expectSuccess = false
+			install(HttpTimeout) {
+				connectTimeoutMillis = CONNECT_TIMEOUT_MS.toLong()
+				socketTimeoutMillis = READ_TIMEOUT_MS.toLong()
+				requestTimeoutMillis = HttpTimeoutConfig.INFINITE_TIMEOUT_MS
+			}
+		}
+	}
 
 	override val state: StateFlow<AppUpdateState> = _state.asStateFlow()
 	override val currentVersionName: String = BuildConfig.VERSION_NAME
@@ -72,7 +127,7 @@ class GitHubAppUpdater @Inject constructor(
 
 	override suspend fun checkForUpdatesIfDue() {
 		if (!startupCheckStarted.compareAndSet(false, true)) return
-		val settings = runCatching { globalSettingsDataSource.getSettings().first() }.getOrNull() ?: return
+		val settings = runSuspendCatching { globalSettingsDataSource.getSettings().first() }.getOrNull() ?: return
 		val lastCheck = if (settings.hasLastUpdateCheckEpochMillis()) settings.lastUpdateCheckEpochMillis else 0L
 		val elapsed = System.currentTimeMillis() - lastCheck
 		if (elapsed in 0 until CHECK_THROTTLE_MILLIS) return
@@ -86,13 +141,13 @@ class GitHubAppUpdater @Inject constructor(
 			_state.value = AppUpdateState.Checking
 		}
 
-		val includePreReleases = runCatching {
+		val includePreReleases = runSuspendCatching {
 			val settings = globalSettingsDataSource.getSettings().first()
 			if (settings.hasUpdateIncludePreReleases()) settings.updateIncludePreReleases else false
 		}.getOrDefault(false)
 
 		val resultState = withContext(Dispatchers.IO) {
-			runCatching {
+			runSuspendCatching {
 				val candidate = fetchLatestMatchingRelease(includePreReleases)
 				recordCheckTimestamp()
 				if (candidate != null && SemVerParser.isNewer(candidate.tagName, currentVersionName)) {
@@ -116,100 +171,113 @@ class GitHubAppUpdater @Inject constructor(
 	}
 
 	override suspend fun downloadAndInstall(update: AppUpdateInfo) {
-		if (_state.value is AppUpdateState.Downloading) return
+		if (!downloadMutex.tryLock()) return
+		try {
+			if (_state.value is AppUpdateState.Downloading) return
 
-		_state.value = AppUpdateState.Downloading(
-			update = update,
-			progressFraction = if (update.assetSizeBytes > 0L) 0f else null,
-			downloadedBytes = 0L,
-			totalBytes = update.assetSizeBytes,
-		)
+			_state.value = AppUpdateState.Downloading(
+				update = update,
+				progressFraction = if (update.assetSizeBytes > 0L) 0f else null,
+				downloadedBytes = 0L,
+				totalBytes = update.assetSizeBytes,
+			)
 
-		withContext(Dispatchers.IO) {
-			runCatching {
-				val updatesDir = File(context.cacheDir, "updates").apply { mkdirs() }
-				updatesDir.listFiles()?.forEach { file ->
-					if (file.isFile && file.name.endsWith(".apk", ignoreCase = true)) {
-						file.delete()
-					}
-				}
+			val updatesDir = File(context.cacheDir, "updates").apply { mkdirs() }
+			val safeName = sanitizeApkFileName(update.assetName)
+			val partFile = File(updatesDir, "$safeName.part")
+			val apkFile = File(updatesDir, safeName)
 
-				val safeName = sanitizeApkFileName(update.assetName)
-				val partFile = File(updatesDir, "$safeName.part")
-				val apkFile = File(updatesDir, safeName)
-				if (partFile.exists()) partFile.delete()
-				if (apkFile.exists()) apkFile.delete()
-
-				val connection = openFollowingRedirects(
-					url = update.assetDownloadUrl,
-					acceptHeader = "application/octet-stream",
-				)
+			withContext(Dispatchers.IO) {
 				try {
-					val code = connection.responseCode
-					if (code !in 200..299) {
-						error("Download failed (HTTP $code)")
-					}
-					val totalBytes = connection.contentLengthLong.takeIf { it > 0L } ?: update.assetSizeBytes
-					var downloaded = 0L
-					var lastUiEmitMs = 0L
-					val buffer = ByteArray(16 * 1024)
-
-					connection.inputStream.use { input ->
-						FileOutputStream(partFile).use { output ->
-							while (true) {
-								val read = input.read(buffer)
-								if (read == -1) break
-								output.write(buffer, 0, read)
-								downloaded += read
-								val now = System.currentTimeMillis()
-								if (now - lastUiEmitMs >= 100L || (totalBytes > 0L && downloaded >= totalBytes)) {
-									lastUiEmitMs = now
-									val fraction = if (totalBytes > 0L) {
-										(downloaded.toFloat() / totalBytes.toFloat()).coerceIn(0f, 1f)
-									} else {
-										null
-									}
-									_state.value = AppUpdateState.Downloading(
-										update = update,
-										progressFraction = fraction,
-										downloadedBytes = downloaded,
-										totalBytes = totalBytes,
-									)
-								}
+					runSuspendCatching {
+						updatesDir.listFiles()?.forEach { file ->
+							if (file.isFile && file.name.endsWith(".apk", ignoreCase = true)) {
+								file.delete()
 							}
-							output.flush()
 						}
-					}
 
-					if (!partFile.renameTo(apkFile)) {
-						partFile.copyTo(apkFile, overwrite = true)
+						if (partFile.exists()) partFile.delete()
+						if (apkFile.exists()) apkFile.delete()
+
+						executeFollowingHttpsRedirects(
+							url = update.assetDownloadUrl,
+							acceptHeader = "application/octet-stream",
+						) { response ->
+							val code = response.status.value
+							if (code !in 200..299) {
+								error("Download failed (HTTP $code)")
+							}
+							val totalBytes = response.contentLength()?.takeIf { it > 0L } ?: update.assetSizeBytes
+							var downloaded = 0L
+							var lastUiEmitMs = 0L
+							val buffer = ByteArray(16 * 1024)
+							val channel = response.bodyAsChannel()
+
+							FileOutputStream(partFile).use { output ->
+								while (true) {
+									currentCoroutineContext().ensureActive()
+									val read = channel.readAvailable(buffer, 0, buffer.size)
+									if (read == -1) break
+									if (read == 0) continue
+									output.write(buffer, 0, read)
+									downloaded += read
+									val now = System.currentTimeMillis()
+									if (now - lastUiEmitMs >= 100L || (totalBytes > 0L && downloaded >= totalBytes)) {
+										lastUiEmitMs = now
+										val fraction = if (totalBytes > 0L) {
+											(downloaded.toFloat() / totalBytes.toFloat()).coerceIn(0f, 1f)
+										} else {
+											null
+										}
+										_state.value = AppUpdateState.Downloading(
+											update = update,
+											progressFraction = fraction,
+											downloadedBytes = downloaded,
+											totalBytes = totalBytes,
+										)
+									}
+								}
+								output.flush()
+							}
+						}
+
+						if (!partFile.renameTo(apkFile)) {
+							partFile.copyTo(apkFile, overwrite = true)
+							partFile.delete()
+						}
+
+						pendingApkFile = apkFile
+						pendingUpdateInfo = update
+
+						withContext(Dispatchers.Main) {
+							val apk = pendingApkFile
+							if (apk == null || !apk.exists()) {
+								_state.value = AppUpdateState.Error("Downloaded APK file missing", failedUpdate = update)
+							} else if (needsInstallPermissionPrompt()) {
+								_state.value = AppUpdateState.ReadyToInstall(update, needsInstallPermission = true)
+								openUnknownSourcesSettings()
+							} else {
+								launchInstallerIntent(apk)
+								_state.value = AppUpdateState.ReadyToInstall(update, needsInstallPermission = false)
+							}
+						}
+					}.onFailure { error ->
 						partFile.delete()
+						_state.value = AppUpdateState.Error(
+							message = error.message ?: "APK download failed",
+							failedUpdate = update,
+						)
 					}
-
-					pendingApkFile = apkFile
-					pendingUpdateInfo = update
-				} finally {
-					connection.disconnect()
-				}
-
-				withContext(Dispatchers.Main) {
-					val apk = pendingApkFile
-					if (apk == null || !apk.exists()) {
-						_state.value = AppUpdateState.Error("Downloaded APK file missing", failedUpdate = update)
-					} else if (needsInstallPermissionPrompt()) {
-						_state.value = AppUpdateState.ReadyToInstall(update, needsInstallPermission = true)
-						openUnknownSourcesSettings()
-					} else {
-						launchInstallerIntent(apk)
-						_state.value = AppUpdateState.ReadyToInstall(update, needsInstallPermission = false)
+				} catch (e: CancellationException) {
+					partFile.delete()
+					if (_state.value is AppUpdateState.Downloading) {
+						_state.value = AppUpdateState.Available(update)
 					}
+					throw e
 				}
-			}.onFailure { error ->
-				_state.value = AppUpdateState.Error(
-					message = error.message ?: "APK download failed",
-					failedUpdate = update,
-				)
 			}
+		} finally {
+			downloadMutex.unlock()
 		}
 	}
 
@@ -233,71 +301,66 @@ class GitHubAppUpdater @Inject constructor(
 	}
 
 	private suspend fun recordCheckTimestamp() {
-		runCatching {
+		runSuspendCatching {
 			globalSettingsDataSource.updateSettings {
 				lastUpdateCheckEpochMillis = System.currentTimeMillis()
 			}
 		}
 	}
 
-	private fun fetchLatestMatchingRelease(includePreReleases: Boolean): AppUpdateInfo? {
+	private suspend fun fetchLatestMatchingRelease(includePreReleases: Boolean): AppUpdateInfo? {
 		val endpoint = if (includePreReleases) GITHUB_RELEASES_URL else GITHUB_LATEST_RELEASE_URL
-		val connection = openFollowingRedirects(
+		return executeFollowingHttpsRedirects(
 			url = endpoint,
 			acceptHeader = "application/vnd.github+json",
-		)
-		try {
-			val responseCode = connection.responseCode
+			requestTimeoutMs = READ_TIMEOUT_MS.toLong(),
+		) { response ->
+			val responseCode = response.status.value
 			if (!includePreReleases && responseCode == 404) {
-				return null
+				return@executeFollowingHttpsRedirects null
 			}
 			if (responseCode !in 200..299) {
 				error("GitHub API returned HTTP $responseCode")
 			}
-			val bodyText = connection.inputStream.bufferedReader().use { it.readText() }
-			return if (includePreReleases) {
-				val array = JSONArray(bodyText)
+			val bodyText = response.bodyAsText()
+			if (includePreReleases) {
+				val releases = json.decodeFromString<List<GitHubReleaseDto>>(bodyText)
 				var bestCandidate: AppUpdateInfo? = null
-				for (i in 0 until array.length()) {
-					val obj = array.optJSONObject(i) ?: continue
-					val parsed = parseReleaseObject(obj, allowPreRelease = true) ?: continue
+				for (release in releases) {
+					val parsed = parseReleaseDto(release, allowPreRelease = true) ?: continue
 					if (bestCandidate == null || SemVerParser.isNewer(parsed.tagName, bestCandidate.tagName)) {
 						bestCandidate = parsed
 					}
 				}
 				bestCandidate
 			} else {
-				val obj = JSONObject(bodyText)
-				parseReleaseObject(obj, allowPreRelease = false)
+				val release = json.decodeFromString<GitHubReleaseDto>(bodyText)
+				parseReleaseDto(release, allowPreRelease = false)
 			}
-		} finally {
-			connection.disconnect()
 		}
 	}
 
-	private fun parseReleaseObject(obj: JSONObject, allowPreRelease: Boolean): AppUpdateInfo? {
-		if (obj.optBoolean("draft", false)) return null
-		val tagName = obj.optString("tag_name").trim()
+	private fun parseReleaseDto(release: GitHubReleaseDto, allowPreRelease: Boolean): AppUpdateInfo? {
+		if (release.draft) return null
+		val tagName = release.tagName.trim()
 		if (tagName.isBlank()) return null
-		val title = obj.optString("name").trim().ifBlank { tagName }
-		val isPreRelease = obj.optBoolean("prerelease", false) || SemVerParser.isPreReleaseTag(tagName, title)
+		val title = release.name.trim().ifBlank { tagName }
+		val isPreRelease = release.prerelease || SemVerParser.isPreReleaseTag(tagName, title)
 		if (!allowPreRelease && isPreRelease) return null
 
 		val parsedSemVer = SemVerParser.parse(tagName) ?: return null
-		val assets = obj.optJSONArray("assets") ?: return null
 		val expectedSuffix = "-$currentFlavor.apk"
 		var matchedName: String? = null
 		var matchedUrl: String? = null
 		var matchedSize = 0L
 
-		for (i in 0 until assets.length()) {
-			val asset = assets.optJSONObject(i) ?: continue
-			val name = asset.optString("name").trim()
-			val downloadUrl = asset.optString("browser_download_url").trim()
+		for (asset in release.assets) {
+			val name = asset.name.trim()
+			val downloadUrl = asset.browserDownloadUrl.trim()
 			if (name.endsWith(expectedSuffix, ignoreCase = true) && downloadUrl.isNotBlank()) {
 				matchedName = name
-				matchedUrl = downloadUrl
-				matchedSize = asset.optLong("size", 0L)
+				matchedUrl = requireHttpsUrl(downloadUrl)
+				matchedSize = asset.size
 				break
 			}
 		}
@@ -309,44 +372,60 @@ class GitHubAppUpdater @Inject constructor(
 			versionName = "${parsedSemVer.major}.${parsedSemVer.minor}.${parsedSemVer.patch}" +
 				(parsedSemVer.preRelease?.let { "-$it" } ?: ""),
 			title = title,
-			releaseNotes = obj.optString("body").trim(),
+			releaseNotes = release.body.trim(),
 			isPreRelease = isPreRelease,
-			htmlUrl = obj.optString("html_url").trim(),
+			htmlUrl = release.htmlUrl.trim(),
 			assetName = matchedName,
 			assetDownloadUrl = matchedUrl,
 			assetSizeBytes = matchedSize,
 		)
 	}
 
-	private fun openFollowingRedirects(url: String, acceptHeader: String): HttpURLConnection {
-		var currentUrl = url
+	private suspend fun <T> executeFollowingHttpsRedirects(
+		url: String,
+		acceptHeader: String,
+		requestTimeoutMs: Long? = null,
+		block: suspend (HttpResponse) -> T,
+	): T {
+		var currentUrl = requireHttpsUrl(url)
 		repeat(MAX_REDIRECTS) {
-			val connection = (URL(currentUrl).openConnection() as HttpURLConnection).apply {
-				instanceFollowRedirects = false
-				connectTimeout = CONNECT_TIMEOUT_MS
-				readTimeout = READ_TIMEOUT_MS
-				requestMethod = "GET"
-				setRequestProperty("Accept", acceptHeader)
-				setRequestProperty("User-Agent", "UltraUntis/$currentVersionName")
-			}
-			val code = connection.responseCode
-			if (code == HttpURLConnection.HTTP_MOVED_PERM ||
-				code == HttpURLConnection.HTTP_MOVED_TEMP ||
-				code == HttpURLConnection.HTTP_SEE_OTHER ||
-				code == 307 ||
-				code == 308
-			) {
-				val location = connection.getHeaderField("Location")
-				connection.disconnect()
-				if (location.isNullOrBlank()) {
-					error("Redirect response missing Location header")
+			val step = httpClient.prepareGet(currentUrl) {
+				header(HttpHeaders.Accept, acceptHeader)
+				header(HttpHeaders.UserAgent, "UltraUntis/$currentVersionName")
+				if (requestTimeoutMs != null) {
+					timeout {
+						this.requestTimeoutMillis = requestTimeoutMs
+					}
 				}
-				currentUrl = URL(URL(currentUrl), location).toString()
-			} else {
-				return connection
+			}.execute { response ->
+				val code = response.status.value
+				if (code == 301 || code == 302 || code == 303 || code == 307 || code == 308) {
+					val location = response.headers[HttpHeaders.Location]
+					if (location.isNullOrBlank()) {
+						error("Redirect response missing Location header")
+					}
+					val resolved = requireHttpsUrl(URL(URL(currentUrl), location).toString())
+					RedirectStep.Redirect(resolved)
+				} else {
+					RedirectStep.Completed(block(response))
+				}
+			}
+			when (step) {
+				is RedirectStep.Redirect -> currentUrl = step.url
+				is RedirectStep.Completed -> return step.value
 			}
 		}
 		error("Too many redirects while contacting GitHub")
+	}
+
+	private fun requireHttpsUrl(rawUrl: String): String {
+		val parsed = runCatching { URL(rawUrl) }.getOrElse {
+			error("Invalid update URL: $rawUrl")
+		}
+		if (!parsed.protocol.equals("https", ignoreCase = true) || parsed.host.isNullOrBlank()) {
+			error("Refusing non-HTTPS URL: $rawUrl")
+		}
+		return parsed.toString()
 	}
 
 	private fun needsInstallPermissionPrompt(): Boolean =

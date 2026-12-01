@@ -26,7 +26,7 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
 
       - name: Run unit tests
-        run: ./gradlew :feature:timetable:testDebugUnitTest --no-daemon
+        run: ./gradlew testDebugUnitTest :core:api:test --no-daemon
 
       - name: Build GMS & FOSS Debug and Release APKs
         run: ./gradlew :app:assembleDebug :app:assembleRelease --no-daemon
