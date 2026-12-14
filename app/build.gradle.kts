@@ -21,6 +21,7 @@ android {
 
 	defaultConfig {
 		applicationId = "org.kardani.ultrauntis"
+		applicationIdSuffix = ".coui"
 		versionCode = providers.gradleProperty("versionCode").map(String::toInt).getOrElse(defaultVersionCode)
 		versionName = appVersionName
 
@@ -81,6 +82,26 @@ android {
 
 	lint {
 		disable += listOf("MissingTranslation", "ExtraTranslation", "ResourceName", "MissingDefaultResource")
+	}
+}
+
+listOf(
+	"assembleGmsRelease" to Triple("gms", "release", "UltraUntis-v$appVersionName-gms.apk"),
+	"assembleFossRelease" to Triple("foss", "release", "UltraUntis-v$appVersionName-foss.apk"),
+	"assembleGmsDebug" to Triple("gms", "debug", "UltraUntis-v$appVersionName-gms-debug.apk"),
+	"assembleFossDebug" to Triple("foss", "debug", "UltraUntis-v$appVersionName-foss-debug.apk"),
+).forEach { (taskName, info) ->
+	val (flavor, buildType, targetName) = info
+	tasks.matching { it.name == taskName }.configureEach {
+		doLast {
+			val outDir = layout.buildDirectory.dir("outputs/apk/$flavor/$buildType").get().asFile
+			val srcApk = outDir.listFiles()?.firstOrNull {
+				it.extension == "apk" && !it.name.startsWith("UltraUntis-v")
+			} ?: outDir.listFiles()?.firstOrNull { it.extension == "apk" }
+			if (srcApk != null && srcApk.name != targetName) {
+				srcApk.copyTo(File(outDir, targetName), overwrite = true)
+			}
+		}
 	}
 }
 

@@ -141,6 +141,7 @@ message GlobalSettings {
   int64 lastUpdateCheckEpochMillis = 15 [default = 0];
   bool developerModeUnlocked = 16 [default = false];
   bool demoModeEnable = 17 [default = false];
+  bool experimentalRealRefraction = 18 [default = false];
 }
 
 message Settings {

@@ -1,7 +1,6 @@
 plugins {
 	alias(libs.plugins.ultrauntis.android.library)
 	alias(libs.plugins.ultrauntis.android.library.compose)
-	//alias(libs.plugins.ultrauntis.hilt)
 }
 
 android {
@@ -14,11 +13,11 @@ dependencies {
 	implementation(projects.materialColorUtils)
 
 	api(libs.sapuseven.protostore)
-	api(libs.miuix.ui)
-	api(libs.miuix.preference)
-	api(libs.miuix.glass.icons)
-	api(libs.miuix.squircle)
-	api(libs.miuix.icons)
+	implementation(libs.coui.ui)
+	implementation(libs.coui.preference)
+	implementation(libs.coui.icons)
+	implementation(libs.coui.blur)
+	implementation(libs.coui.squircle)
 	api(libs.androidx.compose.material.icons)
 	api(libs.material)
 

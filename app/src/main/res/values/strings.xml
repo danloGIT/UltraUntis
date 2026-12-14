@@ -54,8 +54,8 @@
     <string name="all_teachers">Teachers</string>
     <string name="all_yes">Yes</string>
     <string name="app_desc">An alternative mobile client for the Untis timetable system.</string>
-    <string name="app_name" translatable="false">UltraUntis</string>
-    <string name="app_name_ultrauntis" translatable="false">UltraUntis</string>
+    <string name="app_name" translatable="false">UltraUntis COUI</string>
+    <string name="app_name_ultrauntis" translatable="false">UltraUntis COUI</string>
     <string name="app_name_untis" translatable="false">Untis</string>
     <string name="elementpicker_hint_search">Search…</string>
     <string name="elementpicker_hint_search_classes">Search for classes…</string>

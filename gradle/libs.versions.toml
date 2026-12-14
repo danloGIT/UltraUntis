@@ -43,7 +43,7 @@ mannodermaus-android-junit5 = "1.13.0.0"
 material = "1.14.0-alpha07"
 material-motion-compose-core-version = "2.0.1"
 mikepenz-aboutlibraries = "12.2.3"
-miuix = "0.9.5-beta04"
+coui = "2.1.0"
 mockito = "5.18.0"
 mockk = "1.14.2"
 openapi = "7.18.0"
@@ -141,13 +141,11 @@ material = { module = "com.google.android.material:material", version.ref = "mat
 material-theme-adapter = { module = "com.google.android.material:compose-theme-adapter", version.ref = "compose-theme-adapter" }
 mikepenz-aboutlibraries-compose = { module = "com.mikepenz:aboutlibraries-compose-m3", version.ref = "mikepenz-aboutlibraries" }
 mikepenz-aboutlibraries-core = { module = "com.mikepenz:aboutlibraries-core", version.ref = "mikepenz-aboutlibraries" }
-miuix-blur = { module = "top.yukonga.miuix.kmp:miuix-blur", version.ref = "miuix" }
-miuix-glass = { module = "top.yukonga.miuix.kmp:miuix-glass", version.ref = "miuix" }
-miuix-glass-icons = { module = "top.yukonga.miuix.kmp:miuix-glass-icons", version.ref = "miuix" }
-miuix-icons = { module = "top.yukonga.miuix.kmp:miuix-icons", version.ref = "miuix" }
-miuix-preference = { module = "top.yukonga.miuix.kmp:miuix-preference", version.ref = "miuix" }
-miuix-squircle = { module = "top.yukonga.miuix.kmp:miuix-squircle", version.ref = "miuix" }
-miuix-ui = { module = "top.yukonga.miuix.kmp:miuix-ui", version.ref = "miuix" }
+coui-blur = { module = "io.github.suqi8.coui.kmp:coui-blur", version.ref = "coui" }
+coui-icons = { module = "io.github.suqi8.coui.kmp:coui-icons", version.ref = "coui" }
+coui-preference = { module = "io.github.suqi8.coui.kmp:coui-preference", version.ref = "coui" }
+coui-squircle = { module = "io.github.suqi8.coui.kmp:coui-squircle", version.ref = "coui" }
+coui-ui = { module = "io.github.suqi8.coui.kmp:coui-ui", version.ref = "coui" }
 mock = { module = "io.mockk:mockk", version.ref = "mockk" }
 mockito = { module = "org.mockito:mockito-core", version.ref = "mockito" }
 fornewid-placeholder-material3 = { module = "io.github.fornewid:placeholder-material3", version.ref = "placeholder-material3" }
