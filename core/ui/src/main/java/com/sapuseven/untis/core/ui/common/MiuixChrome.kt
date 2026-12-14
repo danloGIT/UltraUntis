@@ -178,9 +178,19 @@ fun UltraSurfaceCard(
 	content: @Composable ColumnScope.() -> Unit,
 ) {
 	val isDark = LocalIsDarkTheme.current
+	val inGlassOverlay = LocalInGlassOverlay.current
 	val shape = remember(cornerRadius) { SquircleShape(cornerRadius) }
-	val bg = backgroundColor ?: UltraPalette.card(isDark)
-	val border = UltraPalette.hairline(isDark)
+	val bg = when {
+		backgroundColor != null -> backgroundColor
+		inGlassOverlay && isDark -> UltraPalette.card(isDark).copy(alpha = 0.36f)
+		inGlassOverlay -> Color.White.copy(alpha = 0.48f)
+		else -> UltraPalette.card(isDark)
+	}
+	val border = when {
+		backgroundColor == null && inGlassOverlay && isDark -> Color.White.copy(alpha = 0.14f)
+		backgroundColor == null && inGlassOverlay -> Color.Black.copy(alpha = 0.10f)
+		else -> UltraPalette.hairline(isDark)
+	}
 	val performHaptic = rememberUltraHaptics()
 	val interactionSource = remember { MutableInteractionSource() }
 

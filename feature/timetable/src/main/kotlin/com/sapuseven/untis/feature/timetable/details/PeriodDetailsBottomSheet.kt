@@ -62,6 +62,7 @@ import com.sapuseven.untis.core.ui.dev.DemoDataMasker
 import com.sapuseven.untis.core.ui.dev.LocalDemoMode
 import com.sapuseven.untis.core.ui.common.ClickableUrlText
 import com.sapuseven.untis.core.ui.common.HorizontalPagerIndicator
+import com.sapuseven.untis.core.ui.common.LocalInGlassOverlay
 import com.sapuseven.untis.core.ui.common.SquircleShape
 import com.sapuseven.untis.core.ui.common.UltraBottomSheet
 import com.sapuseven.untis.core.ui.common.UltraHaptic
@@ -128,6 +129,12 @@ internal fun PeriodDetailsBottomSheet(
 		}
 	) {
 		val isDark = LocalIsDarkTheme.current
+		val inGlassOverlay = LocalInGlassOverlay.current
+		val raisedBg = if (inGlassOverlay) {
+			UltraPalette.raised(isDark).copy(alpha = if (isDark) 0.44f else 0.54f)
+		} else {
+			UltraPalette.raised(isDark)
+		}
 		val performHaptic = rememberUltraHaptics()
 		val scope = rememberCoroutineScope()
 		val safeInitial = initialIndex.coerceIn(0, (periods.size - 1).coerceAtLeast(0))
@@ -168,7 +175,7 @@ internal fun PeriodDetailsBottomSheet(
 								.clip(SquircleShape(10.dp))
 								.background(
 									if (selected) MiuixTheme.colorScheme.primary
-									else UltraPalette.raised(isDark)
+									else raisedBg
 								)
 								.clickable {
 									performHaptic(UltraHaptic.Tap)
@@ -284,6 +291,12 @@ private fun PeriodDetailsPageContent(
 	onHideLesson: () -> Unit,
 ) {
 	val isDemoMode = LocalDemoMode.current
+	val inGlassOverlay = LocalInGlassOverlay.current
+	val raisedBg = if (inGlassOverlay) {
+		UltraPalette.raised(isDark).copy(alpha = if (isDark) 0.44f else 0.54f)
+	} else {
+		UltraPalette.raised(isDark)
+	}
 	val period = remember(period, isDemoMode) {
 		if (isDemoMode) DemoDataMasker.maskPeriod(period) else period
 	}
@@ -745,7 +758,7 @@ private fun PeriodDetailsPageContent(
 						modifier = Modifier
 							.size(32.dp)
 							.clip(SquircleShape(8.dp))
-							.background(UltraPalette.raised(isDark))
+							.background(raisedBg)
 					) {
 						Icon(
 							painter = painterResource(id = R.drawable.feature_timetable_lesson_online),
@@ -827,7 +840,7 @@ private fun PeriodDetailsPageContent(
 				modifier = Modifier
 					.weight(1f)
 					.clip(hideShape)
-					.background(UltraPalette.raised(isDark))
+					.background(raisedBg)
 					.ultraButtonEdgeGlow(
 						shape = hideShape,
 						glowColor = UltraPalette.textSecondary(isDark),
@@ -863,6 +876,12 @@ private fun ElementSheetRow(
 	isDark: Boolean,
 	onElementClick: (Element) -> Unit,
 ) {
+	val inGlassOverlay = LocalInGlassOverlay.current
+	val raisedBg = if (inGlassOverlay) {
+		UltraPalette.raised(isDark).copy(alpha = if (isDark) 0.44f else 0.54f)
+	} else {
+		UltraPalette.raised(isDark)
+	}
 	Row(
 		verticalAlignment = Alignment.CenterVertically,
 		modifier = Modifier
@@ -874,7 +893,7 @@ private fun ElementSheetRow(
 			modifier = Modifier
 				.size(32.dp)
 				.clip(SquircleShape(8.dp))
-				.background(UltraPalette.raised(isDark))
+				.background(raisedBg)
 		) {
 			Icon(
 				painter = painterResource(id = iconRes),
@@ -922,7 +941,7 @@ private fun ElementSheetRow(
 							.clip(SquircleShape(8.dp))
 							.background(
 								if (element.replaced) Color.Transparent
-								else UltraPalette.raised(isDark)
+								else raisedBg
 							)
 							.clickable(enabled = element.timetableAllowed) { onElementClick(element) }
 							.padding(horizontal = 10.dp, vertical = 4.dp)

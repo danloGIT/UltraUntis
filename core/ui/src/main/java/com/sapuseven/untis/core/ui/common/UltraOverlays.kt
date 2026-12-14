@@ -105,6 +105,7 @@ class UltraOverlayController {
 }
 
 val LocalUltraOverlayHost = compositionLocalOf<UltraOverlayController?> { null }
+val LocalInGlassOverlay = compositionLocalOf { false }
 
 /**
  * Wraps content inside glass overlays/submenus with native API 31+ progressive top/bottom
@@ -218,6 +219,7 @@ fun UltraDialog(
 	val isOled = LocalIsOledTheme.current
 	val speedScale = LocalAnimationSpeedScale.current
 	val backdrop = if (overlayHost != null) LocalBackdrop.current else null
+	val glassEnabled = LocalLiquidGlassConfig.current.enabled
 	val deviceCorners = rememberDeviceCornerRadii()
 	val cornerRadius = deviceCorners.concentricBottomRadius(14.dp, min = 26.dp, max = 36.dp)
 	val dialogShape = remember(cornerRadius) { RoundedCornerShape(cornerRadius) }
@@ -281,7 +283,10 @@ fun UltraDialog(
 							vertical = (insideMargin.height - 8.dp).coerceAtLeast(8.dp),
 						)
 				) {
-					CompositionLocalProvider(LocalContentColor provides UltraPalette.textPrimary(isDark)) {
+					CompositionLocalProvider(
+						LocalContentColor provides UltraPalette.textPrimary(isDark),
+						LocalInGlassOverlay provides glassEnabled,
+					) {
 						if (!title.isNullOrBlank()) {
 							Text(
 								text = title,
@@ -373,6 +378,7 @@ fun UltraBottomSheet(
 	val isOled = LocalIsOledTheme.current
 	val speedScale = LocalAnimationSpeedScale.current
 	val backdrop = if (overlayHost != null) LocalBackdrop.current else null
+	val glassEnabled = LocalLiquidGlassConfig.current.enabled
 	val deviceCorners = rememberDeviceCornerRadii()
 	val useFloatingBezel = deviceCorners.hasRoundedDisplay
 	val bottomCorner = if (useFloatingBezel) deviceCorners.concentricBottomRadius(10.dp, min = 24.dp, max = 40.dp) else 0.dp
@@ -569,7 +575,10 @@ fun UltraBottomSheet(
 									.fillMaxWidth()
 									.padding(vertical = 2.dp)
 							) {
-								CompositionLocalProvider(LocalContentColor provides UltraPalette.textPrimary(isDark)) {
+								CompositionLocalProvider(
+									LocalContentColor provides UltraPalette.textPrimary(isDark),
+									LocalInGlassOverlay provides glassEnabled,
+								) {
 									content()
 								}
 							}
@@ -578,7 +587,10 @@ fun UltraBottomSheet(
 						Box(
 							modifier = contentWrapperModifier.padding(vertical = 2.dp)
 						) {
-							CompositionLocalProvider(LocalContentColor provides UltraPalette.textPrimary(isDark)) {
+							CompositionLocalProvider(
+								LocalContentColor provides UltraPalette.textPrimary(isDark),
+								LocalInGlassOverlay provides glassEnabled,
+							) {
 								content()
 							}
 						}
