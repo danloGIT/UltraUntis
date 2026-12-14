@@ -71,13 +71,19 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.sapuseven.untis.core.ui.branding.LocalIsDarkTheme
 import com.sapuseven.untis.core.ui.branding.LocalIsOledTheme
+import com.sapuseven.untis.core.ui.coui.panelBlur
 import com.sapuseven.untis.core.ui.glass.LocalLiquidGlassConfig
 import com.sapuseven.untis.core.ui.glass.createSubmenuEdgeBlurEffect
 import com.sapuseven.untis.core.ui.glass.isRenderEffectSupported
-import com.sapuseven.untis.core.ui.glass.ultraLiquidGlass
+import com.sapuseven.untis.core.ui.glass.ultraSurface
+import io.github.suqi8.coui.kmp.basic.Text
+import io.github.suqi8.coui.kmp.blur.MaterialBlurDefaults
+import io.github.suqi8.coui.kmp.layout.BottomSheetDefaults
+import io.github.suqi8.coui.kmp.layout.DialogDefaults
+import io.github.suqi8.coui.kmp.overlay.OverlayBottomSheet
+import io.github.suqi8.coui.kmp.overlay.OverlayDialog
+import io.github.suqi8.coui.kmp.theme.LocalContentColor
 import kotlinx.coroutines.launch
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.theme.LocalContentColor
 import kotlin.math.roundToInt
 
 @Stable
@@ -206,6 +212,39 @@ fun UltraDialog(
 	maxWidth: Dp = 400.dp,
 	content: @Composable () -> Unit,
 ) {
+	val glassConfig = LocalLiquidGlassConfig.current
+	val useRealRefraction = glassConfig.enabled && glassConfig.realRefractionEnabled && isRenderEffectSupported()
+
+	if (!useRealRefraction) {
+		val blur = panelBlur(MaterialBlurDefaults::dialog)
+		OverlayDialog(
+			show = show,
+			modifier = modifier,
+			backgroundModifier = blur?.backgroundModifier ?: Modifier,
+			title = title,
+			summary = summary,
+			backgroundColor = blur?.backgroundColor ?: DialogDefaults.backgroundColor(),
+			onDismissRequest = onDismissRequest,
+			renderInRootScaffold = true,
+			maxWidth = maxWidth,
+			materialStroke = blur != null,
+		) {
+			CompositionLocalProvider(
+				LocalContentColor provides UltraTheme.colorScheme.onSurface,
+				LocalInGlassOverlay provides (blur != null),
+			) {
+				Column(
+					modifier = Modifier
+						.fillMaxWidth()
+						.padding(horizontal = 24.dp)
+				) {
+					content()
+				}
+			}
+		}
+		return
+	}
+
 	val overlayHost = LocalUltraOverlayHost.current
 	val overlayKey = remember { Any() }
 	val visibleState = remember { MutableTransitionState(false) }
@@ -265,7 +304,7 @@ fun UltraDialog(
 						.padding(horizontal = outsideMargin.width, vertical = outsideMargin.height)
 						.widthIn(max = maxWidth)
 						.fillMaxWidth()
-						.ultraLiquidGlass(
+						.ultraSurface(
 							backdrop = backdrop,
 							shape = dialogShape,
 							blurRadius = 14.dp,
@@ -366,6 +405,52 @@ fun UltraBottomSheet(
 	useGlass: Boolean = true,
 	content: @Composable () -> Unit,
 ) {
+	val glassConfig = LocalLiquidGlassConfig.current
+	val useRealRefraction = glassConfig.enabled && glassConfig.realRefractionEnabled && isRenderEffectSupported()
+
+	if (!useRealRefraction) {
+		val blur = if (useGlass) panelBlur(MaterialBlurDefaults::bottomSheet) else null
+		OverlayBottomSheet(
+			show = show,
+			modifier = modifier,
+			backgroundModifier = blur?.backgroundModifier ?: Modifier,
+			title = title,
+			startAction = startAction,
+			endAction = endAction,
+			backgroundColor = blur?.backgroundColor ?: BottomSheetDefaults.backgroundColor(),
+			onDismissRequest = onDismissRequest,
+			showDragHandle = true,
+			allowDismiss = allowDismiss,
+			dismissOnClickOutside = allowDismiss,
+			renderInRootScaffold = true,
+			materialStroke = blur != null,
+		) {
+			CompositionLocalProvider(
+				LocalContentColor provides UltraTheme.colorScheme.onSurface,
+				LocalInGlassOverlay provides (blur != null),
+			) {
+				Box(
+					modifier = Modifier
+						.fillMaxWidth()
+						.padding(horizontal = 24.dp)
+				) {
+					if (showEdgeBlur) {
+						UltraProgressiveBlurContainer(
+							modifier = Modifier.fillMaxWidth(),
+							topBlurHeight = 16.dp,
+							bottomBlurHeight = 20.dp,
+						) {
+							content()
+						}
+					} else {
+						content()
+					}
+				}
+			}
+		}
+		return
+	}
+
 	val overlayHost = LocalUltraOverlayHost.current
 	val overlayKey = remember { Any() }
 	val visibleState = remember { MutableTransitionState(false) }
@@ -470,7 +555,7 @@ fun UltraBottomSheet(
 						.imePadding()
 						.then(
 							if (useGlass) {
-								Modifier.ultraLiquidGlass(
+								Modifier.ultraSurface(
 									backdrop = backdrop,
 									shape = sheetShape,
 									blurRadius = 14.dp,

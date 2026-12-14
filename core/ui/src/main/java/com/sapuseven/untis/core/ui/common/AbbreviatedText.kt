@@ -4,8 +4,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.width
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.theme.MiuixTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -40,11 +38,11 @@ fun AbbreviatedText(
 	lineHeight: TextUnit = TextUnit.Unspecified,
 	overflow: TextOverflow = TextOverflow.Ellipsis,
 	softWrap: Boolean = true,
-	style: TextStyle = MiuixTheme.textStyles.body1
+	style: TextStyle = UltraTheme.textStyles.body1
 ) {
 	var isOverflowing by remember { mutableStateOf(false) }
 
-	Text(
+	UltraText(
 		text = if (isOverflowing) abbreviatedText else text,
 		modifier = modifier,
 		color = color,

@@ -29,20 +29,18 @@ import com.sapuseven.untis.core.model.timetable.Element
 import com.sapuseven.untis.core.ui.R
 import com.sapuseven.untis.core.ui.branding.LocalIsDarkTheme
 import com.sapuseven.untis.core.ui.common.SquircleShape
+import com.sapuseven.untis.core.ui.common.UltraButtonDefaults
 import com.sapuseven.untis.core.ui.common.UltraDialog
 import com.sapuseven.untis.core.ui.common.UltraHaptic
+import com.sapuseven.untis.core.ui.common.UltraIcons
 import com.sapuseven.untis.core.ui.common.UltraPalette
+import com.sapuseven.untis.core.ui.common.UltraTheme
 import com.sapuseven.untis.core.ui.common.rememberUltraHaptics
-import top.yukonga.miuix.kmp.basic.ButtonDefaults
-import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.IconButton
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TextButton
-import top.yukonga.miuix.kmp.basic.TextField
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.glass.ChevronBackward
-import top.yukonga.miuix.kmp.icon.glass.ChevronForward
-import top.yukonga.miuix.kmp.theme.MiuixTheme
+import io.github.suqi8.coui.kmp.basic.Icon
+import io.github.suqi8.coui.kmp.basic.IconButton
+import io.github.suqi8.coui.kmp.basic.Text
+import io.github.suqi8.coui.kmp.basic.TextButton
+import io.github.suqi8.coui.kmp.basic.TextField
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
@@ -163,7 +161,7 @@ fun AddCustomHomeworkDialog(
 						enabled = dueDate.isAfter(safeMinDate),
 					) {
 						Icon(
-							imageVector = MiuixIcons.Glass.ChevronBackward,
+							imageVector = UltraIcons.ChevronBackward,
 							contentDescription = null,
 							tint = UltraPalette.textPrimary(isDark),
 							modifier = Modifier.size(18.dp),
@@ -181,7 +179,7 @@ fun AddCustomHomeworkDialog(
 						},
 					) {
 						Icon(
-							imageVector = MiuixIcons.Glass.ChevronForward,
+							imageVector = UltraIcons.ChevronForward,
 							contentDescription = null,
 							tint = UltraPalette.textPrimary(isDark),
 							modifier = Modifier.size(18.dp),
@@ -225,7 +223,7 @@ fun AddCustomHomeworkDialog(
 				)
 				TextButton(
 					text = stringResource(id = R.string.all_save),
-					colors = ButtonDefaults.textButtonColorsPrimary(),
+					colors = UltraButtonDefaults.textButtonColorsPrimary(),
 					enabled = text.isNotBlank(),
 					onClick = {
 						val trimmed = text.trim()
@@ -253,7 +251,7 @@ private fun SubjectPillChip(
 		modifier = Modifier
 			.clip(SquircleShape(10.dp))
 			.background(
-				if (selected) MiuixTheme.colorScheme.primary
+				if (selected) UltraTheme.colorScheme.primary
 				else UltraPalette.raised(isDark)
 			)
 			.clickable(onClick = onClick)
@@ -263,7 +261,7 @@ private fun SubjectPillChip(
 			text = label,
 			fontSize = 12.sp,
 			fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
-			color = if (selected) MiuixTheme.colorScheme.onPrimary else UltraPalette.textPrimary(isDark),
+			color = if (selected) UltraTheme.colorScheme.onPrimary else UltraPalette.textPrimary(isDark),
 			maxLines = 1,
 			overflow = TextOverflow.Ellipsis,
 		)

@@ -17,10 +17,10 @@ import com.sapuseven.untis.core.ui.common.LocalUltraPaletteColors
 import com.sapuseven.untis.core.ui.common.UltraPalette
 import com.sapuseven.untis.core.ui.common.UltraPaletteColors
 import com.sapuseven.untis.core.ui.common.ultraDuration
-import top.yukonga.miuix.kmp.theme.ColorSchemeMode
-import top.yukonga.miuix.kmp.theme.LocalContentColor
-import top.yukonga.miuix.kmp.theme.MiuixTheme
-import top.yukonga.miuix.kmp.theme.ThemeController
+import io.github.suqi8.coui.kmp.theme.COUITheme
+import io.github.suqi8.coui.kmp.theme.ColorSchemeMode
+import io.github.suqi8.coui.kmp.theme.LocalContentColor
+import io.github.suqi8.coui.kmp.theme.ThemeController
 
 @Composable
 fun AppTheme(
@@ -53,10 +53,16 @@ fun AppTheme(
 			baseColors.copy(
 				background = Color.Black,
 				surface = Color.Black,
-				surfaceVariant = Color(0xFF0E0E12),
-				surfaceContainer = Color(0xFF0A0A0D),
-				surfaceContainerHigh = Color(0xFF121217),
-				surfaceContainerHighest = Color(0xFF1A1A21),
+				backgroundElevated = Color(0xFF0A0A0D),
+				backgroundElevatedWithCard = Color.Black,
+				backgroundWithCard = Color.Black,
+				surfaceTop = Color.Black,
+				surfaceWithCard = Color.Black,
+				bar = Color.Black,
+				bottomBar = Color.Black,
+				card = Color(0xFF0C0C0F),
+				cardBackground = Color(0xFF0C0C0F),
+				cardPressed = Color(0xFF16161C),
 			)
 		} else {
 			baseColors
@@ -67,24 +73,16 @@ fun AppTheme(
 	val fadeSpec = remember(speedScale) {
 		tween<Color>(durationMillis = ultraDuration(260, speedScale), easing = FastOutSlowInEasing)
 	}
-	val safeOnBackground = UltraPalette.ensureReadableTextColor(targetColors.onBackground, targetColors.background, targetColors.background)
-	val safeOnSurface = UltraPalette.ensureReadableTextColor(targetColors.onSurface, targetColors.surface, targetColors.surface)
-	val safeOnPrimary = UltraPalette.ensureReadableTextColor(targetColors.onPrimary, targetColors.primary, targetColors.surface)
-	val safeOnPrimaryContainer = UltraPalette.ensureReadableTextColor(targetColors.onPrimaryContainer, targetColors.primaryContainer, targetColors.surface)
-	val safeOnSecondaryContainer = UltraPalette.ensureReadableTextColor(targetColors.onSecondaryContainer, targetColors.secondaryContainer, targetColors.surface)
-	val safeOnTertiaryContainer = UltraPalette.ensureReadableTextColor(targetColors.onTertiaryContainer, targetColors.tertiaryContainer, targetColors.surface)
-	val safeOnErrorContainer = UltraPalette.ensureReadableTextColor(targetColors.onErrorContainer, targetColors.errorContainer, targetColors.surface)
+	val safeLabelPrimary = UltraPalette.ensureReadableTextColor(targetColors.labelPrimary, targetColors.backgroundWithCard, targetColors.backgroundWithCard)
+	val safeOnPrimary = UltraPalette.ensureReadableTextColor(targetColors.onPrimary, targetColors.primary, targetColors.backgroundWithCard)
+	val safePrimaryText = UltraPalette.ensureReadableTextColor(targetColors.primaryText, targetColors.secondary, targetColors.backgroundWithCard)
 
-	val animOnBackground by animateColorAsState(safeOnBackground, fadeSpec, label = "onBg")
-	val animOnSurface by animateColorAsState(safeOnSurface, fadeSpec, label = "onSurf")
-	val animOnSurfaceSecondary by animateColorAsState(targetColors.onSurfaceSecondary, fadeSpec, label = "onSurfSec")
-	val animOnSurfaceVarSummary by animateColorAsState(targetColors.onSurfaceVariantSummary, fadeSpec, label = "onSurfVarSum")
-	val animOnSurfaceVarActions by animateColorAsState(targetColors.onSurfaceVariantActions, fadeSpec, label = "onSurfVarAct")
+	val animLabelPrimary by animateColorAsState(safeLabelPrimary, fadeSpec, label = "labelPrimary")
+	val animLabelSecondary by animateColorAsState(targetColors.labelSecondary, fadeSpec, label = "labelSecondary")
+	val animLabelSecondaryVar by animateColorAsState(targetColors.labelSecondaryVariant, fadeSpec, label = "labelSecVar")
+	val animLabelTertiary by animateColorAsState(targetColors.labelTertiary, fadeSpec, label = "labelTertiary")
 	val animOnPrimary by animateColorAsState(safeOnPrimary, fadeSpec, label = "onPri")
-	val animOnPrimaryContainer by animateColorAsState(safeOnPrimaryContainer, fadeSpec, label = "onPriCont")
-	val animOnSecondaryContainer by animateColorAsState(safeOnSecondaryContainer, fadeSpec, label = "onSecCont")
-	val animOnTertiaryContainer by animateColorAsState(safeOnTertiaryContainer, fadeSpec, label = "onTerCont")
-	val animOnErrorContainer by animateColorAsState(safeOnErrorContainer, fadeSpec, label = "onErrCont")
+	val animPrimaryText by animateColorAsState(safePrimaryText, fadeSpec, label = "priText")
 
 	val animTextPrimary by animateColorAsState(UltraPalette.staticTextPrimary(darkTheme), fadeSpec, label = "ultraTextPrimary")
 	val animTextSecondary by animateColorAsState(UltraPalette.staticTextSecondary(darkTheme), fadeSpec, label = "ultraTextSecondary")
@@ -98,24 +96,20 @@ fun AppTheme(
 	}
 
 	val resolvedColors = targetColors.copy(
-		onBackground = animOnBackground,
-		onSurface = animOnSurface,
-		onSurfaceSecondary = animOnSurfaceSecondary,
-		onSurfaceVariantSummary = animOnSurfaceVarSummary,
-		onSurfaceVariantActions = animOnSurfaceVarActions,
+		labelPrimary = animLabelPrimary,
+		labelSecondary = animLabelSecondary,
+		labelSecondaryVariant = animLabelSecondaryVar,
+		labelTertiary = animLabelTertiary,
 		onPrimary = animOnPrimary,
-		onPrimaryContainer = animOnPrimaryContainer,
-		onSecondaryContainer = animOnSecondaryContainer,
-		onTertiaryContainer = animOnTertiaryContainer,
-		onErrorContainer = animOnErrorContainer,
+		primaryText = animPrimaryText,
 	)
 
-	MiuixTheme(colors = resolvedColors) {
+	COUITheme(colors = resolvedColors) {
 		CompositionLocalProvider(
 			LocalIsDarkTheme provides darkTheme,
 			LocalIsOledTheme provides isOled,
 			LocalUltraPaletteColors provides ultraPaletteColors,
-			LocalContentColor provides animOnSurface,
+			LocalContentColor provides animLabelPrimary,
 		) {
 			content()
 		}

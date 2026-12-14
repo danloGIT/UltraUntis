@@ -18,12 +18,11 @@ import com.sapuseven.untis.core.ui.functional.bottomInsets
 import com.sapuseven.untis.core.ui.glass.EdgeSpecular
 import com.sapuseven.untis.core.ui.glass.LocalBackdrop
 import com.sapuseven.untis.core.ui.glass.ultraFrostedBar
-import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
 fun NavigationBarInset(
 	modifier: Modifier = Modifier,
-	@Suppress("UNUSED_PARAMETER") containerColor: Color = MiuixTheme.colorScheme.surface,
+	@Suppress("UNUSED_PARAMETER") containerColor: Color = UltraTheme.colorScheme.surface,
 	content: @Composable RowScope.() -> Unit
 ) {
 	Box(

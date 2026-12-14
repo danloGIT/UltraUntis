@@ -40,6 +40,15 @@ import com.sapuseven.untis.core.ui.branding.LocalIsDarkTheme
 import com.sapuseven.untis.core.ui.branding.LocalIsOledTheme
 import com.sapuseven.untis.core.ui.common.LocalAnimationSpeedScale
 import com.sapuseven.untis.core.ui.common.ultraSpring
+import com.sapuseven.untis.core.ui.coui.LocalCouiBackdrop
+import com.sapuseven.untis.core.ui.coui.LocalCouiBlurEnabled
+import io.github.suqi8.coui.kmp.blur.LayerBackdrop
+import io.github.suqi8.coui.kmp.blur.MaterialBlurDefaults
+import io.github.suqi8.coui.kmp.blur.ViewBlurDefaults
+import io.github.suqi8.coui.kmp.blur.couiMaterialBlur
+import io.github.suqi8.coui.kmp.blur.couiViewBlur
+import io.github.suqi8.coui.kmp.blur.isRuntimeShaderSupported as isCouiRuntimeShaderSupported
+import io.github.suqi8.coui.kmp.theme.COUITheme
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
@@ -53,6 +62,7 @@ data class LiquidGlassConfig(
 	val blurDp: Float = 14f,
 	val dynamicBlurEnabled: Boolean = true,
 	val dynamicBlurDp: Float = 16f,
+	val realRefractionEnabled: Boolean = false,
 )
 
 val LocalBackdrop = compositionLocalOf<Backdrop?> { null }
@@ -513,4 +523,92 @@ fun Modifier.ultraConstantGlassBar(
 	return this
 		.clip(shape)
 		.background(baseScrim.copy(alpha = 0.94f))
+}
+
+/**
+ * Skin-aware surface modifier that gates experimental AGSL 3D refraction ([ultraLiquidGlass]) behind
+ * `LocalLiquidGlassConfig.current.realRefractionEnabled` and `isRuntimeShaderSupported()`, falling back
+ * cleanly to COUI 17 material blur ([couiMaterialBlur] / [couiViewBlur]) or COUI card/surface fill.
+ */
+@Composable
+fun Modifier.ultraSurface(
+	backdrop: Backdrop? = LocalBackdrop.current,
+	couiBackdrop: LayerBackdrop? = LocalCouiBackdrop.current,
+	shape: CornerBasedShape = RoundedCornerShape(22.dp),
+	blurRadius: Dp = 14.dp,
+	refractionHeight: Dp = 20.dp,
+	refractionAmount: Dp = 32.dp,
+	chromaticAberration: Boolean = true,
+	isOverlay: Boolean = false,
+	tintColor: Color? = null,
+	enableShadow: Boolean = true,
+	reactive: Boolean = true,
+	reactiveStrength: Float = 1f,
+	fallbackColor: Color = Color.Unspecified,
+	useCouiBlur: Boolean = isOverlay,
+): Modifier {
+	val glassConfig = LocalLiquidGlassConfig.current
+	val isDark = LocalIsDarkTheme.current
+	val couiBlurEnabled = LocalCouiBlurEnabled.current
+	val couiColors = COUITheme.colorScheme
+
+	if (glassConfig.enabled &&
+		glassConfig.realRefractionEnabled &&
+		backdrop != null &&
+		isRuntimeShaderSupported()
+	) {
+		return this.ultraLiquidGlass(
+			backdrop = backdrop,
+			shape = shape,
+			blurRadius = blurRadius,
+			refractionHeight = refractionHeight,
+			refractionAmount = refractionAmount,
+			chromaticAberration = chromaticAberration,
+			isOverlay = isOverlay,
+			tintColor = tintColor,
+			enableShadow = enableShadow,
+			reactive = reactive,
+			reactiveStrength = reactiveStrength,
+			fallbackColor = fallbackColor,
+		)
+	}
+
+	if (useCouiBlur &&
+		couiBlurEnabled &&
+		couiBackdrop != null &&
+		isCouiRuntimeShaderSupported()
+	) {
+		val blurModifier = if (isOverlay) {
+			Modifier.couiMaterialBlur(
+				backdrop = couiBackdrop,
+				style = MaterialBlurDefaults.popup(isDark),
+				shape = shape,
+			)
+		} else {
+			Modifier.couiViewBlur(
+				backdrop = couiBackdrop,
+				style = ViewBlurDefaults.frameworkBottomBar(isDark),
+				shape = shape,
+			)
+		}
+		return this
+			.then(blurModifier)
+			.then(
+				if (tintColor != null) {
+					Modifier.background(tintColor.copy(alpha = tintColor.alpha.coerceAtMost(0.45f)), shape)
+				} else {
+					Modifier
+				}
+			)
+	}
+
+	val resolvedSurfaceColor = when {
+		tintColor != null -> tintColor
+		fallbackColor != Color.Unspecified -> fallbackColor
+		isOverlay -> couiColors.surface
+		else -> couiColors.cardBackground
+	}
+	return this
+		.clip(shape)
+		.background(resolvedSurfaceColor)
 }

@@ -22,6 +22,7 @@ import androidx.compose.ui.composed
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Shape
@@ -31,9 +32,8 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import top.yukonga.miuix.kmp.squircle.SquircleDefaults
-import top.yukonga.miuix.kmp.squircle.addSquircleRect
-import top.yukonga.miuix.kmp.theme.MiuixTheme
+import io.github.suqi8.coui.kmp.squircle.SquircleDefaults
+import io.github.suqi8.coui.kmp.squircle.addSquircleRect
 
 @Composable
 fun Modifier.ultraPressScale(
@@ -125,13 +125,13 @@ fun Modifier.ultraShimmer(
 		)
 		this
 			.clip(RoundedCornerShape(cornerRadius))
-			.background(MiuixTheme.colorScheme.surfaceContainerHighest.copy(alpha = alpha))
+			.background(UltraTheme.colorScheme.surfaceContainerHighest.copy(alpha = alpha))
 	}
 }
 
 class SquircleShape(
 	private val cornerRadius: Dp,
-	private val extension: Float = SquircleDefaults.Extension,
+	private val extension: Float = SquircleDefaults.Weight,
 ) : Shape {
 	override fun createOutline(size: Size, layoutDirection: LayoutDirection, density: Density): Outline {
 		if (!size.width.isFinite() || !size.height.isFinite() || size.width <= 0f || size.height <= 0f) {
@@ -140,12 +140,18 @@ class SquircleShape(
 		val clampedRadius = with(density) { cornerRadius.toPx() }.coerceIn(0f, minOf(size.width, size.height) / 2f)
 		val path = Path().apply {
 			addSquircleRect(
-				width = size.width,
-				height = size.height,
-				cornerRadius = clampedRadius,
-				extension = extension,
+				size.width,
+				size.height,
+				clampedRadius,
+				extension,
 			)
 		}
 		return Outline.Generic(path)
 	}
 }
+
+fun Modifier.ultraSquircleBackground(
+	color: Color,
+	cornerRadius: Dp = 12.dp,
+	weight: Float = SquircleDefaults.Weight,
+): Modifier = this.background(color, SquircleShape(cornerRadius, weight))

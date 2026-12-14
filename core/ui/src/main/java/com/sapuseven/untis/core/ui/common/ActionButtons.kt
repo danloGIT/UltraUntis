@@ -31,15 +31,10 @@ import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupProperties
 import com.sapuseven.untis.core.model.user.User
 import com.sapuseven.untis.core.ui.R
-import top.yukonga.miuix.kmp.basic.HorizontalDivider
-import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.IconButton
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.ContactsCircle
-import top.yukonga.miuix.kmp.icon.extended.Ok
-import top.yukonga.miuix.kmp.icon.glass.Edit
-import top.yukonga.miuix.kmp.theme.MiuixTheme
+import io.github.suqi8.coui.kmp.basic.HorizontalDivider
+import io.github.suqi8.coui.kmp.basic.Icon
+import io.github.suqi8.coui.kmp.basic.IconButton
+import io.github.suqi8.coui.kmp.basic.Text
 
 @Composable
 fun UserSelectorAction(
@@ -63,9 +58,9 @@ fun UserSelectorAction(
 				modifier = Modifier.testTag("action_users")
 			) {
 				Icon(
-					imageVector = MiuixIcons.ContactsCircle,
+					imageVector = UltraIcons.ContactsCircle,
 					contentDescription = stringResource(id = R.string.core_ui_profiles_show),
-					tint = MiuixTheme.colorScheme.onSurface
+					tint = UltraTheme.colorScheme.onSurface
 				)
 			}
 		} else {
@@ -76,9 +71,9 @@ fun UserSelectorAction(
 					.testTag("action_users")
 			) {
 				Icon(
-					imageVector = MiuixIcons.ContactsCircle,
+					imageVector = UltraIcons.ContactsCircle,
 					contentDescription = stringResource(id = R.string.core_ui_profiles_show),
-					tint = MiuixTheme.colorScheme.onSurface
+					tint = UltraTheme.colorScheme.onSurface
 				)
 			}
 		}
@@ -98,7 +93,7 @@ fun UserSelectorAction(
 							backdrop = backdrop,
 							shape = RoundedCornerShape(18.dp),
 							isOverlay = true,
-							fallbackColor = MiuixTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.94f),
+							fallbackColor = UltraTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.94f),
 						)
 						.padding(6.dp)
 				) {
@@ -111,7 +106,7 @@ fun UserSelectorAction(
 									.fillMaxWidth()
 									.clip(RoundedCornerShape(12.dp))
 									.background(
-										if (isSelected) MiuixTheme.colorScheme.primaryContainer.copy(alpha = 0.56f)
+										if (isSelected) UltraTheme.colorScheme.primaryContainer.copy(alpha = 0.56f)
 										else Color.Transparent
 									)
 									.clickable {
@@ -122,17 +117,17 @@ fun UserSelectorAction(
 							) {
 								Text(
 									text = user.displayName,
-									style = MiuixTheme.textStyles.body1,
+									style = UltraTheme.textStyles.body1,
 									fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
-									color = if (isSelected) MiuixTheme.colorScheme.onPrimaryContainer else MiuixTheme.colorScheme.onSurface,
+									color = if (isSelected) UltraTheme.colorScheme.onPrimaryContainer else UltraTheme.colorScheme.onSurface,
 									modifier = Modifier.weight(1f)
 								)
 								if (isSelected) {
 									Spacer(Modifier.width(8.dp))
 									Icon(
-										imageVector = MiuixIcons.Ok,
+										imageVector = UltraIcons.Ok,
 										contentDescription = null,
-										tint = MiuixTheme.colorScheme.primary,
+										tint = UltraTheme.colorScheme.primary,
 										modifier = Modifier.size(18.dp)
 									)
 								}
@@ -141,7 +136,7 @@ fun UserSelectorAction(
 
 						if (showProfileActions) {
 							HorizontalDivider(
-								color = MiuixTheme.colorScheme.dividerLine.copy(alpha = 0.65f),
+								color = UltraTheme.colorScheme.dividerLine.copy(alpha = 0.65f),
 								modifier = Modifier.padding(vertical = 4.dp)
 							)
 							Row(
@@ -156,16 +151,16 @@ fun UserSelectorAction(
 									.padding(horizontal = 14.dp, vertical = 12.dp)
 							) {
 								Icon(
-									imageVector = MiuixIcons.Glass.Edit,
+									imageVector = UltraIcons.Edit,
 									contentDescription = null,
-									tint = MiuixTheme.colorScheme.onSurface,
+									tint = UltraTheme.colorScheme.onSurface,
 									modifier = Modifier.size(18.dp)
 								)
 								Spacer(Modifier.width(10.dp))
 								Text(
 									text = stringResource(id = R.string.core_ui_userlist),
-									style = MiuixTheme.textStyles.body1,
-									color = MiuixTheme.colorScheme.onSurface
+									style = UltraTheme.textStyles.body1,
+									color = UltraTheme.colorScheme.onSurface
 								)
 							}
 						}

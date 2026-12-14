@@ -29,12 +29,11 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import com.sapuseven.untis.core.ui.R
 import kotlinx.coroutines.launch
-import top.yukonga.miuix.kmp.basic.ButtonDefaults
-import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.IconButton
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TextButton
-import top.yukonga.miuix.kmp.theme.MiuixTheme
+import io.github.suqi8.coui.kmp.basic.ButtonDefaults
+import io.github.suqi8.coui.kmp.basic.Icon
+import io.github.suqi8.coui.kmp.basic.IconButton
+import io.github.suqi8.coui.kmp.basic.Text
+import io.github.suqi8.coui.kmp.basic.TextButton
 
 @Composable
 internal fun DebugInfoAction(
@@ -47,7 +46,7 @@ internal fun DebugInfoAction(
 		Icon(
 			painter = painterResource(R.drawable.core_ui_debug),
 			contentDescription = "Debug info",
-			tint = MiuixTheme.colorScheme.onSurface
+			tint = UltraTheme.colorScheme.onSurface
 		)
 	}
 
@@ -87,8 +86,8 @@ fun DebugDisclaimerAction(
 					"Please remember that diagnostic data may include personal details, " +
 					"so it is your responsibility to check and obfuscate any gathered data before uploading."
 			)
-			Text(style = MiuixTheme.textStyles.title3, text = "Debug Data")
-			Text(style = MiuixTheme.textStyles.title4, text = "ColorScheme")
+			Text(style = UltraTheme.textStyles.title3, text = "Debug Data")
+			Text(style = UltraTheme.textStyles.title4, text = "ColorScheme")
 			RawText(item = colorSchemeDebugInfo)
 		}
 	}
@@ -104,11 +103,11 @@ private inline fun <reified T> RawText(item: T) {
 		horizontalAlignment = Alignment.End,
 		modifier = Modifier
 			.clip(RoundedCornerShape(10.dp))
-			.background(MiuixTheme.colorScheme.surfaceContainer)
+			.background(UltraTheme.colorScheme.surfaceContainer)
 			.padding(8.dp)
 	) {
 		Text(
-			color = MiuixTheme.colorScheme.onSurface,
+			color = UltraTheme.colorScheme.onSurface,
 			fontFamily = FontFamily.Monospace,
 			text = itemText,
 			modifier = Modifier.horizontalScroll(rememberScrollState())

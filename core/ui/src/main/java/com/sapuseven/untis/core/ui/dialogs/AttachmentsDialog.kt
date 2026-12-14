@@ -22,12 +22,12 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.sapuseven.untis.core.model.timetable.Attachment
 import com.sapuseven.untis.core.ui.R
+import com.sapuseven.untis.core.ui.common.UltraButtonDefaults
 import com.sapuseven.untis.core.ui.common.UltraDialog
-import top.yukonga.miuix.kmp.basic.ButtonDefaults
-import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TextButton
-import top.yukonga.miuix.kmp.theme.MiuixTheme
+import com.sapuseven.untis.core.ui.common.UltraTheme
+import io.github.suqi8.coui.kmp.basic.Icon
+import io.github.suqi8.coui.kmp.basic.Text
+import io.github.suqi8.coui.kmp.basic.TextButton
 
 @Composable
 fun AttachmentsDialog(
@@ -67,13 +67,13 @@ fun AttachmentsDialog(
 						Icon(
 							painter = painterResource(id = R.drawable.core_ui_document),
 							contentDescription = null,
-							tint = MiuixTheme.colorScheme.primary
+							tint = UltraTheme.colorScheme.primary
 						)
 						Spacer(Modifier.width(12.dp))
 						Text(
 							text = attachment.name,
-							style = MiuixTheme.textStyles.body1,
-							color = MiuixTheme.colorScheme.onSurface
+							style = UltraTheme.textStyles.body1,
+							color = UltraTheme.colorScheme.onSurface
 						)
 					}
 				}
@@ -82,7 +82,7 @@ fun AttachmentsDialog(
 			TextButton(
 				text = stringResource(id = R.string.all_close),
 				onClick = onDismiss,
-				colors = ButtonDefaults.textButtonColorsPrimary(),
+				colors = UltraButtonDefaults.textButtonColorsPrimary(),
 				modifier = Modifier.fillMaxWidth()
 			)
 		}

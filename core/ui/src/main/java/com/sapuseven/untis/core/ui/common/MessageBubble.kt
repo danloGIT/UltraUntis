@@ -18,12 +18,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.sapuseven.untis.core.ui.R
-import top.yukonga.miuix.kmp.basic.Card
-import top.yukonga.miuix.kmp.basic.CardDefaults
-import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.theme.LocalContentColor
-import top.yukonga.miuix.kmp.theme.MiuixTheme
+import io.github.suqi8.coui.kmp.basic.Card
+import io.github.suqi8.coui.kmp.basic.CardDefaults
+import io.github.suqi8.coui.kmp.basic.Icon
+import io.github.suqi8.coui.kmp.basic.Text
+import io.github.suqi8.coui.kmp.theme.LocalContentColor
 
 @Composable
 fun MessageBubble(
@@ -63,7 +62,7 @@ fun MessageBubble(
 						) {
 							Text(
 								text = stringResource(id = it),
-								style = MiuixTheme.textStyles.title4,
+								style = UltraTheme.textStyles.title4,
 								fontWeight = FontWeight.SemiBold,
 								color = colors.contentColor
 							)
@@ -76,7 +75,7 @@ fun MessageBubble(
 							) {
 								Text(
 									text = messageTextRaw,
-									style = MiuixTheme.textStyles.body2,
+									style = UltraTheme.textStyles.body2,
 									color = colors.contentColor
 								)
 							}
@@ -97,20 +96,20 @@ class MessageBubbleColors(
 object MessageBubbleDefaults {
 	@Composable
 	fun defaultColors() = MessageBubbleColors(
-		containerColor = MiuixTheme.colorScheme.primary,
-		contentColor = MiuixTheme.colorScheme.onPrimary,
+		containerColor = UltraTheme.colorScheme.primary,
+		contentColor = UltraTheme.colorScheme.onPrimary,
 	)
 
 	@Composable
 	fun primaryColors() = MessageBubbleColors(
-		containerColor = MiuixTheme.colorScheme.primaryContainer,
-		contentColor = MiuixTheme.colorScheme.onPrimaryContainer,
+		containerColor = UltraTheme.colorScheme.primaryContainer,
+		contentColor = UltraTheme.colorScheme.onPrimaryContainer,
 	)
 
 	@Composable
 	fun errorColors() = MessageBubbleColors(
-		containerColor = MiuixTheme.colorScheme.errorContainer,
-		contentColor = MiuixTheme.colorScheme.onErrorContainer,
+		containerColor = UltraTheme.colorScheme.errorContainer,
+		contentColor = UltraTheme.colorScheme.onErrorContainer,
 	)
 }
 

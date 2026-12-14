@@ -24,16 +24,14 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.sapuseven.untis.core.ui.R
+import com.sapuseven.untis.core.ui.common.UltraButtonDefaults
 import com.sapuseven.untis.core.ui.common.UltraDialog
-import top.yukonga.miuix.kmp.basic.ButtonDefaults
-import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.IconButton
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TextButton
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.glass.ExpandLess
-import top.yukonga.miuix.kmp.icon.glass.ExpandMore
-import top.yukonga.miuix.kmp.theme.MiuixTheme
+import com.sapuseven.untis.core.ui.common.UltraIcons
+import com.sapuseven.untis.core.ui.common.UltraTheme
+import io.github.suqi8.coui.kmp.basic.Icon
+import io.github.suqi8.coui.kmp.basic.IconButton
+import io.github.suqi8.coui.kmp.basic.Text
+import io.github.suqi8.coui.kmp.basic.TextButton
 import java.time.LocalTime
 import java.util.Locale
 
@@ -72,7 +70,7 @@ fun TimePickerDialog(
 					text = ":",
 					fontSize = 36.sp,
 					fontWeight = FontWeight.Bold,
-					color = MiuixTheme.colorScheme.onSurface,
+					color = UltraTheme.colorScheme.onSurface,
 					modifier = Modifier.padding(horizontal = 10.dp)
 				)
 
@@ -96,7 +94,7 @@ fun TimePickerDialog(
 
 				TextButton(
 					text = stringResource(id = R.string.all_ok),
-					colors = ButtonDefaults.textButtonColorsPrimary(),
+					colors = UltraButtonDefaults.textButtonColorsPrimary(),
 					onClick = { onTimeSelected(LocalTime.of(hour, minute)) },
 					modifier = Modifier.weight(1f)
 				)
@@ -118,9 +116,9 @@ private fun TimeSpinnerColumn(
 	) {
 		IconButton(onClick = onIncrement) {
 			Icon(
-				imageVector = MiuixIcons.Glass.ExpandLess,
+				imageVector = UltraIcons.ExpandLess,
 				contentDescription = null,
-				tint = MiuixTheme.colorScheme.onSurfaceVariantSummary
+				tint = UltraTheme.colorScheme.onSurfaceVariantSummary
 			)
 		}
 
@@ -130,8 +128,8 @@ private fun TimeSpinnerColumn(
 				.width(88.dp)
 				.clip(RoundedCornerShape(16.dp))
 				.background(
-					if (highlighted) MiuixTheme.colorScheme.primaryContainer
-					else MiuixTheme.colorScheme.surfaceContainerHigh
+					if (highlighted) UltraTheme.colorScheme.primaryContainer
+					else UltraTheme.colorScheme.surfaceContainerHigh
 				)
 				.clickable { onIncrement() }
 				.padding(vertical = 14.dp)
@@ -141,15 +139,15 @@ private fun TimeSpinnerColumn(
 				fontSize = 34.sp,
 				fontWeight = FontWeight.Bold,
 				textAlign = TextAlign.Center,
-				color = if (highlighted) MiuixTheme.colorScheme.onPrimaryContainer else MiuixTheme.colorScheme.onSurface
+				color = if (highlighted) UltraTheme.colorScheme.onPrimaryContainer else UltraTheme.colorScheme.onSurface
 			)
 		}
 
 		IconButton(onClick = onDecrement) {
 			Icon(
-				imageVector = MiuixIcons.Glass.ExpandMore,
+				imageVector = UltraIcons.ExpandMore,
 				contentDescription = null,
-				tint = MiuixTheme.colorScheme.onSurfaceVariantSummary
+				tint = UltraTheme.colorScheme.onSurfaceVariantSummary
 			)
 		}
 	}

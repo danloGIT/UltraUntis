@@ -18,12 +18,12 @@ import androidx.compose.ui.unit.dp
 import com.google.accompanist.flowlayout.FlowRow
 import com.google.accompanist.flowlayout.MainAxisAlignment
 import com.sapuseven.untis.core.ui.R
+import com.sapuseven.untis.core.ui.common.UltraButtonDefaults
 import com.sapuseven.untis.core.ui.common.UltraDialog
+import com.sapuseven.untis.core.ui.common.UltraTheme
 import com.sapuseven.untis.core.ui.datepicker.DatePicker
-import top.yukonga.miuix.kmp.basic.ButtonDefaults
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TextButton
-import top.yukonga.miuix.kmp.theme.MiuixTheme
+import io.github.suqi8.coui.kmp.basic.Text
+import io.github.suqi8.coui.kmp.basic.TextButton
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 
@@ -44,20 +44,20 @@ fun DatePickerDialog(
 				modifier = Modifier
 					.fillMaxWidth()
 					.clip(RoundedCornerShape(14.dp))
-					.background(MiuixTheme.colorScheme.surfaceContainer)
+					.background(UltraTheme.colorScheme.surfaceContainer)
 					.padding(horizontal = 16.dp, vertical = 14.dp)
 			) {
 				Text(
 					text = stringResource(R.string.all_datepicker_select).uppercase(),
-					style = MiuixTheme.textStyles.footnote1,
-					color = MiuixTheme.colorScheme.onSurfaceVariantSummary
+					style = UltraTheme.textStyles.footnote1,
+					color = UltraTheme.colorScheme.onSurfaceVariantSummary
 				)
 
 				Text(
 					text = selectedDay.value.format(DateTimeFormatter.ofPattern("EE, MMM d")),
-					style = MiuixTheme.textStyles.title2,
+					style = UltraTheme.textStyles.title2,
 					fontWeight = FontWeight.Bold,
-					color = MiuixTheme.colorScheme.onSurface,
+					color = UltraTheme.colorScheme.onSurface,
 					modifier = Modifier.padding(top = 6.dp),
 					maxLines = 1
 				)
@@ -85,7 +85,7 @@ fun DatePickerDialog(
 
 					TextButton(
 						text = stringResource(id = R.string.all_ok),
-						colors = ButtonDefaults.textButtonColorsPrimary(),
+						colors = UltraButtonDefaults.textButtonColorsPrimary(),
 						onClick = { onDateSelected(selectedDay.value) }
 					)
 				}

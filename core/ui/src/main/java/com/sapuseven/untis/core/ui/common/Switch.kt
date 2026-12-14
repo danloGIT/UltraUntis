@@ -42,10 +42,13 @@ import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.sapuseven.untis.core.ui.branding.LocalIsDarkTheme
+import com.sapuseven.untis.core.ui.glass.LocalLiquidGlassConfig
+import io.github.suqi8.coui.kmp.basic.BasicComponent
+import io.github.suqi8.coui.kmp.basic.Switch
+import io.github.suqi8.coui.kmp.basic.Text
+import io.github.suqi8.coui.kmp.preference.SwitchPreference
+import io.github.suqi8.coui.kmp.theme.COUITheme
 import kotlinx.coroutines.launch
-import top.yukonga.miuix.kmp.basic.BasicComponent
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.theme.MiuixTheme
 import kotlin.math.abs
 
 /**
@@ -61,6 +64,17 @@ fun UltraSwitch(
 	enabled: Boolean = true,
 	hapticOnToggle: Boolean = true,
 ) {
+	val useRealRefraction = LocalLiquidGlassConfig.current.realRefractionEnabled
+	if (!useRealRefraction) {
+		Switch(
+			checked = checked,
+			onCheckedChange = onCheckedChange,
+			modifier = modifier,
+			enabled = enabled,
+		)
+		return
+	}
+
 	val isDark = LocalIsDarkTheme.current
 	val density = LocalDensity.current
 	val scope = rememberCoroutineScope()
@@ -105,7 +119,7 @@ fun UltraSwitch(
 	)
 
 	val effectiveChecked = if (isDragging) dragProgress >= 0.5f else checked
-	val activePrimary = MiuixTheme.colorScheme.primary
+	val activePrimary = COUITheme.colorScheme.primary
 	val targetTrackColor = when {
 		effectiveChecked && enabled -> activePrimary
 		effectiveChecked -> activePrimary.copy(alpha = 0.38f)
@@ -271,6 +285,19 @@ fun UltraSwitchPreference(
 	startAction: (@Composable () -> Unit)? = null,
 	enabled: Boolean = true,
 ) {
+	if (!LocalLiquidGlassConfig.current.realRefractionEnabled && onCheckedChange != null) {
+		SwitchPreference(
+			checked = checked,
+			onCheckedChange = onCheckedChange,
+			title = title,
+			modifier = modifier,
+			summary = summary,
+			startAction = startAction,
+			enabled = enabled,
+		)
+		return
+	}
+
 	BasicComponent(
 		modifier = modifier,
 		title = title,

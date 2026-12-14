@@ -8,8 +8,7 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.shape.RoundedCornerShape
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.theme.MiuixTheme
+import io.github.suqi8.coui.kmp.basic.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -49,7 +48,7 @@ fun WeekRangePicker(
 							.fillMaxHeight()
 							.weight(1f)
 							.conditional(isSelected && isPrevSelected) {
-								background(MiuixTheme.colorScheme.primaryContainer)
+								background(UltraTheme.colorScheme.primaryContainer)
 							}
 					)
 					Box(
@@ -57,7 +56,7 @@ fun WeekRangePicker(
 							.fillMaxHeight()
 							.weight(1f)
 							.conditional(isSelected && isNextSelected) {
-								background(MiuixTheme.colorScheme.primaryContainer)
+								background(UltraTheme.colorScheme.primaryContainer)
 							}
 					)
 				}
@@ -67,7 +66,7 @@ fun WeekRangePicker(
 						.fillMaxSize()
 						.clip(RoundedCornerShape(50))
 						.conditional(isBounds) {
-							background(MiuixTheme.colorScheme.primary)
+							background(UltraTheme.colorScheme.primary)
 						}
 						.clickable {
 							onValueChange(
@@ -81,11 +80,11 @@ fun WeekRangePicker(
 					Text(
 						text = day.getAbbreviationFor(locale),
 						color = if (isBounds)
-							MiuixTheme.colorScheme.onPrimary
+							UltraTheme.colorScheme.onPrimary
 						else if (isSelected)
-							MiuixTheme.colorScheme.onPrimaryContainer
+							UltraTheme.colorScheme.onPrimaryContainer
 						else
-							MiuixTheme.colorScheme.onSurface
+							UltraTheme.colorScheme.onSurface
 					)
 				}
 			}

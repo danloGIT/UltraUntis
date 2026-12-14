@@ -12,7 +12,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import com.sapuseven.untis.core.ui.common.UltraDialog
-import top.yukonga.miuix.kmp.theme.MiuixTheme
+import com.sapuseven.untis.core.ui.common.UltraTheme
 
 @Composable
 fun DynamicHeightAlertDialog(
@@ -23,7 +23,7 @@ fun DynamicHeightAlertDialog(
 	icon: @Composable (() -> Unit)? = null,
 	title: @Composable (() -> Unit)? = null,
 	text: @Composable (() -> Unit)? = null,
-	containerColor: Color = MiuixTheme.colorScheme.surfaceContainer,
+	containerColor: Color = UltraTheme.colorScheme.surfaceContainer,
 ) {
 	UltraDialog(
 		show = true,

@@ -13,13 +13,11 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.CircleShape
-import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.IconButton
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.glass.ChevronBackward
-import top.yukonga.miuix.kmp.icon.glass.ChevronForward
-import top.yukonga.miuix.kmp.theme.MiuixTheme
+import io.github.suqi8.coui.kmp.basic.Icon
+import io.github.suqi8.coui.kmp.basic.IconButton
+import io.github.suqi8.coui.kmp.basic.Text
+import com.sapuseven.untis.core.ui.common.UltraIcons
+import com.sapuseven.untis.core.ui.common.UltraTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -60,8 +58,8 @@ fun DatePickerHeader(
 		) {
 			Text(
 				text = getTitleText(it),
-				color = MiuixTheme.colorScheme.onSurface,
-				style = MiuixTheme.textStyles.title4
+				color = UltraTheme.colorScheme.onSurface,
+				style = UltraTheme.textStyles.title4
 			)
 		}
 
@@ -76,7 +74,7 @@ fun DatePickerHeader(
 				modifier = modifier.clip(CircleShape)
 			) {
 				Icon(
-					imageVector = MiuixIcons.Glass.ChevronBackward,
+					imageVector = UltraIcons.ChevronBackward,
 					contentDescription = stringResource(R.string.all_datepicker_month_previous)
 				)
 			}
@@ -89,7 +87,7 @@ fun DatePickerHeader(
 				modifier = modifier.clip(CircleShape)
 			) {
 				Icon(
-					imageVector = MiuixIcons.Glass.ChevronForward,
+					imageVector = UltraIcons.ChevronForward,
 					contentDescription = stringResource(R.string.all_datepicker_month_next)
 				)
 			}

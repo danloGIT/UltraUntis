@@ -10,14 +10,12 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
 import com.sapuseven.untis.core.ui.branding.LocalIsDarkTheme
 import com.sapuseven.untis.core.ui.utils.TextUtils.annotateUrls
-import top.yukonga.miuix.kmp.theme.LocalContentColor
-import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
 fun ClickableUrlText(
 	text: String,
 	modifier: Modifier = Modifier,
-	style: TextStyle = MiuixTheme.textStyles.body1.copy(
+	style: TextStyle = UltraTheme.textStyles.body1.copy(
 		color = UltraPalette.textPrimary(LocalIsDarkTheme.current)
 	),
 	softWrap: Boolean = true,
@@ -29,7 +27,7 @@ fun ClickableUrlText(
 	val isDark = LocalIsDarkTheme.current
 	val fallbackInk = UltraPalette.textPrimary(isDark)
 	val resolvedColor = style.color.takeOrElse {
-		LocalContentColor.current.takeOrElse { fallbackInk }
+		LocalUltraContentColor.current.takeOrElse { fallbackInk }
 	}.let { candidate ->
 		if (candidate == Color.Black && isDark) fallbackInk else candidate
 	}

@@ -52,17 +52,14 @@ import com.sapuseven.untis.core.ui.common.UltraGlassIconButton
 import com.sapuseven.untis.core.ui.common.UltraGlassScaffold
 import com.sapuseven.untis.core.ui.common.UltraGlassTopAppBar
 import com.sapuseven.untis.core.ui.common.UltraPalette
+import com.sapuseven.untis.core.ui.common.UltraIcons
+import com.sapuseven.untis.core.ui.common.UltraTheme
 import com.sapuseven.untis.core.ui.common.disabled
 import com.sapuseven.untis.core.ui.functional.None
-import top.yukonga.miuix.kmp.basic.Checkbox
-import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TextField
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Ok
-import top.yukonga.miuix.kmp.icon.glass.Close
-import top.yukonga.miuix.kmp.icon.glass.Info
-import top.yukonga.miuix.kmp.theme.MiuixTheme
+import io.github.suqi8.coui.kmp.basic.Checkbox
+import io.github.suqi8.coui.kmp.basic.Icon
+import io.github.suqi8.coui.kmp.basic.Text
+import io.github.suqi8.coui.kmp.basic.TextField
 
 @Composable
 fun ElementPickerDialogFullscreen(
@@ -96,7 +93,7 @@ fun ElementPickerDialogFullscreen(
 				navigationIcon = {
 					UltraGlassIconButton(onClick = { onDismiss(false) }) {
 						Icon(
-							imageVector = MiuixIcons.Glass.Close,
+							imageVector = UltraIcons.Close,
 							contentDescription = stringResource(id = R.string.all_close),
 							tint = UltraPalette.textPrimary(isDark)
 						)
@@ -111,9 +108,9 @@ fun ElementPickerDialogFullscreen(
 							onDismiss(true)
 						}) {
 							Icon(
-								imageVector = MiuixIcons.Ok,
+								imageVector = UltraIcons.Ok,
 								contentDescription = stringResource(id = R.string.all_ok),
-								tint = MiuixTheme.colorScheme.primary
+								tint = UltraTheme.colorScheme.primary
 							)
 						}
 					}
@@ -275,12 +272,12 @@ fun ElementPickerElements(
 							.height(44.dp)
 							.clip(itemShape)
 							.background(
-								if (isChecked) MiuixTheme.colorScheme.primary.copy(alpha = if (isDark) 0.18f else 0.12f)
+								if (isChecked) UltraTheme.colorScheme.primary.copy(alpha = if (isDark) 0.18f else 0.12f)
 								else UltraPalette.card(isDark)
 							)
 							.border(
 								width = 0.75.dp,
-								color = if (isChecked) MiuixTheme.colorScheme.primary else UltraPalette.hairline(isDark),
+								color = if (isChecked) UltraTheme.colorScheme.primary else UltraPalette.hairline(isDark),
 								shape = itemShape
 							)
 							.clickable(
@@ -315,7 +312,7 @@ fun ElementPickerElements(
 							text = item.shortName,
 							fontSize = 14.sp,
 							fontWeight = if (isChecked) FontWeight.SemiBold else FontWeight.Medium,
-							color = if (isChecked) MiuixTheme.colorScheme.primary else UltraPalette.textPrimary(isDark),
+							color = if (isChecked) UltraTheme.colorScheme.primary else UltraPalette.textPrimary(isDark),
 							textAlign = if (multiSelect) TextAlign.Start else TextAlign.Center,
 							maxLines = 1,
 							overflow = TextOverflow.Ellipsis,
@@ -332,7 +329,7 @@ fun ElementPickerElements(
 				modifier = Modifier.padding(24.dp)
 			) {
 				Icon(
-					imageVector = MiuixIcons.Glass.Info,
+					imageVector = UltraIcons.Info,
 					contentDescription = null,
 					tint = UltraPalette.textMuted(isDark),
 					modifier = Modifier
@@ -381,7 +378,7 @@ private fun ElementPickerSegmentedTabs(
 				AbbreviatedText(
 					text = stringResource(id = R.string.all_personal),
 					abbreviatedText = stringResource(id = R.string.all_personal_abbr),
-					style = MiuixTheme.textStyles.footnote1,
+					style = UltraTheme.textStyles.footnote1,
 					color = color
 				)
 			}

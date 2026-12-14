@@ -49,33 +49,33 @@ import com.sapuseven.compose.protostore.data.SettingsDataSource
 import com.sapuseven.untis.core.ui.R
 import com.sapuseven.untis.core.ui.branding.LocalIsDarkTheme
 import com.sapuseven.untis.core.ui.common.LocalAnimationSpeedScale
+import com.sapuseven.untis.core.ui.common.LocalUltraContentColor
 import com.sapuseven.untis.core.ui.common.SquircleShape
+import com.sapuseven.untis.core.ui.common.UltraButtonDefaults
 import com.sapuseven.untis.core.ui.common.UltraDialog
 import com.sapuseven.untis.core.ui.common.UltraHaptic
+import com.sapuseven.untis.core.ui.common.UltraIcons
 import com.sapuseven.untis.core.ui.common.UltraPalette
 import com.sapuseven.untis.core.ui.common.UltraSurfaceCard
 import com.sapuseven.untis.core.ui.common.UltraSwitchPreference
+import com.sapuseven.untis.core.ui.common.UltraTheme
 import com.sapuseven.untis.core.ui.common.rememberUltraHaptics
 import com.sapuseven.untis.core.ui.common.ultraSpring
 import com.sapuseven.untis.core.ui.theme.PresetThemeColors
+import io.github.suqi8.coui.kmp.basic.BasicComponent
+import io.github.suqi8.coui.kmp.basic.ColorPicker
+import io.github.suqi8.coui.kmp.basic.HorizontalDivider
+import io.github.suqi8.coui.kmp.basic.Icon
+import io.github.suqi8.coui.kmp.basic.Text
+import io.github.suqi8.coui.kmp.basic.TextButton
+import io.github.suqi8.coui.kmp.basic.TextField
+import io.github.suqi8.coui.kmp.preference.ArrowPreference
+import io.github.suqi8.coui.kmp.preference.CheckboxPreference
+import io.github.suqi8.coui.kmp.preference.PreferenceCategory
+import io.github.suqi8.coui.kmp.preference.SliderPreference as CouiSliderPreference
+import io.github.suqi8.coui.kmp.theme.COUITheme
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
-import top.yukonga.miuix.kmp.basic.BasicComponent
-import top.yukonga.miuix.kmp.basic.ButtonDefaults
-import top.yukonga.miuix.kmp.basic.ColorPicker
-import top.yukonga.miuix.kmp.basic.HorizontalDivider
-import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.SmallTitle
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TextButton
-import top.yukonga.miuix.kmp.basic.TextField
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Ok
-import top.yukonga.miuix.kmp.preference.ArrowPreference
-import top.yukonga.miuix.kmp.preference.CheckboxPreference
-import top.yukonga.miuix.kmp.preference.SliderPreference as MiuixSliderPreference
-import top.yukonga.miuix.kmp.theme.LocalContentColor
-import top.yukonga.miuix.kmp.theme.MiuixTheme
 import kotlin.math.roundToInt
 
 private val LocalInsidePreferenceGroup = compositionLocalOf { false }
@@ -93,10 +93,9 @@ fun PreferenceGroup(
 			.padding(bottom = 12.dp)
 	) {
 		if (!title.isNullOrBlank()) {
-			SmallTitle(
-				text = title,
-				textColor = UltraPalette.textSecondary(isDark),
-				insideMargin = PaddingValues(start = 24.dp, end = 24.dp, top = 4.dp, bottom = 8.dp),
+			PreferenceCategory(
+				title = title,
+				titleColor = UltraPalette.textSecondary(isDark),
 			)
 		}
 		UltraSurfaceCard(
@@ -104,7 +103,7 @@ fun PreferenceGroup(
 			insideMargin = PaddingValues(0.dp),
 			modifier = Modifier
 				.fillMaxWidth()
-				.padding(horizontal = 12.dp)
+				.padding(horizontal = 16.dp)
 		) {
 			val speedScale = LocalAnimationSpeedScale.current
 			CompositionLocalProvider(LocalInsidePreferenceGroup provides true) {
@@ -129,7 +128,7 @@ private fun StandaloneCardWrapper(
 	content: @Composable (Modifier) -> Unit,
 ) {
 	val highlightModifier = if (highlight) {
-		Modifier.background(MiuixTheme.colorScheme.primaryContainer.copy(alpha = 0.35f))
+		Modifier.background(UltraTheme.colorScheme.primaryContainer.copy(alpha = 0.35f))
 	} else {
 		Modifier
 	}
@@ -141,7 +140,7 @@ private fun StandaloneCardWrapper(
 			insideMargin = PaddingValues(0.dp),
 			modifier = modifier
 				.fillMaxWidth()
-				.padding(horizontal = 12.dp, vertical = 6.dp)
+				.padding(horizontal = 16.dp, vertical = 6.dp)
 		) {
 			content(highlightModifier)
 		}
@@ -154,11 +153,11 @@ private fun startActionSlot(
 ): (@Composable () -> Unit)? = leadingContent?.let { icon ->
 	{
 		val tint = if (enabled) {
-			MiuixTheme.colorScheme.onSurfaceVariantActions
+			UltraTheme.colorScheme.onSurfaceVariantActions
 		} else {
-			MiuixTheme.colorScheme.disabledOnSurface
+			UltraTheme.colorScheme.disabledOnSurface
 		}
-		CompositionLocalProvider(LocalContentColor provides tint) {
+		CompositionLocalProvider(LocalUltraContentColor provides tint) {
 			Box(
 				contentAlignment = Alignment.Center,
 				modifier = Modifier.size(24.dp)
@@ -203,7 +202,7 @@ fun Preference(
 				title = title,
 				summary = summary,
 				startAction = startActionSlot(leadingContent, enabled),
-				endActions = endActions,
+				endActions = endActions ?: {},
 				onClick = hapticClick,
 				enabled = enabled,
 			)
@@ -346,7 +345,7 @@ fun <Model : MessageLite, ModelBuilder : MessageLite.Builder> ListPreference(
 								.fillMaxWidth()
 								.clip(rowShape)
 								.background(
-									if (isSelected) MiuixTheme.colorScheme.primary.copy(alpha = 0.14f)
+									if (isSelected) COUITheme.colorScheme.primary.copy(alpha = 0.14f)
 									else Color.Transparent
 								)
 								.clickable {
@@ -364,14 +363,14 @@ fun <Model : MessageLite, ModelBuilder : MessageLite.Builder> ListPreference(
 								text = label,
 								fontSize = 15.sp,
 								fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
-								color = if (isSelected) MiuixTheme.colorScheme.primary else UltraPalette.textPrimary(isDark),
+								color = if (isSelected) COUITheme.colorScheme.primary else UltraPalette.textPrimary(isDark),
 								modifier = Modifier.weight(1f),
 							)
 							if (isSelected) {
 								Icon(
-									imageVector = MiuixIcons.Ok,
+									imageVector = UltraIcons.Ok,
 									contentDescription = null,
-									tint = MiuixTheme.colorScheme.primary,
+									tint = COUITheme.colorScheme.primary,
 									modifier = Modifier.size(18.dp),
 								)
 							}
@@ -473,7 +472,7 @@ fun <Model : MessageLite, ModelBuilder : MessageLite.Builder> MultiSelectListPre
 					)
 					TextButton(
 						text = stringResource(id = R.string.all_ok),
-						colors = ButtonDefaults.textButtonColorsPrimary(),
+						colors = UltraButtonDefaults.textButtonColorsPrimary(),
 						onClick = {
 							performHaptic(UltraHaptic.Confirm)
 							showDialog = false
@@ -502,7 +501,7 @@ fun <Model : MessageLite, ModelBuilder : MessageLite.Builder> ColorPreference(
 	value: (Model) -> Int,
 	onValueChange: ModelBuilder.(Int?) -> Unit,
 	@Suppress("UNUSED_PARAMETER") showAlphaSlider: Boolean = false,
-	defaultColor: Color = MiuixTheme.colorScheme.primary,
+	defaultColor: Color = UltraTheme.colorScheme.primary,
 	defaultColorLabel: String = "Default",
 	scope: CoroutineScope = rememberCoroutineScope(),
 	enabledCondition: (Model) -> Boolean = { true },
@@ -525,7 +524,7 @@ fun <Model : MessageLite, ModelBuilder : MessageLite.Builder> ColorPreference(
 						.size(28.dp)
 						.clip(CircleShape)
 						.background(Color(currentArgb))
-						.border(1.5.dp, MiuixTheme.colorScheme.outline, CircleShape)
+						.border(1.5.dp, COUITheme.colorScheme.outline, CircleShape)
 				)
 			},
 			enabled = enabled,
@@ -559,7 +558,7 @@ fun <Model : MessageLite, ModelBuilder : MessageLite.Builder> ColorPreference(
 								.background(preset)
 								.border(
 									width = if (isMatch) 2.5.dp else 1.dp,
-									color = if (isMatch) MiuixTheme.colorScheme.onSurface else MiuixTheme.colorScheme.outline,
+									color = if (isMatch) COUITheme.colorScheme.labelPrimary else COUITheme.colorScheme.outline,
 									shape = CircleShape
 								)
 								.clickable {
@@ -602,7 +601,7 @@ fun <Model : MessageLite, ModelBuilder : MessageLite.Builder> ColorPreference(
 					)
 					TextButton(
 						text = stringResource(id = R.string.all_ok),
-						colors = ButtonDefaults.textButtonColorsPrimary(),
+						colors = UltraButtonDefaults.textButtonColorsPrimary(),
 						onClick = {
 							performHaptic(UltraHaptic.Confirm)
 							showDialog = false
@@ -687,7 +686,7 @@ fun <Model : MessageLite, ModelBuilder : MessageLite.Builder> NumericInputPrefer
 					)
 					TextButton(
 						text = stringResource(id = R.string.all_ok),
-						colors = ButtonDefaults.textButtonColorsPrimary(),
+						colors = UltraButtonDefaults.textButtonColorsPrimary(),
 						onClick = {
 							val parsed = draftText.toIntOrNull()
 							if (parsed != null) {
@@ -800,7 +799,7 @@ fun <Model : MessageLite, ModelBuilder : MessageLite.Builder> RangeInputPreferen
 					)
 					TextButton(
 						text = stringResource(id = R.string.all_ok),
-						colors = ButtonDefaults.textButtonColorsPrimary(),
+						colors = UltraButtonDefaults.textButtonColorsPrimary(),
 						onClick = {
 							val result = if (startText.isNotBlank() && endText.isNotBlank()) {
 								"${startText.trim()}-${endText.trim()}"
@@ -846,7 +845,7 @@ fun <Model : MessageLite, ModelBuilder : MessageLite.Builder> SliderPreference(
 	var lastTickStep by remember(savedValue) { mutableIntStateOf(savedValue.roundToInt()) }
 
 	StandaloneCardWrapper(modifier = modifier) { rowModifier ->
-		MiuixSliderPreference(
+		CouiSliderPreference(
 			value = sliderValue,
 			onValueChange = { next ->
 				sliderValue = next
@@ -920,7 +919,7 @@ fun ConfirmDialogPreference(
 			)
 			TextButton(
 				text = stringResource(id = R.string.all_ok),
-				colors = ButtonDefaults.textButtonColorsPrimary(),
+				colors = UltraButtonDefaults.textButtonColorsPrimary(),
 				onClick = {
 					performHaptic(UltraHaptic.Confirm)
 					showDialog = false
@@ -935,7 +934,7 @@ fun ConfirmDialogPreference(
 @Composable
 fun PreferenceDivider() {
 	HorizontalDivider(
-		color = MiuixTheme.colorScheme.dividerLine,
+		color = COUITheme.colorScheme.divider,
 		modifier = Modifier.padding(horizontal = 16.dp)
 	)
 }

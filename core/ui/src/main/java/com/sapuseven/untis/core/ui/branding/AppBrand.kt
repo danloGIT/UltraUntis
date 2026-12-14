@@ -39,17 +39,16 @@ import androidx.compose.ui.unit.sp
 import com.sapuseven.untis.core.ui.R
 import com.sapuseven.untis.core.ui.common.SquircleShape
 import com.sapuseven.untis.core.ui.common.UltraHaptic
+import com.sapuseven.untis.core.ui.common.UltraIcons
 import com.sapuseven.untis.core.ui.common.UltraPalette
+import com.sapuseven.untis.core.ui.common.UltraTheme
 import com.sapuseven.untis.core.ui.common.rememberUltraHaptics
 import com.sapuseven.untis.core.ui.common.ultraPressScale
 import com.sapuseven.untis.core.ui.theme.UntisAubergine
 import com.sapuseven.untis.core.ui.theme.UntisClassicOrange
 import com.sapuseven.untis.core.ui.theme.UntisSunburstOrange
-import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.glass.ChevronForward
-import top.yukonga.miuix.kmp.theme.MiuixTheme
+import io.github.suqi8.coui.kmp.basic.Icon
+import io.github.suqi8.coui.kmp.basic.Text
 
 enum class AppBrand(
 	val isOfficialUntis: Boolean,
@@ -153,7 +152,7 @@ fun BrandWordmark(
 	textSize: TextUnit = 22.sp,
 	isDarkTheme: Boolean = LocalIsDarkTheme.current,
 	showIconWithOfficialLogo: Boolean = false,
-	textColor: Color = MiuixTheme.colorScheme.onBackground,
+	textColor: Color = UltraTheme.colorScheme.onBackground,
 ) {
 	if (brand.isOfficialUntis) {
 		Row(
@@ -332,7 +331,7 @@ fun BrandHeroBanner(
 				)
 				if (showChevron) {
 					Icon(
-						imageVector = MiuixIcons.Glass.ChevronForward,
+						imageVector = UltraIcons.ChevronForward,
 						contentDescription = null,
 						tint = UltraPalette.textMuted(isDarkTheme),
 						modifier = Modifier.size(13.dp),

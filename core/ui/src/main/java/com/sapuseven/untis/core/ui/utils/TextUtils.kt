@@ -1,7 +1,7 @@
 package com.sapuseven.untis.core.ui.utils
 
-import top.yukonga.miuix.kmp.theme.MiuixTheme
 import androidx.compose.runtime.Composable
+import com.sapuseven.untis.core.ui.common.UltraTheme
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
@@ -16,7 +16,7 @@ object TextUtils {
 	@Composable
 	fun annotateUrls(
 		text: String,
-		urlColor: Color = MiuixTheme.colorScheme.primary
+		urlColor: Color = UltraTheme.colorScheme.primary
 	): AnnotatedString = buildAnnotatedString {
 		val urlRegex = """(?:https?://|www\.)[\w-@:%_+.~#?&/=]+""".toRegex()
 

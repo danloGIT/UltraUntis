@@ -16,7 +16,6 @@ import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import top.yukonga.miuix.kmp.theme.LocalContentColor
 import kotlin.math.abs
 import kotlin.math.absoluteValue
 import kotlin.math.sign
@@ -27,7 +26,7 @@ fun HorizontalPagerIndicator(
 	modifier: Modifier = Modifier,
 	pageCount: Int = pagerState.pageCount,
 	pageIndexMapping: (Int) -> Int = { it },
-	activeColor: Color = LocalContentColor.current,
+	activeColor: Color = LocalUltraContentColor.current,
 	inactiveColor: Color = activeColor.copy(alpha = 0.38f),
 	indicatorWidth: Dp = 8.dp,
 	indicatorHeight: Dp = indicatorWidth,

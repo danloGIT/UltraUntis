@@ -77,21 +77,31 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.sapuseven.untis.core.ui.branding.LocalIsDarkTheme
 import com.sapuseven.untis.core.ui.branding.LocalIsOledTheme
+import com.sapuseven.untis.core.ui.coui.LocalCouiBackdrop
+import com.sapuseven.untis.core.ui.coui.LocalCouiBlurEnabled
+import com.sapuseven.untis.core.ui.coui.ProvideCouiBlur
+import com.sapuseven.untis.core.ui.coui.ProvideCouiSlotBlur
+import com.sapuseven.untis.core.ui.coui.rememberCouiPageBackdrop
 import com.sapuseven.untis.core.ui.glass.Backdrop
 import com.sapuseven.untis.core.ui.glass.LocalBackdrop as GlassLocalBackdrop
 import com.sapuseven.untis.core.ui.glass.LocalLiquidGlassConfig
+import com.sapuseven.untis.core.ui.glass.isRenderEffectSupported
 import com.sapuseven.untis.core.ui.glass.layerBackdrop
 import com.sapuseven.untis.core.ui.glass.rememberLayerBackdrop
 import com.sapuseven.untis.core.ui.glass.ultraFrostedBar
-import com.sapuseven.untis.core.ui.glass.ultraLiquidGlass
+import com.sapuseven.untis.core.ui.glass.ultraSurface
+import io.github.suqi8.coui.kmp.basic.FabPosition
+import io.github.suqi8.coui.kmp.basic.Scaffold
+import io.github.suqi8.coui.kmp.basic.ScrollBehavior
+import io.github.suqi8.coui.kmp.basic.Text
+import io.github.suqi8.coui.kmp.basic.ToolbarPosition
+import io.github.suqi8.coui.kmp.basic.glowScrollOffsetPx
+import io.github.suqi8.coui.kmp.blur.TopAppBarGlow
+import io.github.suqi8.coui.kmp.blur.isRuntimeShaderSupported as isCouiRuntimeShaderSupported
+import io.github.suqi8.coui.kmp.blur.layerBackdrop as couiLayerBackdrop
+import io.github.suqi8.coui.kmp.theme.COUITheme
+import io.github.suqi8.coui.kmp.theme.LocalContentColor
 import kotlinx.coroutines.launch
-import top.yukonga.miuix.kmp.basic.FabPosition
-import top.yukonga.miuix.kmp.basic.Scaffold
-import top.yukonga.miuix.kmp.basic.ScrollBehavior
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.ToolbarPosition
-import top.yukonga.miuix.kmp.theme.LocalContentColor
-import top.yukonga.miuix.kmp.theme.MiuixTheme
 import kotlin.math.abs
 import kotlin.math.roundToInt
 import kotlin.math.tanh
@@ -133,7 +143,7 @@ fun Modifier.ultraGlassPanel(
 	reactive: Boolean = true,
 	reactiveStrength: Float = 1f,
 	fallbackColor: Color = Color.Unspecified,
-): Modifier = ultraLiquidGlass(
+): Modifier = ultraSurface(
 	backdrop = backdrop,
 	shape = shape,
 	blurRadius = blurRadius,
@@ -241,35 +251,44 @@ fun UltraGlassScaffold(
 	content: @Composable (PaddingValues) -> Unit,
 ) {
 	val glassConfig = LocalLiquidGlassConfig.current
-	val backdrop = if (enableBackdrop && (glassConfig.enabled || glassConfig.dynamicBlurEnabled) && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+	val couiBackdrop = if (enableBackdrop) rememberCouiPageBackdrop() else null
+	val backdrop = if (
+		enableBackdrop &&
+		glassConfig.enabled &&
+		glassConfig.realRefractionEnabled &&
+		isRenderEffectSupported()
+	) {
 		rememberLayerBackdrop()
 	} else {
 		null
 	}
-	CompositionLocalProvider(LocalBackdrop provides backdrop) {
-		UltraOverlayHost(modifier = modifier) {
-			Scaffold(
-				modifier = Modifier.fillMaxSize(),
-				topBar = topBar,
-				bottomBar = bottomBar,
-				floatingActionButton = floatingActionButton,
-				floatingActionButtonPosition = floatingActionButtonPosition,
-				floatingToolbar = floatingToolbar,
-				floatingToolbarPosition = floatingToolbarPosition,
-				snackbarHost = snackbarHost,
-				popupHost = {},
-				containerColor = containerColor,
-				contentWindowInsets = contentWindowInsets,
-			) { innerPadding ->
-				Box(
-					modifier = Modifier
-						.fillMaxSize()
-						.then(if (backdrop != null) Modifier.layerBackdrop(backdrop) else Modifier)
-				) {
-					if (ambientBackground) {
-						AmbientGlassCanvas(modifier = Modifier.fillMaxSize())
+	ProvideCouiBlur(backdrop = couiBackdrop, enabled = LocalCouiBlurEnabled.current) {
+		CompositionLocalProvider(LocalBackdrop provides backdrop) {
+			UltraOverlayHost(modifier = modifier) {
+				Scaffold(
+					modifier = Modifier.fillMaxSize(),
+					topBar = { ProvideCouiSlotBlur(backdrop = couiBackdrop, content = topBar) },
+					bottomBar = { ProvideCouiSlotBlur(backdrop = couiBackdrop, content = bottomBar) },
+					floatingActionButton = { ProvideCouiSlotBlur(backdrop = couiBackdrop, content = floatingActionButton) },
+					floatingActionButtonPosition = floatingActionButtonPosition,
+					floatingToolbar = { ProvideCouiSlotBlur(backdrop = couiBackdrop, content = floatingToolbar) },
+					floatingToolbarPosition = floatingToolbarPosition,
+					snackbarHost = snackbarHost,
+					popupHost = {},
+					containerColor = containerColor,
+					contentWindowInsets = contentWindowInsets,
+				) { innerPadding ->
+					Box(
+						modifier = Modifier
+							.fillMaxSize()
+							.then(if (couiBackdrop != null) Modifier.couiLayerBackdrop(couiBackdrop) else Modifier)
+							.then(if (backdrop != null) Modifier.layerBackdrop(backdrop) else Modifier)
+					) {
+						if (ambientBackground) {
+							AmbientGlassCanvas(modifier = Modifier.fillMaxSize())
+						}
+						content(innerPadding)
 					}
-					content(innerPadding)
 				}
 			}
 		}
@@ -282,85 +301,122 @@ fun UltraGlassTopAppBar(
 	modifier: Modifier = Modifier,
 	@Suppress("UNUSED_PARAMETER") expandable: Boolean = true,
 	@Suppress("UNUSED_PARAMETER") progressiveBlur: Boolean = false,
-	@Suppress("UNUSED_PARAMETER") isContentScrolled: Boolean? = null,
+	isContentScrolled: Boolean? = null,
 	@Suppress("UNUSED_PARAMETER") largeTitle: String = title,
 	subtitle: String = "",
-	@Suppress("UNUSED_PARAMETER") scrollBehavior: ScrollBehavior? = null,
+	scrollBehavior: ScrollBehavior? = null,
 	defaultWindowInsetsPadding: Boolean = true,
 	navigationIcon: @Composable () -> Unit = {},
 	actions: @Composable RowScope.() -> Unit = {},
 	bottomContent: @Composable () -> Unit = {},
 ) {
 	val backdrop = LocalBackdrop.current
+	val couiBackdrop = LocalCouiBackdrop.current
+	val glassConfig = LocalLiquidGlassConfig.current
+	val couiBlurEnabled = LocalCouiBlurEnabled.current
 	val isDark = LocalIsDarkTheme.current
 	val speedScale = LocalAnimationSpeedScale.current
+	val useRealRefraction = glassConfig.enabled &&
+		glassConfig.realRefractionEnabled &&
+		backdrop != null &&
+		isRenderEffectSupported()
+	val useCouiGlow = !useRealRefraction && couiBackdrop != null && couiBlurEnabled && isCouiRuntimeShaderSupported()
+	val barSurfaceColor = UltraTheme.colorScheme.backgroundWithCard
+	val glowScrollPx = scrollBehavior?.glowScrollOffsetPx() ?: if (isContentScrolled == true) 120f else 0f
 
-	Column(
+	Box(
 		modifier = modifier
 			.fillMaxWidth()
-			.ultraFrostedBar(
-				backdrop = backdrop,
-				shape = RectangleShape,
-				blurRadius = 14.dp,
-				darkAlpha = 0.50f,
-				lightAlpha = 0.62f,
-				edge = EdgeSpecular.Bottom,
+			.then(
+				when {
+					useRealRefraction -> Modifier.ultraFrostedBar(
+						backdrop = backdrop,
+						shape = RectangleShape,
+						blurRadius = 14.dp,
+						darkAlpha = 0.50f,
+						lightAlpha = 0.62f,
+						edge = EdgeSpecular.Bottom,
+					)
+					useCouiGlow -> Modifier
+					else -> Modifier.background(barSurfaceColor)
+				}
 			)
-			.then(if (defaultWindowInsetsPadding) Modifier.statusBarsPadding() else Modifier)
 	) {
-		Row(
-			verticalAlignment = Alignment.CenterVertically,
-			modifier = Modifier
-				.fillMaxWidth()
-				.heightIn(min = 56.dp)
-				.padding(horizontal = 12.dp, vertical = 8.dp)
-		) {
-			navigationIcon()
-			Spacer(Modifier.width(10.dp))
-			Column(modifier = Modifier.weight(1f)) {
-				AnimatedContent(
-					targetState = title,
-					transitionSpec = {
-						(fadeIn(tween(ultraDuration(220, speedScale))) + slideInVertically(tween(ultraDuration(240, speedScale), easing = FastOutSlowInEasing)) { it / 4 }) togetherWith
-							(fadeOut(tween(ultraDuration(150, speedScale))) + slideOutVertically(tween(ultraDuration(180, speedScale))) { -it / 4 })
-					},
-					label = "topBarTitle",
-				) { currentTitle ->
-					Text(
-						text = currentTitle,
-						fontSize = 18.sp,
-						fontWeight = FontWeight.SemiBold,
-						color = UltraPalette.textPrimary(isDark),
-						maxLines = 1,
-						overflow = TextOverflow.Ellipsis,
+		val innerColumn: @Composable () -> Unit = {
+			Column(
+				modifier = Modifier
+					.fillMaxWidth()
+					.then(if (defaultWindowInsetsPadding) Modifier.statusBarsPadding() else Modifier)
+			) {
+				Row(
+					verticalAlignment = Alignment.CenterVertically,
+					modifier = Modifier
+						.fillMaxWidth()
+						.heightIn(min = 56.dp)
+						.padding(horizontal = 12.dp, vertical = 8.dp)
+				) {
+					navigationIcon()
+					Spacer(Modifier.width(10.dp))
+					Column(modifier = Modifier.weight(1f)) {
+						AnimatedContent(
+							targetState = title,
+							transitionSpec = {
+								(fadeIn(tween(ultraDuration(220, speedScale))) + slideInVertically(tween(ultraDuration(240, speedScale), easing = FastOutSlowInEasing)) { it / 4 }) togetherWith
+									(fadeOut(tween(ultraDuration(150, speedScale))) + slideOutVertically(tween(ultraDuration(180, speedScale))) { -it / 4 })
+							},
+							label = "topBarTitle",
+						) { currentTitle ->
+							Text(
+								text = currentTitle,
+								fontSize = 18.sp,
+								fontWeight = FontWeight.SemiBold,
+								color = UltraPalette.textPrimary(isDark),
+								maxLines = 1,
+								overflow = TextOverflow.Ellipsis,
+							)
+						}
+						AnimatedContent(
+							targetState = subtitle,
+							transitionSpec = {
+								(fadeIn(tween(ultraDuration(200, speedScale))) + slideInVertically(tween(ultraDuration(220, speedScale), easing = FastOutSlowInEasing)) { it / 4 }) togetherWith
+									(fadeOut(tween(ultraDuration(140, speedScale))) + slideOutVertically(tween(ultraDuration(160, speedScale))) { -it / 4 })
+							},
+							label = "topBarSubtitle",
+						) { currentSubtitle ->
+							if (currentSubtitle.isNotBlank()) {
+								Text(
+									text = currentSubtitle,
+									fontSize = 12.sp,
+									color = UltraPalette.textSecondary(isDark),
+									maxLines = 1,
+									overflow = TextOverflow.Ellipsis,
+								)
+							}
+						}
+					}
+					Row(
+						verticalAlignment = Alignment.CenterVertically,
+						horizontalArrangement = Arrangement.spacedBy(6.dp),
+						content = actions,
 					)
 				}
-				AnimatedContent(
-					targetState = subtitle,
-					transitionSpec = {
-						(fadeIn(tween(ultraDuration(200, speedScale))) + slideInVertically(tween(ultraDuration(220, speedScale), easing = FastOutSlowInEasing)) { it / 4 }) togetherWith
-							(fadeOut(tween(ultraDuration(140, speedScale))) + slideOutVertically(tween(ultraDuration(160, speedScale))) { -it / 4 })
-					},
-					label = "topBarSubtitle",
-				) { currentSubtitle ->
-					if (currentSubtitle.isNotBlank()) {
-						Text(
-							text = currentSubtitle,
-							fontSize = 12.sp,
-							color = UltraPalette.textSecondary(isDark),
-							maxLines = 1,
-							overflow = TextOverflow.Ellipsis,
-						)
-					}
-				}
+				bottomContent()
 			}
-			Row(
-				verticalAlignment = Alignment.CenterVertically,
-				horizontalArrangement = Arrangement.spacedBy(6.dp),
-				content = actions,
-			)
 		}
-		bottomContent()
+
+		if (useCouiGlow && couiBackdrop != null) {
+			TopAppBarGlow(
+				backdrop = couiBackdrop,
+				scrollOffsetPx = glowScrollPx,
+				isDark = COUITheme.colorScheme.isDark,
+				baseColor = barSurfaceColor,
+				enabled = true,
+			) {
+				innerColumn()
+			}
+		} else {
+			innerColumn()
+		}
 	}
 }
 
@@ -388,13 +444,14 @@ fun UltraGlassIconButton(
 				scaleX = scale
 				scaleY = scale
 			}
-			.ultraLiquidGlass(
+			.ultraSurface(
 				backdrop = LocalBackdrop.current,
 				shape = CircleShape,
 				blurRadius = 6.dp,
 				refractionHeight = 14.dp,
 				refractionAmount = 22.dp,
 				chromaticAberration = true,
+				isOverlay = true,
 				enableShadow = false,
 				reactiveStrength = 1.15f,
 				fallbackColor = UltraPalette.raised(isDark).copy(alpha = 0.88f),
@@ -421,12 +478,12 @@ fun UltraGlassIconButton(
 @Composable
 fun Modifier.ultraButtonEdgeGlow(
 	shape: Shape = RoundedCornerShape(14.dp),
-	glowColor: Color = MiuixTheme.colorScheme.primary,
+	glowColor: Color = UltraTheme.colorScheme.primary,
 	isDark: Boolean = LocalIsDarkTheme.current,
 	enabled: Boolean = true,
 	intensity: Float = 1f,
 ): Modifier {
-	val resolvedGlow = if (glowColor == Color.Unspecified) MiuixTheme.colorScheme.primary else glowColor
+	val resolvedGlow = if (glowColor == Color.Unspecified) UltraTheme.colorScheme.primary else glowColor
 	val factor = (if (enabled) 1f else 0.35f) * intensity.coerceIn(0f, 1.5f)
 	return this.drawWithCache {
 		val outline = shape.createOutline(size, layoutDirection, this)
@@ -558,12 +615,13 @@ fun UltraGlassFloatingDock(
 				scaleX = (1f + abs(dockPullValue) * 0.038f).coerceAtMost(1.044f)
 				scaleY = (1f - abs(dockPullValue) * 0.024f).coerceAtLeast(0.972f)
 			}
-			.ultraLiquidGlass(
+			.ultraSurface(
 				backdrop = backdrop,
 				shape = dockShape,
 				refractionHeight = 22.dp,
 				refractionAmount = 34.dp,
 				chromaticAberration = true,
+				isOverlay = true,
 				reactive = false,
 				fallbackColor = UltraPalette.card(isDark).copy(alpha = 0.96f),
 			)
@@ -662,7 +720,7 @@ fun UltraGlassFloatingDock(
 			items.forEachIndexed { index, item ->
 				val selected = index == clampedSelected
 				val targetTint = if (selected) {
-					MiuixTheme.colorScheme.primary
+					UltraTheme.colorScheme.primary
 				} else {
 					UltraPalette.textSecondary(isDark)
 				}

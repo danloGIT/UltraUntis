@@ -8,8 +8,6 @@ import androidx.compose.foundation.layout.union
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import top.yukonga.miuix.kmp.basic.FabPosition
-import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
 fun AppScaffold(
@@ -18,8 +16,8 @@ fun AppScaffold(
 	bottomBar: @Composable () -> Unit = {},
 	snackbarHost: @Composable () -> Unit = {},
 	floatingActionButton: @Composable () -> Unit = {},
-	floatingActionButtonPosition: FabPosition = FabPosition.End,
-	containerColor: Color = MiuixTheme.colorScheme.surface,
+	floatingActionButtonPosition: UltraFabPosition = UltraFabPosition.End,
+	containerColor: Color = UltraTheme.colorScheme.surface,
 	contentWindowInsets: WindowInsets = WindowInsets.systemBars.union(WindowInsets.displayCutout),
 	content: @Composable (PaddingValues) -> Unit
 ) = UltraGlassScaffold(
