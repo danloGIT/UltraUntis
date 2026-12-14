@@ -17,7 +17,6 @@ class AndroidFeatureConventionPlugin : Plugin<Project> {
 
 				"implementation"(libs.findLibrary("androidx.activity.compose").get())
 				"implementation"(libs.findLibrary("androidx.compose.foundation").get())
-				"implementation"(libs.findLibrary("androidx.compose.foundation").get())
 				"implementation"(libs.findLibrary("androidx.compose.ui").get())
 
 				"implementation"(libs.findLibrary("androidx.hilt.navigation.compose").get())

@@ -2,6 +2,9 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
 	xmlns:tools="http://schemas.android.com/tools">
 
+	<!-- coui-blur declares minSdk 33; all its APIs are gated behind isRuntimeShaderSupported() in core:ui. -->
+	<uses-sdk tools:overrideLibrary="io.github.suqi8.coui.kmp.blur" />
+
 	<uses-feature
 		android:name="android.hardware.camera"
 		android:required="false" />
