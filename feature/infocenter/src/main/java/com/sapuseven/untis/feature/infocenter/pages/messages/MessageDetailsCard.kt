@@ -254,8 +254,8 @@ internal fun MessageDetailsCard(
 				) {
 					UltraProgressiveBlurContainer(
 						modifier = Modifier.fillMaxWidth(),
-						topBlurHeight = 12.dp,
-						bottomBlurHeight = 14.dp,
+						topBlurHeight = 20.dp,
+						bottomBlurHeight = 24.dp,
 					) {
 						// Single LazyColumn prevents nested scrollable-container measurement crashes.
 						LazyColumn(

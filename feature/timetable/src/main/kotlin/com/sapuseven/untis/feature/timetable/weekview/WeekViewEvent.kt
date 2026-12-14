@@ -334,7 +334,7 @@ fun <T> WeekViewEvent(
 		val tileWidth = maxWidth
 		val isCompactWidth = tileWidth < 46.dp
 		val isUltraCompactWidth = tileWidth < 34.dp
-		val effectiveCornerRadius = minOf(baseCornerRadius, (tileWidth * 0.24f).coerceAtLeast(4.dp))
+		val effectiveCornerRadius = baseCornerRadius
 		val tileShape = remember(effectiveCornerRadius) { SquircleShape(effectiveCornerRadius) }
 		val effectiveBorderStrokeWidthPx = when {
 			isUltraCompactWidth -> minOf(borderStrokeWidthPx, 5.5f)

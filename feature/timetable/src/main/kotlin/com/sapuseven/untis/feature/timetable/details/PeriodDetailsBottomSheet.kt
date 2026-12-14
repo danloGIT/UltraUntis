@@ -66,6 +66,7 @@ import com.sapuseven.untis.core.ui.common.SquircleShape
 import com.sapuseven.untis.core.ui.common.UltraBottomSheet
 import com.sapuseven.untis.core.ui.common.UltraHaptic
 import com.sapuseven.untis.core.ui.common.UltraPalette
+import com.sapuseven.untis.core.ui.common.UltraProgressiveBlurContainer
 import com.sapuseven.untis.core.ui.common.UltraSurfaceCard
 import com.sapuseven.untis.core.ui.common.rememberUltraHaptics
 import com.sapuseven.untis.core.ui.common.ultraButtonEdgeGlow
@@ -115,6 +116,7 @@ internal fun PeriodDetailsBottomSheet(
 		show = show && periods.isNotEmpty(),
 		onDismissRequest = onDismiss,
 		title = stringResource(id = R.string.feature_timetable_lesson_details),
+		showEdgeBlur = false,
 		endAction = {
 			IconButton(onClick = onDismiss) {
 				Icon(
@@ -185,31 +187,37 @@ internal fun PeriodDetailsBottomSheet(
 				}
 			}
 
-			HorizontalPager(
-				state = pagerState,
-				beyondViewportPageCount = 1,
-				verticalAlignment = Alignment.Top,
+			UltraProgressiveBlurContainer(
 				modifier = Modifier
 					.fillMaxWidth()
 					.weight(1f, fill = false),
-			) { pageIndex ->
-				val period = periods.getOrNull(pageIndex) ?: return@HorizontalPager
-				PeriodDetailsPageContent(
-					period = period,
-					customHomeworks = customHomeworks,
-					completedHomeworkIds = completedHomeworkIds,
-					isLocallyCancelled = period.id in locallyCancelledPeriodIds,
-					isDark = isDark,
-					onElementClick = onElementClick,
-					onOpenAttachments = { attachmentsDialog = it },
-					onOpenAddHomework = { subj, periodDate ->
-						addHomeworkContext = subj to periodDate
-					},
-					onToggleCustomHomework = onToggleCustomHomework,
-					onDeleteCustomHomework = onDeleteCustomHomework,
-					onToggleLocallyCancelled = { onTogglePeriodLocallyCancelled(period.id) },
-					onHideLesson = { onHidePeriod(period.id) },
-				)
+				topBlurHeight = 22.dp,
+				bottomBlurHeight = 26.dp,
+			) {
+				HorizontalPager(
+					state = pagerState,
+					beyondViewportPageCount = 1,
+					verticalAlignment = Alignment.Top,
+					modifier = Modifier.fillMaxWidth(),
+				) { pageIndex ->
+					val period = periods.getOrNull(pageIndex) ?: return@HorizontalPager
+					PeriodDetailsPageContent(
+						period = period,
+						customHomeworks = customHomeworks,
+						completedHomeworkIds = completedHomeworkIds,
+						isLocallyCancelled = period.id in locallyCancelledPeriodIds,
+						isDark = isDark,
+						onElementClick = onElementClick,
+						onOpenAttachments = { attachmentsDialog = it },
+						onOpenAddHomework = { subj, periodDate ->
+							addHomeworkContext = subj to periodDate
+						},
+						onToggleCustomHomework = onToggleCustomHomework,
+						onDeleteCustomHomework = onDeleteCustomHomework,
+						onToggleLocallyCancelled = { onTogglePeriodLocallyCancelled(period.id) },
+						onHideLesson = { onHidePeriod(period.id) },
+					)
+				}
 			}
 
 			if (periods.size > 1) {
@@ -329,7 +337,7 @@ private fun PeriodDetailsPageContent(
 			.fillMaxWidth()
 			.verticalScroll(rememberScrollState())
 			.navigationBarsPadding()
-			.padding(bottom = 8.dp)
+			.padding(top = 6.dp, bottom = 14.dp)
 	) {
 		// Editorial Hero Card
 		UltraSurfaceCard(

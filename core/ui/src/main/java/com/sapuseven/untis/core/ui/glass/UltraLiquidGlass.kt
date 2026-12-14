@@ -377,7 +377,7 @@ fun Modifier.ultraFrostedBar(
 		val configuredDynamicDp = glassConfig.dynamicBlurDp.coerceIn(0f, 28f)
 		val radiusScale = (blurRadius.value / 14f).coerceIn(0f, 2.5f)
 		val maxBlurDp = (configuredDynamicDp * radiusScale).coerceIn(0f, 28f)
-		val scale = if (maxBlurDp >= 12f) 0.5f else 1.0f
+		val scale = if (maxBlurDp >= 14f) 0.5f else 1.0f
 		val maxBlurPx = with(density) { maxBlurDp.dp.toPx() } * scale
 		val frost = ((configuredDynamicDp * radiusScale) / 28f).coerceIn(0f, 1f)
 		val frostedAtTop = edge != EdgeSpecular.Top

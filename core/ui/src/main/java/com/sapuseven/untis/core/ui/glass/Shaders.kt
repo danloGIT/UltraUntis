@@ -129,6 +129,115 @@ half4 main(float2 coord) {
     return half4(clamp(glassColor, 0.0, 1.0), max(baseAlpha, clamp(surfaceTintAlpha, 0.0, 1.0)));
 }"""
 
+internal const val ProgressiveFrostMaskShaderString = """
+uniform shader content;
+
+uniform float2 size;
+uniform float2 offset;
+uniform float2 layerSize;
+uniform float frostedAtTop;
+
+half4 main(float2 coord) {
+    float t = clamp((coord.y + offset.y) / max(size.y, 1.0), 0.0, 1.0);
+    float raw = (frostedAtTop > 0.5) ? (1.0 - t) : t;
+    float u = clamp((raw - 0.02) / 0.86, 0.0, 1.0);
+    float mask = u * u * u * (u * (u * 6.0 - 15.0) + 10.0);
+
+    float2 minC = float2(0.5);
+    float2 maxC = max(layerSize - float2(0.5), float2(1.0));
+    half4 sampled = content.eval(clamp(coord, minC, maxC));
+    if (mask <= 0.001) {
+        return half4(0.0);
+    }
+
+    float a = clamp(float(sampled.a), 0.0, 1.0);
+    float3 rgb = float3(sampled.rgb) / max(a, 0.001);
+    float luma = dot(rgb, float3(0.2126, 0.7152, 0.0722));
+    float3 vibrant = clamp(mix(float3(luma), rgb, 1.0 + 0.18 * mask), 0.0, 1.0);
+    float outAlpha = a * mask;
+    return half4(vibrant * outAlpha, outAlpha);
+}"""
+
+internal const val SubmenuEdgeBlurHShaderString = """
+uniform shader content;
+
+uniform float2 size;
+uniform float topHeight;
+uniform float bottomHeight;
+uniform float maxRadius;
+
+float edgeFactor(float y, float h, float topH, float botH) {
+    float topT = (topH > 1.0) ? clamp(1.0 - y / topH, 0.0, 1.0) : 0.0;
+    float botT = (botH > 1.0) ? clamp(1.0 - (h - y) / botH, 0.0, 1.0) : 0.0;
+    float raw = max(topT, botT);
+    return raw * raw * raw * (raw * (raw * 6.0 - 15.0) + 10.0);
+}
+
+half4 main(float2 coord) {
+    float2 minC = float2(0.5);
+    float2 maxC = max(size - float2(0.5), float2(1.0));
+    float s = edgeFactor(coord.y, size.y, topHeight, bottomHeight);
+    if (s <= 0.001) {
+        return content.eval(clamp(coord, minC, maxC));
+    }
+
+    float radius = maxRadius * s;
+    float sigma = max(radius * 0.45, 0.6);
+    float invTwoSigmaSq = 0.5 / (sigma * sigma);
+    float tapStep = radius / 8.0;
+
+    float4 acc = float4(0.0);
+    float weightSum = 0.0;
+    for (int i = -8; i <= 8; i++) {
+        float d = float(i) * tapStep;
+        float w = exp(-(d * d) * invTwoSigmaSq);
+        acc += float4(content.eval(clamp(coord + float2(d, 0.0), minC, maxC))) * w;
+        weightSum += w;
+    }
+    return half4(acc / max(weightSum, 0.001));
+}"""
+
+internal const val SubmenuEdgeBlurVShaderString = """
+uniform shader content;
+
+uniform float2 size;
+uniform float topHeight;
+uniform float bottomHeight;
+uniform float maxRadius;
+
+float edgeFactor(float y, float h, float topH, float botH) {
+    float topT = (topH > 1.0) ? clamp(1.0 - y / topH, 0.0, 1.0) : 0.0;
+    float botT = (botH > 1.0) ? clamp(1.0 - (h - y) / botH, 0.0, 1.0) : 0.0;
+    float raw = max(topT, botT);
+    return raw * raw * raw * (raw * (raw * 6.0 - 15.0) + 10.0);
+}
+
+half4 main(float2 coord) {
+    float2 minC = float2(0.5);
+    float2 maxC = max(size - float2(0.5), float2(1.0));
+    float s = edgeFactor(coord.y, size.y, topHeight, bottomHeight);
+    if (s <= 0.001) {
+        return content.eval(clamp(coord, minC, maxC));
+    }
+
+    float radius = maxRadius * s;
+    float sigma = max(radius * 0.45, 0.6);
+    float invTwoSigmaSq = 0.5 / (sigma * sigma);
+    float tapStep = radius / 8.0;
+
+    float4 acc = float4(0.0);
+    float weightSum = 0.0;
+    for (int i = -8; i <= 8; i++) {
+        float d = float(i) * tapStep;
+        float w = exp(-(d * d) * invTwoSigmaSq);
+        acc += float4(content.eval(clamp(coord + float2(0.0, d), minC, maxC))) * w;
+        weightSum += w;
+    }
+    float4 blurred = acc / max(weightSum, 0.001);
+    float fade = 1.0 - smoothstep(0.42, 1.0, s);
+    return half4(blurred.rgb * fade, blurred.a * fade);
+}"""
+
 internal const val RoundedRectRefractionShaderString = """
 uniform shader content;
 

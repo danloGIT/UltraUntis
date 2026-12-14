@@ -114,8 +114,8 @@ val LocalUltraOverlayHost = compositionLocalOf<UltraOverlayController?> { null }
 @Composable
 fun UltraProgressiveBlurContainer(
 	modifier: Modifier = Modifier,
-	topBlurHeight: Dp = 12.dp,
-	bottomBlurHeight: Dp = 14.dp,
+	topBlurHeight: Dp = 20.dp,
+	bottomBlurHeight: Dp = 24.dp,
 	showTopBlur: Boolean = true,
 	showBottomBlur: Boolean = true,
 	content: @Composable () -> Unit,
@@ -124,7 +124,7 @@ fun UltraProgressiveBlurContainer(
 	val enableEdgeBlur = glassConfig.dynamicBlurEnabled &&
 		glassConfig.dynamicBlurDp > 0.5f &&
 		isRenderEffectSupported() &&
-		Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+		Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
 	if (!enableEdgeBlur) {
 		Box(modifier = modifier) {
 			content()
@@ -133,13 +133,15 @@ fun UltraProgressiveBlurContainer(
 	}
 
 	val density = LocalDensity.current
+	var containerWidthPx by remember { mutableFloatStateOf(0f) }
 	var containerHeightPx by remember { mutableFloatStateOf(0f) }
-	val edgeBlurPx = with(density) { glassConfig.dynamicBlurDp.coerceIn(4f, 18f).dp.toPx() }
+	val edgeBlurPx = with(density) { (glassConfig.dynamicBlurDp * 0.55f).coerceIn(3f, 12f).dp.toPx() }
 	val topPx = if (showTopBlur) with(density) { topBlurHeight.toPx() } else 0f
 	val bottomPx = if (showBottomBlur) with(density) { bottomBlurHeight.toPx() } else 0f
-	val edgeEffect = remember(containerHeightPx, topPx, bottomPx, edgeBlurPx, enableEdgeBlur) {
-		if (enableEdgeBlur && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+	val edgeEffect = remember(containerWidthPx, containerHeightPx, topPx, bottomPx, edgeBlurPx, enableEdgeBlur) {
+		if (enableEdgeBlur) {
 			createSubmenuEdgeBlurEffect(
+				widthPx = containerWidthPx,
 				heightPx = containerHeightPx,
 				topBlurPx = topPx,
 				bottomBlurPx = bottomPx,
@@ -152,7 +154,10 @@ fun UltraProgressiveBlurContainer(
 
 	Box(
 		modifier = modifier
-			.onSizeChanged { containerHeightPx = it.height.toFloat() }
+			.onSizeChanged {
+				containerWidthPx = it.width.toFloat()
+				containerHeightPx = it.height.toFloat()
+			}
 			.graphicsLayer {
 				if (edgeEffect != null) {
 					renderEffect = edgeEffect
@@ -302,13 +307,13 @@ fun UltraDialog(
 						}
 						UltraProgressiveBlurContainer(
 							modifier = Modifier.fillMaxWidth(),
-							topBlurHeight = 10.dp,
-							bottomBlurHeight = 10.dp,
+							topBlurHeight = 16.dp,
+							bottomBlurHeight = 16.dp,
 						) {
 							Box(
 								modifier = Modifier
 									.fillMaxWidth()
-									.padding(vertical = 8.dp)
+									.padding(vertical = 2.dp)
 							) {
 								content()
 							}
@@ -350,6 +355,7 @@ fun UltraBottomSheet(
 	endAction: @Composable (() -> Unit)? = null,
 	insideMargin: DpSize = DpSize(16.dp, 8.dp),
 	allowDismiss: Boolean = true,
+	showEdgeBlur: Boolean = true,
 	content: @Composable () -> Unit,
 ) {
 	val overlayHost = LocalUltraOverlayHost.current
@@ -548,22 +554,29 @@ fun UltraBottomSheet(
 						}
 					}
 
-					UltraProgressiveBlurContainer(
-						modifier = Modifier
-							.fillMaxWidth()
-							.weight(1f, fill = false),
-						topBlurHeight = 12.dp,
-						bottomBlurHeight = 14.dp,
-					) {
+					val contentWrapperModifier = Modifier
+						.fillMaxWidth()
+						.weight(1f, fill = false)
+						.padding(horizontal = insideMargin.width)
+					if (showEdgeBlur) {
+						UltraProgressiveBlurContainer(
+							modifier = contentWrapperModifier,
+							topBlurHeight = 20.dp,
+							bottomBlurHeight = 24.dp,
+						) {
+							Box(
+								modifier = Modifier
+									.fillMaxWidth()
+									.padding(vertical = 2.dp)
+							) {
+								CompositionLocalProvider(LocalContentColor provides UltraPalette.textPrimary(isDark)) {
+									content()
+								}
+							}
+						}
+					} else {
 						Box(
-							modifier = Modifier
-								.fillMaxWidth()
-								.padding(
-									start = insideMargin.width,
-									end = insideMargin.width,
-									top = insideMargin.height.coerceAtLeast(10.dp),
-									bottom = insideMargin.height.coerceAtLeast(12.dp),
-								)
+							modifier = contentWrapperModifier.padding(vertical = 2.dp)
 						) {
 							CompositionLocalProvider(LocalContentColor provides UltraPalette.textPrimary(isDark)) {
 								content()
