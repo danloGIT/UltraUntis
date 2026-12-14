@@ -105,6 +105,8 @@
 	<string name="feature_settings_category_liquid_glass">Ultra Glass</string>
 	<string name="feature_settings_preference_liquid_glass_enable">Enable Ultra Glass</string>
 	<string name="feature_settings_preference_liquid_glass_enable_desc">Use frosted refracting glass on navigation docks, headers, sheets, and dialogs.</string>
+	<string name="feature_settings_preference_experimental_real_refraction">Experimental: Real Refraction (Ultra Glass)</string>
+	<string name="feature_settings_preference_experimental_real_refraction_desc">Enable live 3D AGSL optical refraction over COUI blur surfaces on supported devices.</string>
 	<string name="feature_settings_preference_liquid_glass_blur">Frosted blur intensity</string>
 	<string name="feature_settings_preference_liquid_glass_blur_desc">Control how frosted and diffused Ultra Glass surfaces look.</string>
 	<string name="feature_settings_category_dynamic_blur">Dynamic / Progressive Blur</string>

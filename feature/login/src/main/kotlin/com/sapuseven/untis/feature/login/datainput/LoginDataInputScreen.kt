@@ -89,19 +89,16 @@ import com.sapuseven.untis.core.ui.functional.None
 import com.sapuseven.untis.feature.login.schoolsearch.SchoolSearchResults
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
-import top.yukonga.miuix.kmp.basic.ButtonDefaults
-import top.yukonga.miuix.kmp.basic.HorizontalDivider
-import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.IconButton
-import top.yukonga.miuix.kmp.basic.SmallTitle
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TextButton
-import top.yukonga.miuix.kmp.basic.TextField
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.glass.Back
-import top.yukonga.miuix.kmp.icon.glass.Scan
-import top.yukonga.miuix.kmp.icon.glass.Search
-import top.yukonga.miuix.kmp.theme.MiuixTheme
+import com.sapuseven.untis.core.ui.common.UltraButtonDefaults
+import com.sapuseven.untis.core.ui.common.UltraHorizontalDivider
+import com.sapuseven.untis.core.ui.common.UltraIcon
+import com.sapuseven.untis.core.ui.common.UltraIconButton
+import com.sapuseven.untis.core.ui.common.UltraTheme
+import com.sapuseven.untis.core.ui.common.UltraSmallTitle
+import com.sapuseven.untis.core.ui.common.UltraText
+import com.sapuseven.untis.core.ui.common.UltraTextButton
+import com.sapuseven.untis.core.ui.common.UltraTextField
+import com.sapuseven.untis.core.ui.common.UltraIcons
 
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
@@ -183,7 +180,7 @@ fun LoginDataInputScreen(
 								if (uiState.isLoading) {
 									SmallCircularProgressIndicator(color = UltraPalette.canvas(isDark))
 								}
-								Text(
+								UltraText(
 									text = stringResource(id = R.string.logindatainput_login),
 									fontSize = 15.sp,
 									fontWeight = FontWeight.SemiBold,
@@ -211,19 +208,19 @@ fun LoginDataInputScreen(
 								else onBackClick()
 							}
 						) {
-							Icon(
-								imageVector = MiuixIcons.Glass.Back,
+							UltraIcon(
+								imageVector = UltraIcons.Back,
 								contentDescription = stringResource(id = R.string.all_back),
-								tint = MiuixTheme.colorScheme.onSurface
+								tint = UltraTheme.colorScheme.onSurface
 							)
 						}
 					},
 					actions = {
 						UltraGlassIconButton(onClick = { viewModel.onCodeScanClick() }) {
-							Icon(
-								imageVector = MiuixIcons.Glass.Scan,
+							UltraIcon(
+								imageVector = UltraIcons.Scan,
 								contentDescription = stringResource(id = R.string.login_scan_code),
-								tint = MiuixTheme.colorScheme.onSurface
+								tint = UltraTheme.colorScheme.onSurface
 							)
 						}
 					}
@@ -275,14 +272,14 @@ fun LoginDataInputScreen(
 							valid = !uiState.validate || uiState.formData.isSchoolNameValid,
 							errorText = stringResource(id = R.string.logindatainput_error_field_empty),
 							trailingIcon = {
-								IconButton(
+								UltraIconButton(
 									enabled = !uiState.isLoading,
 									onClick = { showSchoolSearch = true }
 								) {
-									Icon(
-										imageVector = MiuixIcons.Glass.Search,
+									UltraIcon(
+										imageVector = UltraIcons.Search,
 										contentDescription = stringResource(R.string.login_search_by_school_name_or_address),
-										tint = MiuixTheme.colorScheme.onSurface
+										tint = UltraTheme.colorScheme.onSurface
 									)
 								}
 							},
@@ -309,7 +306,7 @@ fun LoginDataInputScreen(
 							.fillMaxWidth()
 							.padding(horizontal = 12.dp, vertical = 6.dp),
 						icon = {
-							Icon(
+							UltraIcon(
 								painter = painterResource(id = R.drawable.core_ui_error),
 								contentDescription = stringResource(id = R.string.all_error)
 							)
@@ -318,7 +315,7 @@ fun LoginDataInputScreen(
 						messageTextRaw = uiState.errorTextRaw
 					)
 
-					SmallTitle(
+					UltraSmallTitle(
 						text = stringResource(id = R.string.logindatainput_school),
 						textColor = UltraPalette.textSecondary(isDark),
 						insideMargin = PaddingValues(start = 24.dp, end = 24.dp, top = 4.dp, bottom = 8.dp),
@@ -346,14 +343,14 @@ fun LoginDataInputScreen(
 								valid = !uiState.validate || uiState.formData.isSchoolNameValid,
 								errorText = stringResource(id = R.string.logindatainput_error_field_empty),
 								trailingIcon = {
-									IconButton(
+									UltraIconButton(
 										enabled = !uiState.isLoading,
 										onClick = { showSchoolSearch = true }
 									) {
-										Icon(
-											imageVector = MiuixIcons.Glass.Search,
+										UltraIcon(
+											imageVector = UltraIcons.Search,
 											contentDescription = stringResource(R.string.login_search_by_school_name_or_address),
-											tint = MiuixTheme.colorScheme.onSurface
+											tint = UltraTheme.colorScheme.onSurface
 										)
 									}
 								},
@@ -364,7 +361,7 @@ fun LoginDataInputScreen(
 
 					Spacer(Modifier.height(12.dp))
 
-					SmallTitle(
+					UltraSmallTitle(
 						text = stringResource(id = R.string.logindatainput_username),
 						textColor = UltraPalette.textSecondary(isDark),
 						insideMargin = PaddingValues(start = 24.dp, end = 24.dp, top = 4.dp, bottom = 8.dp),
@@ -389,7 +386,7 @@ fun LoginDataInputScreen(
 
 							AnimatedVisibility(visible = !uiState.formData.anonymous) {
 								Column {
-									HorizontalDivider(
+									UltraHorizontalDivider(
 										color = UltraPalette.hairline(isDark),
 										modifier = Modifier.padding(horizontal = 16.dp)
 									)
@@ -458,7 +455,7 @@ fun LoginDataInputScreen(
 
 							AnimatedVisibility(visible = showAdvanced) {
 								Column {
-									HorizontalDivider(
+									UltraHorizontalDivider(
 										color = UltraPalette.hairline(isDark),
 										modifier = Modifier.padding(horizontal = 16.dp)
 									)
@@ -488,9 +485,9 @@ fun LoginDataInputScreen(
 						summary = stringResource(id = R.string.logindatainput_dialog_qrcodeinvalid_text),
 						onDismissRequest = { viewModel.dismissQrCodeError() }
 					) {
-						TextButton(
+						UltraTextButton(
 							text = stringResource(id = R.string.all_ok),
-							colors = ButtonDefaults.textButtonColorsPrimary(),
+							colors = UltraButtonDefaults.textButtonColorsPrimary(),
 							onClick = { viewModel.dismissQrCodeError() },
 							modifier = Modifier.fillMaxWidth()
 						)
@@ -524,7 +521,7 @@ private fun InputField(
 			.fillMaxWidth()
 			.bringIntoViewRequester(bringIntoViewRequester)
 	) {
-		TextField(
+		UltraTextField(
 			value = value,
 			onValueChange = onValueChange,
 			singleLine = true,
@@ -558,10 +555,10 @@ private fun InputField(
 		)
 
 		AnimatedVisibility(visible = !valid) {
-			Text(
+			UltraText(
 				modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-				color = MiuixTheme.colorScheme.error,
-				style = MiuixTheme.textStyles.body2,
+				color = UltraTheme.colorScheme.error,
+				style = UltraTheme.textStyles.body2,
 				text = errorText
 			)
 		}

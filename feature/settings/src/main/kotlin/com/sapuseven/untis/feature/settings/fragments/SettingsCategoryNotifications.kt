@@ -30,7 +30,7 @@ import com.sapuseven.untis.core.ui.preferences.SwitchPreference
 import com.sapuseven.untis.feature.settings.R
 import com.sapuseven.untis.feature.settings.SettingsViewModel
 import kotlinx.coroutines.launch
-import top.yukonga.miuix.kmp.basic.Icon
+import com.sapuseven.untis.core.ui.common.UltraIcon
 
 @OptIn(ExperimentalPermissionsApi::class)
 @Composable
@@ -279,7 +279,7 @@ fun SettingsCategoryNotifications(viewModel: SettingsViewModel) {
 		ListPreference(
 			title = stringResource(com.sapuseven.untis.core.ui.R.string.all_subjects),
 			leadingContent = {
-				Icon(
+				UltraIcon(
 					painter = painterResource(com.sapuseven.untis.core.ui.R.drawable.core_ui_subject),
 					contentDescription = null
 				)
@@ -295,7 +295,7 @@ fun SettingsCategoryNotifications(viewModel: SettingsViewModel) {
 		ListPreference(
 			title = stringResource(com.sapuseven.untis.core.ui.R.string.all_rooms),
 			leadingContent = {
-				Icon(
+				UltraIcon(
 					painter = painterResource(com.sapuseven.untis.core.ui.R.drawable.core_ui_rooms),
 					contentDescription = null
 				)
@@ -311,7 +311,7 @@ fun SettingsCategoryNotifications(viewModel: SettingsViewModel) {
 		ListPreference(
 			title = stringResource(com.sapuseven.untis.core.ui.R.string.all_teachers),
 			leadingContent = {
-				Icon(
+				UltraIcon(
 					painter = painterResource(com.sapuseven.untis.core.ui.R.drawable.core_ui_teachers),
 					contentDescription = null
 				)
@@ -327,7 +327,7 @@ fun SettingsCategoryNotifications(viewModel: SettingsViewModel) {
 		ListPreference(
 			title = stringResource(com.sapuseven.untis.core.ui.R.string.all_classes),
 			leadingContent = {
-				Icon(
+				UltraIcon(
 					painter = painterResource(com.sapuseven.untis.core.ui.R.drawable.core_ui_classes),
 					contentDescription = null
 				)
@@ -585,7 +585,7 @@ fun SettingsCategoryNotifications(viewModel: SettingsViewModel) {
 			title = stringResource(R.string.feature_settings_preference_notifications_clear),
 			onClick = { viewModel.clearNotifications() },
 			leadingContent = {
-				Icon(
+				UltraIcon(
 					painter = painterResource(R.drawable.settings_notifications_clear_all),
 					contentDescription = null
 				)

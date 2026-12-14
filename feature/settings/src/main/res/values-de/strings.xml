@@ -50,6 +50,8 @@
     <string name="feature_settings_category_liquid_glass">Ultra Glass</string>
     <string name="feature_settings_preference_liquid_glass_enable">Ultra Glass aktivieren</string>
     <string name="feature_settings_preference_liquid_glass_enable_desc">Mattiertes, lichtbrechendes Glas für Leisten, Header, Menüs und Dialoge verwenden.</string>
+    <string name="feature_settings_preference_experimental_real_refraction">Experimentell: Echte Lichtbrechung (Ultra Glass)</string>
+    <string name="feature_settings_preference_experimental_real_refraction_desc">Live-3D-AGSL-Lichtbrechung anstelle von COUI-Unschärfeflächen auf unterstützten Geräten aktivieren.</string>
     <string name="feature_settings_preference_liquid_glass_blur">Stärke der Unschärfe</string>
     <string name="feature_settings_preference_liquid_glass_blur_desc">Steuert, wie stark Ultra-Glass-Flächen mattiert erscheinen.</string>
     <string name="feature_settings_success">erfolgreich</string>

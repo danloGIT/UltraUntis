@@ -43,9 +43,9 @@ import com.sapuseven.untis.feature.settings.model.GitHubApi.URL_GITHUB_MAINTAINE
 import com.sapuseven.untis.feature.settings.model.GitHubApi.URL_GITHUB_PRIVACY_POLICY
 import com.sapuseven.untis.feature.settings.model.GitHubApi.URL_GITHUB_REPOSITORY
 import com.sapuseven.untis.feature.settings.navigation.SettingsRoute
-import top.yukonga.miuix.kmp.basic.ButtonDefaults
-import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.TextButton
+import com.sapuseven.untis.core.ui.common.UltraButtonDefaults
+import com.sapuseven.untis.core.ui.common.UltraIcon
+import com.sapuseven.untis.core.ui.common.UltraTextButton
 
 private const val DEVELOPER_UNLOCK_TAP_COUNT = 7
 private const val DEVELOPER_TAP_WINDOW_MS = 2_500L
@@ -130,7 +130,7 @@ fun SettingsCategoryAbout(
 				}
 			},
 			leadingContent = {
-				Icon(
+				UltraIcon(
 					painter = painterResource(R.drawable.feature_settings_info),
 					contentDescription = null
 				)
@@ -146,7 +146,7 @@ fun SettingsCategoryAbout(
 					navController.navigate(SettingsRoute.DeveloperSuite)
 				},
 				leadingContent = {
-					Icon(
+					UltraIcon(
 						painter = painterResource(com.sapuseven.untis.core.ui.R.drawable.core_ui_debug),
 						contentDescription = null,
 						modifier = Modifier.size(22.dp),
@@ -160,7 +160,7 @@ fun SettingsCategoryAbout(
 			summary = "danloGIT / Kardani",
 			onClick = { uriHandler.openUri(URL_GITHUB_MAINTAINER) },
 			leadingContent = {
-				Icon(
+				UltraIcon(
 					painter = painterResource(R.drawable.settings_about_contributor),
 					contentDescription = null
 				)
@@ -172,7 +172,7 @@ fun SettingsCategoryAbout(
 			summary = URL_GITHUB_REPOSITORY.removePrefix("https://github.com/"),
 			onClick = { uriHandler.openUri(URL_GITHUB_REPOSITORY) },
 			leadingContent = {
-				Icon(
+				UltraIcon(
 					painter = painterResource(R.drawable.settings_info_github),
 					contentDescription = null
 				)
@@ -184,7 +184,7 @@ fun SettingsCategoryAbout(
 			summary = stringResource(R.string.feature_settings_preference_info_license_desc),
 			onClick = { uriHandler.openUri("$URL_GITHUB_REPOSITORY/blob/main/LICENSE") },
 			leadingContent = {
-				Icon(
+				UltraIcon(
 					painter = painterResource(R.drawable.settings_info_github),
 					contentDescription = null
 				)
@@ -196,7 +196,7 @@ fun SettingsCategoryAbout(
 			summary = stringResource(R.string.feature_settings_preference_info_contributors_desc),
 			onClick = { externalSourceDialog.value = true },
 			leadingContent = {
-				Icon(
+				UltraIcon(
 					painter = painterResource(R.drawable.settings_about_contributor),
 					contentDescription = null
 				)
@@ -208,7 +208,7 @@ fun SettingsCategoryAbout(
 			summary = stringResource(R.string.feature_settings_preference_info_libraries_desc),
 			onClick = { navController.navigate(SettingsRoute.About.Libraries) },
 			leadingContent = {
-				Icon(
+				UltraIcon(
 					painter = painterResource(R.drawable.settings_about_library),
 					contentDescription = null
 				)
@@ -247,7 +247,7 @@ fun SettingsCategoryAbout(
 				null
 			},
 			leadingContent = {
-				Icon(
+				UltraIcon(
 					painter = painterResource(R.drawable.feature_settings_info),
 					contentDescription = null
 				)
@@ -273,7 +273,7 @@ fun SettingsCategoryAbout(
 			summary = stringResource(R.string.feature_settings_preference_info_thanks_betteruntis_desc),
 			onClick = { uriHandler.openUri("https://github.com/SapuSeven/BetterUntis") },
 			leadingContent = {
-				Icon(
+				UltraIcon(
 					painter = painterResource(R.drawable.settings_about_contributor),
 					contentDescription = null
 				)
@@ -292,19 +292,19 @@ fun SettingsCategoryAbout(
 			verticalArrangement = Arrangement.spacedBy(8.dp),
 			modifier = Modifier.fillMaxWidth()
 		) {
-			TextButton(
+			UltraTextButton(
 				text = stringResource(id = R.string.feature_settings_preference_info_privacy_policy),
 				onClick = { uriHandler.openUri(URL_GITHUB_PRIVACY_POLICY) }
 			)
 
 			Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-				TextButton(
+				UltraTextButton(
 					text = stringResource(id = com.sapuseven.untis.core.ui.R.string.all_cancel),
 					onClick = { externalSourceDialog.value = false }
 				)
-				TextButton(
+				UltraTextButton(
 					text = stringResource(id = com.sapuseven.untis.core.ui.R.string.all_ok),
-					colors = ButtonDefaults.textButtonColorsPrimary(),
+					colors = UltraButtonDefaults.textButtonColorsPrimary(),
 					onClick = {
 						externalSourceDialog.value = false
 						navController.navigate(SettingsRoute.About.Contributors)

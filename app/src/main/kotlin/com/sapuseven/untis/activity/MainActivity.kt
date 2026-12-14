@@ -28,6 +28,7 @@ import com.sapuseven.untis.core.ui.branding.LocalAppBrand
 import com.sapuseven.untis.core.ui.common.DEFAULT_ANIMATION_SPEED_SCALE
 import com.sapuseven.untis.core.ui.common.FAST_ANIMATION_SPEED_SCALE
 import com.sapuseven.untis.core.ui.common.LocalAnimationSpeedScale
+import com.sapuseven.untis.core.ui.common.UltraRootOverlayHost
 import com.sapuseven.untis.core.ui.dev.FpsOverlayHud
 import com.sapuseven.untis.core.ui.dev.LocalDemoMode
 import com.sapuseven.untis.core.ui.glass.LocalLiquidGlassConfig
@@ -132,13 +133,15 @@ class MainActivity : ComponentActivity() {
 						themeColor = themeSettings.themeColor,
 						followSystemDark = themeSettings.followSystemDark,
 					) {
-						Box(modifier = Modifier.fillMaxSize()) {
-							MainApp(startDestination = initialStartDestination)
-							FpsOverlayHud(modifier = Modifier.align(Alignment.TopEnd))
-							UltraUpdateDialog(
-								state = updateState,
-								updater = viewModel.appUpdater,
-							)
+						UltraRootOverlayHost {
+							Box(modifier = Modifier.fillMaxSize()) {
+								MainApp(startDestination = initialStartDestination)
+								FpsOverlayHud(modifier = Modifier.align(Alignment.TopEnd))
+								UltraUpdateDialog(
+									state = updateState,
+									updater = viewModel.appUpdater,
+								)
+							}
 						}
 					}
 				}

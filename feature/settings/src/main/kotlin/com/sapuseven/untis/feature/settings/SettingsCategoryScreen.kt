@@ -18,10 +18,9 @@ import com.sapuseven.untis.core.ui.common.UltraGlassIconButton
 import com.sapuseven.untis.core.ui.common.UltraGlassScaffold
 import com.sapuseven.untis.core.ui.common.UltraGlassTopAppBar
 import com.sapuseven.untis.core.ui.functional.None
-import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.glass.Back
-import top.yukonga.miuix.kmp.theme.MiuixTheme
+import com.sapuseven.untis.core.ui.common.UltraIcon
+import com.sapuseven.untis.core.ui.common.UltraTheme
+import com.sapuseven.untis.core.ui.common.UltraIcons
 
 @Composable
 fun SettingsCategoryScreen(
@@ -37,10 +36,10 @@ fun SettingsCategoryScreen(
 				expandable = false,
 				navigationIcon = {
 					UltraGlassIconButton(onClick = { navController.navigateUp() }) {
-						Icon(
-							imageVector = MiuixIcons.Glass.Back,
+						UltraIcon(
+							imageVector = UltraIcons.Back,
 							contentDescription = stringResource(id = com.sapuseven.untis.core.ui.R.string.all_back),
-							tint = MiuixTheme.colorScheme.onSurface
+							tint = UltraTheme.colorScheme.onSurface
 						)
 					}
 				}

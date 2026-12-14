@@ -22,11 +22,11 @@ import androidx.compose.ui.unit.dp
 import com.sapuseven.untis.R
 import com.sapuseven.untis.core.database.entity.ElementEntity
 import com.sapuseven.untis.core.model.timetable.ElementType
-import top.yukonga.miuix.kmp.basic.HorizontalDivider
-import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.squircle.squircleBackground
-import top.yukonga.miuix.kmp.theme.MiuixTheme
+import com.sapuseven.untis.core.ui.common.UltraHorizontalDivider
+import com.sapuseven.untis.core.ui.common.UltraIcon
+import com.sapuseven.untis.core.ui.common.UltraTheme
+import com.sapuseven.untis.core.ui.common.UltraText
+import com.sapuseven.untis.core.ui.common.ultraSquircleBackground
 
 @Composable
 fun DrawerItems(
@@ -62,26 +62,26 @@ fun DrawerItems(
 				.fillMaxWidth()
 				.padding(horizontal = 12.dp, vertical = 2.dp)
 				.clip(RoundedCornerShape(14.dp))
-				.squircleBackground(
-					color = if (selected) MiuixTheme.colorScheme.primaryContainer.copy(alpha = 0.72f)
+				.ultraSquircleBackground(
+					color = if (selected) UltraTheme.colorScheme.primaryContainer.copy(alpha = 0.72f)
 					else Color.Transparent,
 					cornerRadius = 14.dp
 				)
 				.clickable { onTimetableClick(item) }
 				.padding(horizontal = 16.dp, vertical = 12.dp)
 		) {
-			Icon(
+			UltraIcon(
 				painter = item.icon,
 				contentDescription = null,
-				tint = if (selected) MiuixTheme.colorScheme.primary else MiuixTheme.colorScheme.onSurfaceVariantSummary,
+				tint = if (selected) UltraTheme.colorScheme.primary else UltraTheme.colorScheme.onSurfaceVariantSummary,
 				modifier = Modifier.size(22.dp)
 			)
 			Spacer(Modifier.width(14.dp))
-			Text(
+			UltraText(
 				text = item.label,
-				style = MiuixTheme.textStyles.body1,
+				style = UltraTheme.textStyles.body1,
 				fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
-				color = if (selected) MiuixTheme.colorScheme.onPrimaryContainer else MiuixTheme.colorScheme.onSurface
+				color = if (selected) UltraTheme.colorScheme.onPrimaryContainer else UltraTheme.colorScheme.onSurface
 			)
 		}
 	}
@@ -91,18 +91,18 @@ fun DrawerItems(
 
 @Composable
 fun DrawerDivider() {
-	HorizontalDivider(
-		color = MiuixTheme.colorScheme.dividerLine,
+	UltraHorizontalDivider(
+		color = UltraTheme.colorScheme.dividerLine,
 		modifier = Modifier.padding(vertical = 8.dp)
 	)
 }
 
 @Composable
 fun DrawerText(text: String) {
-	Text(
+	UltraText(
 		text = text,
-		style = MiuixTheme.textStyles.footnote1,
-		color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+		style = UltraTheme.textStyles.footnote1,
+		color = UltraTheme.colorScheme.onSurfaceVariantSummary,
 		modifier = Modifier.padding(start = 28.dp, top = 16.dp, bottom = 8.dp)
 	)
 }

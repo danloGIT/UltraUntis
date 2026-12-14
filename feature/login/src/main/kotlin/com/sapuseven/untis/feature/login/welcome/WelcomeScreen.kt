@@ -87,12 +87,12 @@ import com.sapuseven.untis.core.ui.common.ultraPressScale
 import com.sapuseven.untis.core.ui.glass.layerBackdrop
 import com.sapuseven.untis.core.ui.glass.rememberLayerBackdrop
 import com.sapuseven.untis.core.ui.glass.ultraFrostedBar
-import com.sapuseven.untis.core.ui.glass.ultraLiquidGlass
+import com.sapuseven.untis.core.ui.glass.ultraSurface
 import com.sapuseven.untis.feature.login.R
 import kotlinx.coroutines.launch
-import top.yukonga.miuix.kmp.basic.Slider
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.theme.MiuixTheme
+import com.sapuseven.untis.core.ui.common.UltraTheme
+import com.sapuseven.untis.core.ui.common.UltraSlider
+import com.sapuseven.untis.core.ui.common.UltraText
 import kotlin.math.roundToInt
 
 @OptIn(ExperimentalPermissionsApi::class)
@@ -166,7 +166,7 @@ fun WelcomeScreen(
 									.width(dotWidth)
 									.clip(CircleShape)
 									.background(
-										if (selected) MiuixTheme.colorScheme.primary
+										if (selected) UltraTheme.colorScheme.primary
 										else UltraPalette.textMuted(isDark).copy(alpha = 0.36f)
 									)
 							)
@@ -181,7 +181,7 @@ fun WelcomeScreen(
 							}
 							.padding(horizontal = 12.dp, vertical = 6.dp)
 					) {
-						Text(
+						UltraText(
 							text = stringResource(R.string.welcome_skip),
 							fontSize = 14.sp,
 							fontWeight = FontWeight.Medium,
@@ -338,7 +338,7 @@ fun WelcomeScreen(
 								.height(50.dp)
 								.weight(0.38f)
 								.ultraPressScale(backInteraction, pressedScale = 0.96f)
-								.ultraLiquidGlass(
+								.ultraSurface(
 									backdrop = backdrop,
 									shape = backShape,
 									fallbackColor = UltraPalette.card(isDark),
@@ -357,7 +357,7 @@ fun WelcomeScreen(
 									scope.launch { pagerState.animateScrollToPage(pagerState.currentPage - 1) }
 								}
 						) {
-							Text(
+							UltraText(
 								text = stringResource(R.string.welcome_back),
 								fontSize = 15.sp,
 								fontWeight = FontWeight.Medium,
@@ -376,10 +376,10 @@ fun WelcomeScreen(
 							.weight(1f)
 							.ultraPressScale(nextInteraction, pressedScale = 0.97f)
 							.clip(nextShape)
-							.background(MiuixTheme.colorScheme.primary)
+							.background(UltraTheme.colorScheme.primary)
 							.ultraButtonEdgeGlow(
 								shape = nextShape,
-								glowColor = MiuixTheme.colorScheme.primary,
+								glowColor = UltraTheme.colorScheme.primary,
 								isDark = isDark,
 								intensity = 1.15f,
 							)
@@ -403,15 +403,15 @@ fun WelcomeScreen(
 							},
 							label = "welcomeCtaText",
 						) { finish ->
-							Text(
+							UltraText(
 								text = stringResource(
 									if (finish) R.string.welcome_finish else R.string.welcome_next
 								),
 								fontSize = 15.sp,
 								fontWeight = FontWeight.SemiBold,
 								color = UltraPalette.ensureReadableTextColor(
-									preferred = MiuixTheme.colorScheme.onPrimary,
-									background = MiuixTheme.colorScheme.primary,
+									preferred = UltraTheme.colorScheme.onPrimary,
+									background = UltraTheme.colorScheme.primary,
 									surface = UltraPalette.canvas(isDark),
 								),
 							)
@@ -441,7 +441,7 @@ private fun WelcomeIntroPage(
 		} else {
 			stringResource(R.string.welcome_title_default)
 		}
-		Text(
+		UltraText(
 			text = greeting,
 			fontSize = 27.sp,
 			fontWeight = FontWeight.Bold,
@@ -451,17 +451,17 @@ private fun WelcomeIntroPage(
 
 		if (state.schoolName.isNotBlank()) {
 			Spacer(Modifier.height(8.dp))
-			Text(
+			UltraText(
 				text = state.schoolName,
 				fontSize = 14.sp,
 				fontWeight = FontWeight.Medium,
 				textAlign = TextAlign.Center,
-				color = MiuixTheme.colorScheme.primary,
+				color = UltraTheme.colorScheme.primary,
 			)
 		}
 
 		Spacer(Modifier.height(14.dp))
-		Text(
+		UltraText(
 			text = stringResource(R.string.welcome_subtitle_intro),
 			fontSize = 14.5.sp,
 			lineHeight = 21.sp,
@@ -490,13 +490,13 @@ private fun WelcomeVisualsPage(
 			.verticalScroll(rememberScrollState())
 			.padding(top = topStickyClearance, bottom = 8.dp)
 	) {
-		Text(
+		UltraText(
 			text = stringResource(R.string.welcome_visuals_title),
 			fontSize = 23.sp,
 			fontWeight = FontWeight.Bold,
 			color = UltraPalette.textPrimary(isDark),
 		)
-		Text(
+		UltraText(
 			text = stringResource(R.string.welcome_visuals_desc),
 			fontSize = 13.sp,
 			color = UltraPalette.textSecondary(isDark),
@@ -537,7 +537,7 @@ private fun WelcomeVisualsPage(
 		Box(
 			modifier = Modifier
 				.fillMaxWidth()
-				.ultraLiquidGlass(
+				.ultraSurface(
 					backdrop = backdrop,
 					shape = RoundedCornerShape(22.dp),
 					fallbackColor = UltraPalette.card(isDark),
@@ -559,20 +559,20 @@ private fun WelcomeVisualsPage(
 							horizontalArrangement = Arrangement.SpaceBetween,
 							modifier = Modifier.fillMaxWidth()
 						) {
-							Text(
+							UltraText(
 								text = stringResource(R.string.welcome_feature_ultraglass_blur),
 								fontSize = 13.sp,
 								fontWeight = FontWeight.Medium,
 								color = UltraPalette.textSecondary(isDark),
 							)
-							Text(
+							UltraText(
 								text = "${state.ultraGlassBlur.roundToInt()} dp",
 								fontSize = 13.sp,
 								fontWeight = FontWeight.SemiBold,
-								color = MiuixTheme.colorScheme.primary,
+								color = UltraTheme.colorScheme.primary,
 							)
 						}
-						Slider(
+						UltraSlider(
 							value = state.ultraGlassBlur,
 							onValueChange = onBlurChange,
 							valueRange = 0f..28f,
@@ -623,13 +623,13 @@ private fun WelcomeNotificationsPage(
 			.verticalScroll(rememberScrollState())
 			.padding(top = topStickyClearance, bottom = 8.dp)
 	) {
-		Text(
+		UltraText(
 			text = stringResource(R.string.welcome_alerts_title),
 			fontSize = 23.sp,
 			fontWeight = FontWeight.Bold,
 			color = UltraPalette.textPrimary(isDark),
 		)
-		Text(
+		UltraText(
 			text = stringResource(R.string.welcome_alerts_desc),
 			fontSize = 13.sp,
 			color = UltraPalette.textSecondary(isDark),
@@ -638,7 +638,7 @@ private fun WelcomeNotificationsPage(
 		Box(
 			modifier = Modifier
 				.fillMaxWidth()
-				.ultraLiquidGlass(
+				.ultraSurface(
 					backdrop = backdrop,
 					shape = RoundedCornerShape(22.dp),
 					fallbackColor = UltraPalette.card(isDark),
@@ -715,13 +715,13 @@ private fun WelcomeIdentityPage(
 			.verticalScroll(rememberScrollState())
 			.padding(top = topStickyClearance, bottom = 8.dp)
 	) {
-		Text(
+		UltraText(
 			text = stringResource(R.string.welcome_ready_title),
 			fontSize = 24.sp,
 			fontWeight = FontWeight.Bold,
 			color = UltraPalette.textPrimary(isDark),
 		)
-		Text(
+		UltraText(
 			text = stringResource(R.string.welcome_ready_desc),
 			fontSize = 14.sp,
 			lineHeight = 20.sp,
@@ -731,7 +731,7 @@ private fun WelcomeIdentityPage(
 		Box(
 			modifier = Modifier
 				.fillMaxWidth()
-				.ultraLiquidGlass(
+				.ultraSurface(
 					backdrop = backdrop,
 					shape = RoundedCornerShape(22.dp),
 					fallbackColor = UltraPalette.card(isDark),
@@ -788,7 +788,7 @@ private fun MiniOutlinePreviewCard(
 			}
 			.padding(horizontal = 6.dp)
 	) {
-		Text(
+		UltraText(
 			text = label,
 			fontSize = 11.5.sp,
 			fontWeight = FontWeight.SemiBold,
@@ -813,13 +813,13 @@ private fun WelcomeToggleRow(
 		modifier = Modifier.fillMaxWidth()
 	) {
 		Column(modifier = Modifier.weight(1f)) {
-			Text(
+			UltraText(
 				text = title,
 				fontSize = 14.5.sp,
 				fontWeight = FontWeight.SemiBold,
 				color = UltraPalette.textPrimary(isDark),
 			)
-			Text(
+			UltraText(
 				text = subtitle,
 				fontSize = 12.sp,
 				lineHeight = 16.sp,

@@ -26,10 +26,9 @@ import com.sapuseven.untis.core.ui.preferences.PreferenceGroup
 import com.sapuseven.untis.core.ui.preferences.SliderPreference
 import com.sapuseven.untis.core.ui.preferences.SwitchPreference
 import com.sapuseven.untis.feature.automute.R
-import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.glass.Back
-import top.yukonga.miuix.kmp.theme.MiuixTheme
+import com.sapuseven.untis.core.ui.common.UltraIcon
+import com.sapuseven.untis.core.ui.common.UltraTheme
+import com.sapuseven.untis.core.ui.common.UltraIcons
 
 @RequiresApi(Build.VERSION_CODES.M)
 @Composable
@@ -46,10 +45,10 @@ fun AutoMuteSettings(
 				expandable = false,
 				navigationIcon = {
 					UltraGlassIconButton(onClick = onNavigateBack) {
-						Icon(
-							imageVector = MiuixIcons.Glass.Back,
+						UltraIcon(
+							imageVector = UltraIcons.Back,
 							contentDescription = stringResource(id = com.sapuseven.untis.core.ui.R.string.all_back),
-							tint = MiuixTheme.colorScheme.onSurface
+							tint = UltraTheme.colorScheme.onSurface
 						)
 					}
 				}

@@ -26,9 +26,9 @@ import com.sapuseven.untis.core.ui.common.UltraSurfaceCard
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
-import top.yukonga.miuix.kmp.basic.InfiniteProgressIndicator
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.theme.MiuixTheme
+import com.sapuseven.untis.core.ui.common.UltraInfiniteProgressIndicator
+import com.sapuseven.untis.core.ui.common.UltraTheme
+import com.sapuseven.untis.core.ui.common.UltraText
 
 @OptIn(FlowPreview::class)
 @Composable
@@ -68,16 +68,16 @@ fun SchoolSearchResults(
 						verticalArrangement = Arrangement.spacedBy(2.dp),
 						modifier = Modifier.fillMaxWidth()
 					) {
-						Text(
+						UltraText(
 							text = school.displayName,
-							style = MiuixTheme.textStyles.body1,
+							style = UltraTheme.textStyles.body1,
 							fontWeight = FontWeight.Medium,
 							color = UltraPalette.textPrimary(isDark)
 						)
 						school.address?.let { address ->
-							Text(
+							UltraText(
 								text = address,
-								style = MiuixTheme.textStyles.body2,
+								style = UltraTheme.textStyles.body2,
 								color = UltraPalette.textSecondary(isDark)
 							)
 						}
@@ -92,24 +92,24 @@ fun SchoolSearchResults(
 			modifier = modifier
 		) {
 			if (uiState.isLoading) {
-				InfiniteProgressIndicator(color = MiuixTheme.colorScheme.primary)
+				UltraInfiniteProgressIndicator(color = UltraTheme.colorScheme.primary)
 			} else if (uiState.errorResId != null) {
-				Text(
+				UltraText(
 					text = stringResource(id = uiState.errorResId!!),
-					style = MiuixTheme.textStyles.body1,
-					color = MiuixTheme.colorScheme.onSurfaceVariantSummary
+					style = UltraTheme.textStyles.body1,
+					color = UltraTheme.colorScheme.onSurfaceVariantSummary
 				)
 			} else if (uiState.errorRaw != null) {
-				Text(
+				UltraText(
 					text = uiState.errorRaw!!,
-					style = MiuixTheme.textStyles.body1,
-					color = MiuixTheme.colorScheme.error
+					style = UltraTheme.textStyles.body1,
+					color = UltraTheme.colorScheme.error
 				)
 			} else if (uiState.results.isEmpty()) {
-				Text(
+				UltraText(
 					text = stringResource(id = R.string.login_no_results),
-					style = MiuixTheme.textStyles.body1,
-					color = MiuixTheme.colorScheme.onSurfaceVariantSummary
+					style = UltraTheme.textStyles.body1,
+					color = UltraTheme.colorScheme.onSurfaceVariantSummary
 				)
 			}
 		}

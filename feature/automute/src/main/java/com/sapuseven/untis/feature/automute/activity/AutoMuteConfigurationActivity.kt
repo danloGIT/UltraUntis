@@ -8,7 +8,7 @@ import androidx.activity.enableEdgeToEdge
 import com.sapuseven.untis.core.ui.theme.AppTheme
 import com.sapuseven.untis.feature.automute.ui.AutoMuteSettings
 import dagger.hilt.android.AndroidEntryPoint
-import top.yukonga.miuix.kmp.basic.Text
+import com.sapuseven.untis.core.ui.common.UltraText
 
 @AndroidEntryPoint
 class AutoMuteConfigurationActivity : ComponentActivity() {
@@ -22,7 +22,7 @@ class AutoMuteConfigurationActivity : ComponentActivity() {
 				if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
 					AutoMuteSettings { finish() }
 				} else {
-					Text("Auto-Mute is not supported on this device.")
+					UltraText("Auto-Mute is not supported on this device.")
 				}
 			}
 		}

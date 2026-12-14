@@ -40,8 +40,8 @@ import com.sapuseven.untis.core.ui.theme.UntisAubergine
 import com.sapuseven.untis.feature.settings.R
 import com.sapuseven.untis.feature.settings.SettingsViewModel
 import com.sapuseven.untis.feature.settings.util.withDefault
-import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.theme.MiuixTheme
+import com.sapuseven.untis.core.ui.common.UltraIcon
+import com.sapuseven.untis.core.ui.common.UltraTheme
 
 @Composable
 fun SettingsCategoryStyling(viewModel: SettingsViewModel) {
@@ -54,7 +54,7 @@ fun SettingsCategoryStyling(viewModel: SettingsViewModel) {
 	val currentBrand = AppBrand.fromSettings(disguiseAsUntis, untisLogoVariant)
 
 	val defaultThemeColor = currentBrand.defaultThemeColor
-	val defaultBackgroundRegular = MiuixTheme.colorScheme.primary
+	val defaultBackgroundRegular = UltraTheme.colorScheme.primary
 	val defaultExamOutlineColor = if (isDark) Color(0xFFFFD60A) else Color(0xFFEAB308)
 	val defaultIrregularOutlineColor = if (isDark) Color(0xFFA855F7) else Color(0xFF9333EA)
 	val defaultCancelledOutlineColor = Color(0xFFFF3B30)
@@ -121,6 +121,15 @@ fun SettingsCategoryStyling(viewModel: SettingsViewModel) {
 			onValueChange = { liquidGlassEnable = it },
 		)
 
+		SwitchPreference(
+			title = stringResource(id = R.string.feature_settings_preference_experimental_real_refraction),
+			summary = stringResource(id = R.string.feature_settings_preference_experimental_real_refraction_desc),
+			enabledCondition = { it.liquidGlassEnable },
+			settingsDataSource = viewModel.globalSettingsDataSource,
+			value = { if (it.hasExperimentalRealRefraction()) it.experimentalRealRefraction else false },
+			onValueChange = { experimentalRealRefraction = it },
+		)
+
 		SliderPreference(
 			valueRange = 0f..28f,
 			steps = 27,
@@ -164,7 +173,7 @@ fun SettingsCategoryStyling(viewModel: SettingsViewModel) {
 		ColorPreference(
 			title = stringResource(R.string.feature_settings_preferences_theme_color),
 			leadingContent = {
-				Icon(
+				UltraIcon(
 					painter = painterResource(R.drawable.settings_timetable_format_paint),
 					contentDescription = null
 				)
@@ -196,7 +205,7 @@ fun SettingsCategoryStyling(viewModel: SettingsViewModel) {
 		ListPreference(
 			title = stringResource(R.string.feature_settings_preference_dark_theme),
 			leadingContent = {
-				Icon(
+				UltraIcon(
 					painter = painterResource(R.drawable.settings_timetable_brightness_medium),
 					contentDescription = null
 				)
@@ -212,7 +221,7 @@ fun SettingsCategoryStyling(viewModel: SettingsViewModel) {
 			title = stringResource(R.string.feature_settings_preference_dark_theme_oled),
 			summary = stringResource(R.string.feature_settings_preference_dark_theme_oled_desc),
 			leadingContent = {
-				Icon(
+				UltraIcon(
 					painter = painterResource(R.drawable.settings_timetable_format_oled),
 					contentDescription = null
 				)
@@ -282,7 +291,7 @@ fun SettingsCategoryStyling(viewModel: SettingsViewModel) {
 			title = stringResource(R.string.feature_settings_preference_timetable_colors_reset),
 			summary = stringResource(R.string.feature_settings_preference_timetable_colors_reset_desc),
 			leadingContent = {
-				Icon(
+				UltraIcon(
 					painter = painterResource(R.drawable.settings_reset),
 					contentDescription = null
 				)

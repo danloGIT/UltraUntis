@@ -45,7 +45,7 @@
     public static ** valueOf(java.lang.String);
 }
 
-# Keep Protobuf models, navigation routes, Miuix UI & AGSL glass engine
+# Keep Protobuf models, navigation routes, COUI & AGSL glass engine
 -keep class * extends com.google.protobuf.GeneratedMessageLite { *; }
 -keep class * extends com.google.protobuf.GeneratedMessageLite$Builder { *; }
 -keep class com.sapuseven.compose.protostore.** { *; }
@@ -53,7 +53,7 @@
 -keep class com.sapuseven.untis.core.database.** { *; }
 -keep class com.journeyapps.barcodescanner.** { *; }
 -keep class com.sapuseven.untis.feature.**.navigation.** { *; }
--keep class top.yukonga.miuix.** { *; }
+-keep class io.github.suqi8.coui.** { *; }
 -keep class com.sapuseven.untis.core.ui.glass.** { *; }
 -keep class com.sapuseven.untis.updater.** { *; }
 -keep class com.sapuseven.untis.core.domain.updater.** { *; }

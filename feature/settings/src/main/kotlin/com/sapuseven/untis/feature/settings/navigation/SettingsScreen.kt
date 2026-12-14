@@ -1,7 +1,6 @@
 package com.sapuseven.untis.feature.settings.navigation
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -20,9 +19,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -31,11 +29,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -46,29 +43,23 @@ import com.sapuseven.untis.core.ui.branding.BrandHeroBanner
 import com.sapuseven.untis.core.ui.branding.LocalIsDarkTheme
 import com.sapuseven.untis.core.ui.common.SquircleShape
 import com.sapuseven.untis.core.ui.common.UltraGlassIconButton
-import com.sapuseven.untis.core.ui.common.UltraGlassScaffold
-import com.sapuseven.untis.core.ui.common.UltraGlassTopAppBar
 import com.sapuseven.untis.core.ui.common.UltraHaptic
+import com.sapuseven.untis.core.ui.common.UltraHorizontalDivider
+import com.sapuseven.untis.core.ui.common.UltraIcon
+import com.sapuseven.untis.core.ui.common.UltraIcons
 import com.sapuseven.untis.core.ui.common.UltraPalette
+import com.sapuseven.untis.core.ui.common.UltraSettingsSearchScaffold
 import com.sapuseven.untis.core.ui.common.UltraSurfaceCard
+import com.sapuseven.untis.core.ui.common.UltraText
+import com.sapuseven.untis.core.ui.common.UltraTheme
 import com.sapuseven.untis.core.ui.common.rememberUltraHaptics
 import com.sapuseven.untis.core.ui.common.ultraEntrance
-import com.sapuseven.untis.core.ui.functional.None
 import com.sapuseven.untis.feature.settings.R
 import com.sapuseven.untis.feature.settings.ResolvedSettingsSearchEntry
 import com.sapuseven.untis.feature.settings.SettingsCategory
 import com.sapuseven.untis.feature.settings.SettingsSearchCatalog
 import com.sapuseven.untis.feature.settings.SettingsViewModel
 import com.sapuseven.untis.feature.settings.filterSettingsSearch
-import top.yukonga.miuix.kmp.basic.HorizontalDivider
-import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.glass.Back
-import top.yukonga.miuix.kmp.icon.glass.ChevronForward
-import top.yukonga.miuix.kmp.icon.glass.Close
-import top.yukonga.miuix.kmp.icon.glass.Search
-import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
 fun SettingsScreen(
@@ -78,9 +69,12 @@ fun SettingsScreen(
 ) {
 	val isDark = LocalIsDarkTheme.current
 	val context = LocalContext.current
+	val focusManager = LocalFocusManager.current
 	val performHaptic = rememberUltraHaptics()
-	val listState = rememberLazyListState()
+	val pageListState = rememberLazyListState()
+	val resultsListState = rememberLazyListState()
 	val developerUnlocked by viewModel.developerModeUnlocked.collectAsStateWithLifecycle()
+	var searching by rememberSaveable { mutableStateOf(false) }
 	var searchQuery by rememberSaveable { mutableStateOf("") }
 
 	val resolvedEntries = remember(context) {
@@ -102,237 +96,194 @@ fun SettingsScreen(
 			developerUnlocked = developerUnlocked,
 		)
 	}
-	val isSearching = searchQuery.isNotBlank()
 
-	UltraGlassScaffold(
-		topBar = {
-			UltraGlassTopAppBar(
-				title = stringResource(id = R.string.feature_settings_activity_title_settings),
-				expandable = false,
-				navigationIcon = {
-					UltraGlassIconButton(onClick = onBackPressed) {
-						Icon(
-							imageVector = MiuixIcons.Glass.Back,
-							contentDescription = stringResource(id = com.sapuseven.untis.core.ui.R.string.all_back),
-							tint = UltraPalette.textPrimary(isDark)
-						)
-					}
-				},
-				bottomContent = {
-					val fieldShape = remember { SquircleShape(14.dp) }
-					Row(
-						verticalAlignment = Alignment.CenterVertically,
-						modifier = Modifier
-							.fillMaxWidth()
-							.padding(start = 12.dp, end = 12.dp, bottom = 10.dp)
-							.clip(fieldShape)
-							.background(UltraPalette.raised(isDark).copy(alpha = if (isDark) 0.90f else 0.92f))
-							.border(0.75.dp, UltraPalette.hairline(isDark), fieldShape)
-							.padding(horizontal = 12.dp, vertical = 10.dp),
-					) {
-						Icon(
-							imageVector = MiuixIcons.Glass.Search,
-							contentDescription = null,
-							tint = UltraPalette.textMuted(isDark),
-							modifier = Modifier.size(18.dp),
-						)
-						Spacer(Modifier.width(10.dp))
-						Box(modifier = Modifier.weight(1f)) {
-							if (searchQuery.isEmpty()) {
-								Text(
-									text = stringResource(id = R.string.feature_settings_search_placeholder),
-									fontSize = 14.sp,
-									color = UltraPalette.textMuted(isDark),
-									maxLines = 1,
-									overflow = TextOverflow.Ellipsis,
-								)
-							}
-							BasicTextField(
-								value = searchQuery,
-								onValueChange = { searchQuery = it },
-								singleLine = true,
-								cursorBrush = SolidColor(MiuixTheme.colorScheme.primary),
-								textStyle = TextStyle(
-									color = UltraPalette.textPrimary(isDark),
-									fontSize = 14.sp,
-									fontWeight = FontWeight.Medium,
-								),
-								modifier = Modifier.fillMaxWidth(),
-							)
-						}
-						if (searchQuery.isNotEmpty()) {
-							Spacer(Modifier.width(8.dp))
-							Box(
-								contentAlignment = Alignment.Center,
-								modifier = Modifier
-									.size(22.dp)
-									.clip(CircleShape)
-									.background(UltraPalette.hairline(isDark))
-									.clickable {
-										performHaptic(UltraHaptic.Tick)
-										searchQuery = ""
-									},
-							) {
-								Icon(
-									imageVector = MiuixIcons.Glass.Close,
-									contentDescription = stringResource(id = R.string.feature_settings_search_clear),
-									tint = UltraPalette.textPrimary(isDark),
-									modifier = Modifier.size(14.dp),
-								)
-							}
-						}
-					}
-				},
-			)
+	LaunchedEffect(resultsListState.isScrollInProgress) {
+		if (resultsListState.isScrollInProgress) {
+			focusManager.clearFocus()
+		}
+	}
+
+	UltraSettingsSearchScaffold(
+		title = stringResource(id = R.string.feature_settings_activity_title_settings),
+		query = searchQuery,
+		onQueryChange = { searchQuery = it },
+		searching = searching,
+		onSearchingChange = { next ->
+			searching = next
+			if (!next) searchQuery = ""
 		},
-		contentWindowInsets = WindowInsets.None
-	) { innerPadding ->
+		searchPlaceholder = stringResource(id = R.string.feature_settings_search_placeholder),
+		cancelText = stringResource(id = com.sapuseven.untis.core.ui.R.string.all_cancel),
+		onBackPressed = onBackPressed,
+		navigationIcon = {
+			UltraGlassIconButton(onClick = onBackPressed) {
+				UltraIcon(
+					imageVector = UltraIcons.Back,
+					contentDescription = stringResource(id = com.sapuseven.untis.core.ui.R.string.all_back),
+					tint = UltraPalette.textPrimary(isDark)
+				)
+			}
+		},
+	) { innerPadding, _, searchState, listContentModifier, searchResultsModifier ->
 		val bottomInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
-		LazyColumn(
-			state = listState,
-			verticalArrangement = Arrangement.spacedBy(12.dp),
-			modifier = Modifier.fillMaxSize(),
-			contentPadding = PaddingValues(
-				start = 12.dp,
-				end = 12.dp,
-				top = innerPadding.calculateTopPadding() + 8.dp,
-				bottom = innerPadding.calculateBottomPadding() + bottomInset + 20.dp,
-			)
-		) {
-			if (isSearching) {
-				if (searchResults.isEmpty()) {
+		val basePadding = PaddingValues(
+			start = 12.dp,
+			end = 12.dp,
+			top = innerPadding.calculateTopPadding() + 8.dp,
+			bottom = innerPadding.calculateBottomPadding() + bottomInset + 20.dp,
+		)
+		Box(modifier = Modifier.fillMaxSize()) {
+			if (searchState.isContentVisible) {
+				LazyColumn(
+					state = pageListState,
+					verticalArrangement = Arrangement.spacedBy(12.dp),
+					modifier = listContentModifier.fillMaxSize(),
+					contentPadding = basePadding,
+				) {
 					item {
-						UltraSurfaceCard(
-							cornerRadius = 16.dp,
-							insideMargin = PaddingValues(horizontal = 20.dp, vertical = 28.dp),
-							modifier = Modifier.fillMaxWidth(),
-						) {
-							Text(
-								text = stringResource(id = R.string.feature_settings_search_empty),
-								fontSize = 14.sp,
-								color = UltraPalette.textSecondary(isDark),
-								modifier = Modifier.align(Alignment.CenterHorizontally),
-							)
-						}
+						BrandHeroBanner(
+							subtitle = stringResource(id = R.string.feature_settings_brand_hero_subtitle),
+							onClick = { onNavigate(SettingsRoute.Styling) },
+							modifier = Modifier
+								.fillMaxWidth()
+								.ultraEntrance(index = 0),
+						)
 					}
-				} else {
+
 					item {
 						UltraSurfaceCard(
 							cornerRadius = 16.dp,
 							insideMargin = PaddingValues(0.dp),
-							modifier = Modifier.fillMaxWidth(),
+							modifier = Modifier
+								.fillMaxWidth()
+								.ultraEntrance(index = 1),
 						) {
-							searchResults.forEachIndexed { idx, entry ->
-								SettingsSearchResultRow(
-									entry = entry,
-									showDivider = idx < searchResults.lastIndex,
-									onClick = {
-										performHaptic(UltraHaptic.Tap)
-										onNavigate(entry.route)
-									},
-								)
-							}
+							SettingsCategory(
+								key = SettingsRoute.General,
+								title = stringResource(id = R.string.feature_settings_preferences_general),
+								summary = stringResource(id = R.string.feature_settings_preferences_general_summary),
+								icon = {
+									UltraIcon(
+										painter = painterResource(id = R.drawable.feature_settings_general),
+										contentDescription = null
+									)
+								},
+								showDivider = true,
+								onNavigate = onNavigate,
+							)
+
+							SettingsCategory(
+								key = SettingsRoute.Styling,
+								title = stringResource(id = R.string.feature_settings_preferences_styling),
+								summary = stringResource(id = R.string.feature_settings_preferences_styling_summary),
+								icon = {
+									UltraIcon(
+										painter = painterResource(id = R.drawable.settings_styling),
+										contentDescription = null
+									)
+								},
+								showDivider = true,
+								onNavigate = onNavigate,
+							)
+
+							SettingsCategory(
+								key = SettingsRoute.Timetable(),
+								title = stringResource(id = R.string.feature_settings_preferences_timetable),
+								summary = stringResource(id = R.string.feature_settings_preferences_timetable_summary),
+								icon = {
+									UltraIcon(
+										painter = painterResource(id = R.drawable.settings_timetable),
+										contentDescription = null
+									)
+								},
+								showDivider = true,
+								onNavigate = onNavigate,
+							)
+
+							SettingsCategory(
+								key = SettingsRoute.Notifications,
+								title = stringResource(id = R.string.feature_settings_preferences_notifications),
+								summary = stringResource(id = R.string.feature_settings_preferences_notifications_summary),
+								icon = {
+									UltraIcon(
+										painter = painterResource(id = R.drawable.settings_notifications),
+										contentDescription = null
+									)
+								},
+								showDivider = false,
+								onNavigate = onNavigate,
+							)
+						}
+					}
+
+					item {
+						UltraSurfaceCard(
+							cornerRadius = 16.dp,
+							insideMargin = PaddingValues(0.dp),
+							modifier = Modifier
+								.fillMaxWidth()
+								.ultraEntrance(index = 2),
+						) {
+							SettingsCategory(
+								key = SettingsRoute.About,
+								title = stringResource(id = R.string.feature_settings_preferences_info),
+								summary = stringResource(id = R.string.feature_settings_preferences_info_summary),
+								icon = {
+									UltraIcon(
+										painter = painterResource(id = R.drawable.feature_settings_info),
+										contentDescription = null
+									)
+								},
+								showDivider = false,
+								onNavigate = onNavigate,
+							)
 						}
 					}
 				}
-			} else {
-				item {
-					BrandHeroBanner(
-						subtitle = stringResource(id = R.string.feature_settings_brand_hero_subtitle),
-						onClick = { onNavigate(SettingsRoute.Styling) },
-						modifier = Modifier
-							.fillMaxWidth()
-							.ultraEntrance(index = 0),
-					)
-				}
+			}
 
-				item {
-					UltraSurfaceCard(
-						cornerRadius = 16.dp,
-						insideMargin = PaddingValues(0.dp),
-						modifier = Modifier
-							.fillMaxWidth()
-							.ultraEntrance(index = 1),
-					) {
-						SettingsCategory(
-							key = SettingsRoute.General,
-							title = stringResource(id = R.string.feature_settings_preferences_general),
-							summary = stringResource(id = R.string.feature_settings_preferences_general_summary),
-							icon = {
-								Icon(
-									painter = painterResource(id = R.drawable.feature_settings_general),
-									contentDescription = null
+			if (searchState.isResultsVisible) {
+				LazyColumn(
+					state = resultsListState,
+					verticalArrangement = Arrangement.spacedBy(12.dp),
+					modifier = searchResultsModifier.fillMaxSize(),
+					contentPadding = basePadding,
+				) {
+					if (searchResults.isEmpty()) {
+						item {
+							UltraSurfaceCard(
+								cornerRadius = 16.dp,
+								insideMargin = PaddingValues(horizontal = 20.dp, vertical = 28.dp),
+								modifier = Modifier.fillMaxWidth(),
+							) {
+								UltraText(
+									text = stringResource(id = R.string.feature_settings_search_empty),
+									fontSize = 14.sp,
+									color = UltraPalette.textSecondary(isDark),
+									modifier = Modifier.align(Alignment.CenterHorizontally),
 								)
-							},
-							showDivider = true,
-							onNavigate = onNavigate,
-						)
-
-						SettingsCategory(
-							key = SettingsRoute.Styling,
-							title = stringResource(id = R.string.feature_settings_preferences_styling),
-							summary = stringResource(id = R.string.feature_settings_preferences_styling_summary),
-							icon = {
-								Icon(
-									painter = painterResource(id = R.drawable.settings_styling),
-									contentDescription = null
-								)
-							},
-							showDivider = true,
-							onNavigate = onNavigate,
-						)
-
-						SettingsCategory(
-							key = SettingsRoute.Timetable(),
-							title = stringResource(id = R.string.feature_settings_preferences_timetable),
-							summary = stringResource(id = R.string.feature_settings_preferences_timetable_summary),
-							icon = {
-								Icon(
-									painter = painterResource(id = R.drawable.settings_timetable),
-									contentDescription = null
-								)
-							},
-							showDivider = true,
-							onNavigate = onNavigate,
-						)
-
-						SettingsCategory(
-							key = SettingsRoute.Notifications,
-							title = stringResource(id = R.string.feature_settings_preferences_notifications),
-							summary = stringResource(id = R.string.feature_settings_preferences_notifications_summary),
-							icon = {
-								Icon(
-									painter = painterResource(id = R.drawable.settings_notifications),
-									contentDescription = null
-								)
-							},
-							showDivider = false,
-							onNavigate = onNavigate,
-						)
-					}
-				}
-
-				item {
-					UltraSurfaceCard(
-						cornerRadius = 16.dp,
-						insideMargin = PaddingValues(0.dp),
-						modifier = Modifier
-							.fillMaxWidth()
-							.ultraEntrance(index = 2),
-					) {
-						SettingsCategory(
-							key = SettingsRoute.About,
-							title = stringResource(id = R.string.feature_settings_preferences_info),
-							summary = stringResource(id = R.string.feature_settings_preferences_info_summary),
-							icon = {
-								Icon(
-									painter = painterResource(id = R.drawable.feature_settings_info),
-									contentDescription = null
-								)
-							},
-							showDivider = false,
-							onNavigate = onNavigate,
-						)
+							}
+						}
+					} else {
+						item {
+							UltraSurfaceCard(
+								cornerRadius = 16.dp,
+								insideMargin = PaddingValues(0.dp),
+								modifier = Modifier.fillMaxWidth(),
+							) {
+								searchResults.forEachIndexed { idx, entry ->
+									SettingsSearchResultRow(
+										entry = entry,
+										showDivider = idx < searchResults.lastIndex,
+										onClick = {
+											performHaptic(UltraHaptic.Tap)
+											focusManager.clearFocus()
+											onNavigate(entry.route)
+										},
+									)
+								}
+							}
+						}
 					}
 				}
 			}
@@ -358,7 +309,7 @@ private fun SettingsSearchResultRow(
 				.padding(horizontal = 16.dp, vertical = 12.dp),
 		) {
 			Column(modifier = Modifier.weight(1f)) {
-				Text(
+				UltraText(
 					text = entry.title,
 					fontSize = 15.sp,
 					fontWeight = FontWeight.Medium,
@@ -368,7 +319,7 @@ private fun SettingsSearchResultRow(
 				)
 				if (entry.summary.isNotBlank()) {
 					Spacer(Modifier.height(2.dp))
-					Text(
+					UltraText(
 						text = entry.summary,
 						fontSize = 12.5.sp,
 						color = UltraPalette.textSecondary(isDark),
@@ -377,22 +328,22 @@ private fun SettingsSearchResultRow(
 					)
 				}
 				Spacer(Modifier.height(6.dp))
-				Text(
+				UltraText(
 					text = entry.categoryTitle,
 					fontSize = 11.sp,
 					fontWeight = FontWeight.SemiBold,
-					color = MiuixTheme.colorScheme.primary,
+					color = UltraTheme.colorScheme.primary,
 					modifier = Modifier
 						.clip(badgeShape)
-						.background(MiuixTheme.colorScheme.primary.copy(alpha = 0.12f))
+						.background(UltraTheme.colorScheme.primary.copy(alpha = 0.12f))
 						.padding(horizontal = 7.dp, vertical = 2.dp),
 				)
 			}
 
 			Spacer(Modifier.width(10.dp))
 
-			Icon(
-				imageVector = MiuixIcons.Glass.ChevronForward,
+			UltraIcon(
+				imageVector = UltraIcons.ChevronForward,
 				contentDescription = null,
 				tint = UltraPalette.textMuted(isDark),
 				modifier = Modifier.size(16.dp),
@@ -400,7 +351,7 @@ private fun SettingsSearchResultRow(
 		}
 
 		if (showDivider) {
-			HorizontalDivider(
+			UltraHorizontalDivider(
 				color = UltraPalette.hairline(isDark),
 				modifier = Modifier.padding(horizontal = 16.dp),
 			)

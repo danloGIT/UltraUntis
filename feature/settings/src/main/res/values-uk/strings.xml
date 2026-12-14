@@ -98,6 +98,8 @@
     <string name="feature_settings_category_liquid_glass">Ultra Glass</string>
     <string name="feature_settings_preference_liquid_glass_enable">Увімкнути Ultra Glass</string>
     <string name="feature_settings_preference_liquid_glass_enable_desc">Застосовувати матове заломлююче скло на панелях навігації, заголовках, аркушах і діалогах.</string>
+    <string name="feature_settings_preference_experimental_real_refraction">Експериментально: справжнє заломлення (Ultra Glass)</string>
+    <string name="feature_settings_preference_experimental_real_refraction_desc">Увімкнути 3D-заломлення AGSL у реальному часі замість розмиття COUI на підтримуваних пристроях.</string>
     <string name="feature_settings_preference_liquid_glass_blur">Інтенсивність матового розмиття</string>
     <string name="feature_settings_preference_liquid_glass_blur_desc">Керуйте рівнем матовості та розмиття поверхонь Ultra Glass.</string>
     <string name="feature_settings_elementpicker_hint_search">Пошук…</string>

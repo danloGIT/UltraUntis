@@ -19,7 +19,7 @@ import com.sapuseven.untis.feature.settings.R
 import com.sapuseven.untis.feature.settings.SettingsViewModel
 import kotlinx.coroutines.launch
 import com.sapuseven.untis.feature.settings.preference.ElementPickerPreference
-import top.yukonga.miuix.kmp.basic.Icon
+import com.sapuseven.untis.core.ui.common.UltraIcon
 import kotlin.math.roundToInt
 
 @Composable
@@ -36,7 +36,7 @@ fun SettingsCategoryTimetable(
 		ElementPickerPreference(
 			title = stringResource(R.string.feature_settings_preference_timetable_personal_timetable),
 			leadingContent = {
-				Icon(
+				UltraIcon(
 					painter = painterResource(id = R.drawable.settings_account_personal),
 					contentDescription = null
 				)
@@ -52,7 +52,7 @@ fun SettingsCategoryTimetable(
 			title = stringResource(R.string.feature_settings_preference_timetable_hide_timestamps),
 			summary = stringResource(R.string.feature_settings_preference_timetable_hide_timestamps_desc),
 			leadingContent = {
-				Icon(
+				UltraIcon(
 					painter = painterResource(id = R.drawable.settings_hide_timestamps),
 					contentDescription = null
 				)
@@ -65,7 +65,7 @@ fun SettingsCategoryTimetable(
 		SwitchPreference(
 			title = stringResource(R.string.feature_settings_preference_timetable_hide_cancelled),
 			leadingContent = {
-				Icon(
+				UltraIcon(
 					painter = painterResource(id = R.drawable.settings_hide_cancelled),
 					contentDescription = null
 				)
@@ -79,7 +79,7 @@ fun SettingsCategoryTimetable(
 			title = stringResource(R.string.feature_settings_preference_timetable_substitutions_irregular),
 			summary = stringResource(R.string.feature_settings_preference_timetable_substitutions_irregular_desc),
 			leadingContent = {
-				Icon(
+				UltraIcon(
 					painter = painterResource(id = R.drawable.settings_detect_irregular),
 					contentDescription = null
 				)
@@ -92,7 +92,7 @@ fun SettingsCategoryTimetable(
 		SwitchPreference(
 			title = stringResource(R.string.feature_settings_preference_timetable_zoom_gesture),
 			leadingContent = {
-				Icon(
+				UltraIcon(
 					painter = painterResource(id = R.drawable.settings_zoom_gesture),
 					contentDescription = null
 				)
@@ -105,7 +105,7 @@ fun SettingsCategoryTimetable(
 		NumericInputPreference(
 			title = stringResource(R.string.feature_settings_preference_timetable_zoom_level),
 			leadingContent = {
-				Icon(
+				UltraIcon(
 					painter = painterResource(R.drawable.settings_zoom_level),
 					contentDescription = null
 				)
@@ -141,7 +141,7 @@ fun SettingsCategoryTimetable(
 		RangeInputPreference(
 			title = stringResource(R.string.feature_settings_preference_timetable_range),
 			leadingContent = {
-				Icon(
+				UltraIcon(
 					painter = painterResource(id = R.drawable.settings_timetable_range),
 					contentDescription = null
 				)
@@ -155,7 +155,7 @@ fun SettingsCategoryTimetable(
 			title = stringResource(R.string.feature_settings_preference_timetable_range_index_reset),
 			summary = stringResource(R.string.feature_settings_preference_timetable_range_index_reset_desc),
 			leadingContent = {
-				Icon(
+				UltraIcon(
 					painter = painterResource(id = R.drawable.settings_timetable_range_reset),
 					contentDescription = null
 				)
@@ -170,7 +170,7 @@ fun SettingsCategoryTimetable(
 		NumericInputPreference(
 			title = stringResource(R.string.feature_settings_preference_timetable_item_padding),
 			leadingContent = {
-				Icon(
+				UltraIcon(
 					painter = painterResource(R.drawable.settings_timetable_padding),
 					contentDescription = null
 				)
@@ -184,7 +184,7 @@ fun SettingsCategoryTimetable(
 		NumericInputPreference(
 			title = stringResource(R.string.feature_settings_preference_timetable_item_corner_radius),
 			leadingContent = {
-				Icon(
+				UltraIcon(
 					painter = painterResource(R.drawable.settings_timetable_rounded_corner),
 					contentDescription = null
 				)
@@ -200,7 +200,7 @@ fun SettingsCategoryTimetable(
 		SwitchPreference(
 			title = stringResource(R.string.feature_settings_preference_timetable_centered_lesson_info),
 			leadingContent = {
-				Icon(
+				UltraIcon(
 					painter = painterResource(R.drawable.settings_timetable_align_center),
 					contentDescription = null
 				)
@@ -213,7 +213,7 @@ fun SettingsCategoryTimetable(
 		SwitchPreference(
 			title = stringResource(R.string.feature_settings_preference_timetable_bold_lesson_name),
 			leadingContent = {
-				Icon(
+				UltraIcon(
 					painter = painterResource(R.drawable.settings_timetable_format_bold),
 					contentDescription = null
 				)
@@ -226,7 +226,7 @@ fun SettingsCategoryTimetable(
 		NumericInputPreference(
 			title = stringResource(R.string.feature_settings_preference_timetable_lesson_name_font_size),
 			leadingContent = {
-				Icon(
+				UltraIcon(
 					painter = painterResource(R.drawable.settings_timetable_font_size),
 					contentDescription = null
 				)
@@ -240,7 +240,7 @@ fun SettingsCategoryTimetable(
 		NumericInputPreference(
 			title = stringResource(R.string.feature_settings_preference_timetable_lesson_info_font_size),
 			leadingContent = {
-				Icon(
+				UltraIcon(
 					painter = painterResource(R.drawable.settings_timetable_font_size),
 					contentDescription = null
 				)

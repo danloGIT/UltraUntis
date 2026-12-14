@@ -18,7 +18,7 @@ import com.sapuseven.untis.core.ui.preferences.Preference
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
-import top.yukonga.miuix.kmp.basic.Text
+import com.sapuseven.untis.core.ui.common.UltraText
 
 @Composable
 fun <Model : MessageLite, ModelBuilder : MessageLite.Builder> ElementPickerPreference(
@@ -56,7 +56,7 @@ fun <Model : MessageLite, ModelBuilder : MessageLite.Builder> ElementPickerPrefe
 
 	if (showDialog) {
 		ElementPickerDialog(
-			title = { Text(title) },
+			title = { UltraText(title) },
 			elements = elements,
 			onDismiss = { showDialog = false },
 			onSelect = { element ->

@@ -38,8 +38,8 @@ import com.sapuseven.untis.core.ui.preferences.SliderPreference
 import com.sapuseven.untis.core.ui.preferences.SwitchPreference
 import com.sapuseven.untis.feature.settings.R
 import com.sapuseven.untis.feature.settings.SettingsViewModel
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.theme.MiuixTheme
+import com.sapuseven.untis.core.ui.common.UltraTheme
+import com.sapuseven.untis.core.ui.common.UltraText
 import java.util.Locale
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -98,13 +98,13 @@ fun SettingsCategoryDeveloper(
 					.border(1.dp, UltraPalette.hairline(isDark), SquircleShape(12.dp))
 					.padding(12.dp),
 			) {
-				Text(
+				UltraText(
 					text = "Last Run • ${summary.target.label}",
 					fontSize = 13.sp,
 					fontWeight = FontWeight.SemiBold,
-					color = MiuixTheme.colorScheme.primary,
+					color = UltraTheme.colorScheme.primary,
 				)
-				Text(
+				UltraText(
 					text = String.format(
 						Locale.US,
 						"Avg %.1f FPS  •  Min %.1f FPS  •  p95 %.1f ms\nFrames: %d  •  Jank (>18ms): %d",
@@ -335,15 +335,15 @@ private fun StressPresetChip(
 	onClick: () -> Unit,
 ) {
 	val shape = SquircleShape(10.dp)
-	Text(
+	UltraText(
 		text = label,
 		fontSize = 12.sp,
 		fontWeight = FontWeight.SemiBold,
-		color = MiuixTheme.colorScheme.primary,
+		color = UltraTheme.colorScheme.primary,
 		modifier = Modifier
 			.clip(shape)
-			.background(MiuixTheme.colorScheme.primary.copy(alpha = 0.14f))
-			.border(1.dp, MiuixTheme.colorScheme.primary.copy(alpha = 0.28f), shape)
+			.background(UltraTheme.colorScheme.primary.copy(alpha = 0.14f))
+			.border(1.dp, UltraTheme.colorScheme.primary.copy(alpha = 0.28f), shape)
 			.clickable(onClick = onClick)
 			.padding(horizontal = 11.dp, vertical = 7.dp),
 	)

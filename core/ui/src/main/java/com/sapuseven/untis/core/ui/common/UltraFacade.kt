@@ -12,6 +12,8 @@ import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.union
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.text.InlineTextContent
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
@@ -25,6 +27,7 @@ import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.graphics.takeOrElse
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -455,27 +458,57 @@ fun UltraText(
 	softWrap: Boolean = true,
 	maxLines: Int = Int.MAX_VALUE,
 	minLines: Int = 1,
+	inlineContent: Map<String, InlineTextContent> = emptyMap(),
 	onTextLayout: ((TextLayoutResult) -> Unit)? = null,
 	style: TextStyle = COUITheme.textStyles.bodyL,
-) = Text(
-	text = text,
-	modifier = modifier,
-	color = color,
-	fontSize = fontSize,
-	fontStyle = fontStyle,
-	fontWeight = fontWeight,
-	fontFamily = fontFamily,
-	letterSpacing = letterSpacing,
-	textDecoration = textDecoration,
-	textAlign = textAlign,
-	lineHeight = lineHeight,
-	overflow = overflow,
-	softWrap = softWrap,
-	maxLines = maxLines,
-	minLines = minLines,
-	onTextLayout = onTextLayout ?: {},
-	style = style,
-)
+) {
+	if (inlineContent.isEmpty()) {
+		Text(
+			text = text,
+			modifier = modifier,
+			color = color,
+			fontSize = fontSize,
+			fontStyle = fontStyle,
+			fontWeight = fontWeight,
+			fontFamily = fontFamily,
+			letterSpacing = letterSpacing,
+			textDecoration = textDecoration,
+			textAlign = textAlign,
+			lineHeight = lineHeight,
+			overflow = overflow,
+			softWrap = softWrap,
+			maxLines = maxLines,
+			minLines = minLines,
+			onTextLayout = onTextLayout ?: {},
+			style = style,
+		)
+	} else {
+		val textColor = color.takeOrElse { style.color.takeOrElse { LocalUltraContentColor.current } }
+		BasicText(
+			text = text,
+			modifier = modifier,
+			style = style.merge(
+				TextStyle(
+					color = textColor,
+					fontSize = fontSize,
+					fontWeight = fontWeight,
+					textAlign = textAlign ?: TextAlign.Unspecified,
+					lineHeight = lineHeight,
+					fontFamily = fontFamily,
+					textDecoration = textDecoration,
+					fontStyle = fontStyle,
+					letterSpacing = letterSpacing,
+				)
+			),
+			onTextLayout = onTextLayout,
+			overflow = overflow,
+			softWrap = softWrap,
+			maxLines = maxLines,
+			minLines = minLines,
+			inlineContent = inlineContent,
+		)
+	}
+}
 
 @Composable
 fun UltraIcon(

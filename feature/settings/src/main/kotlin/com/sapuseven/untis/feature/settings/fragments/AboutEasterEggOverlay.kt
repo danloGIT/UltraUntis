@@ -66,11 +66,10 @@ import com.sapuseven.untis.core.ui.common.UltraGlassIconButton
 import com.sapuseven.untis.core.ui.common.UltraPalette
 import com.sapuseven.untis.core.ui.common.ultraDuration
 import com.sapuseven.untis.core.ui.common.ultraSpring
-import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.glass.Close
-import top.yukonga.miuix.kmp.theme.MiuixTheme
+import com.sapuseven.untis.core.ui.common.UltraIcon
+import com.sapuseven.untis.core.ui.common.UltraTheme
+import com.sapuseven.untis.core.ui.common.UltraText
+import com.sapuseven.untis.core.ui.common.UltraIcons
 import kotlin.math.abs
 
 private val MANIFESTO_PARAGRAPHS = listOf(
@@ -146,7 +145,7 @@ internal fun AboutEasterEggOverlay(
 							focalY = focalY,
 							maxDistPx = maxDistPx,
 						) { _ ->
-							Text(
+							UltraText(
 								text = paragraph,
 								fontSize = 19.sp,
 								lineHeight = 30.sp,
@@ -202,8 +201,8 @@ internal fun AboutEasterEggOverlay(
 						.padding(top = 12.dp, end = 16.dp)
 				) {
 					UltraGlassIconButton(onClick = onDismiss) {
-						Icon(
-							imageVector = MiuixIcons.Glass.Close,
+						UltraIcon(
+							imageVector = UltraIcons.Close,
 							contentDescription = stringResource(id = com.sapuseven.untis.core.ui.R.string.core_ui_action_close),
 							tint = UltraPalette.textPrimary(isDark),
 						)
@@ -268,7 +267,7 @@ private fun CalligraphySignatureBlock(
 	isDark: Boolean,
 	speedScale: Float,
 ) {
-	val primaryColor = MiuixTheme.colorScheme.primary
+	val primaryColor = UltraTheme.colorScheme.primary
 	val inkColors = if (isDark) {
 		listOf(Color(0xFFF6F2EC), primaryColor, Color(0xFFFF8E72))
 	} else {
@@ -287,7 +286,7 @@ private fun CalligraphySignatureBlock(
 			.fillMaxWidth()
 			.padding(top = 18.dp, bottom = 8.dp),
 	) {
-		Text(
+		UltraText(
 			text = "Danylo Karpyak",
 			textAlign = TextAlign.Center,
 			style = TextStyle(
@@ -334,7 +333,7 @@ private fun CalligraphySignatureBlock(
 		}
 
 		Spacer(Modifier.height(2.dp))
-		Text(
+		UltraText(
 			text = "UltraUntis · Open Source",
 			fontSize = 12.sp,
 			letterSpacing = 1.4.sp,

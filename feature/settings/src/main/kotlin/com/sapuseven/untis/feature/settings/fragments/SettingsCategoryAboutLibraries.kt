@@ -35,14 +35,13 @@ import com.sapuseven.untis.core.ui.common.UltraGlassScaffold
 import com.sapuseven.untis.core.ui.common.UltraGlassTopAppBar
 import com.sapuseven.untis.core.ui.functional.None
 import com.sapuseven.untis.feature.settings.R
-import top.yukonga.miuix.kmp.basic.ButtonDefaults
-import top.yukonga.miuix.kmp.basic.Card
-import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TextButton
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.glass.Back
-import top.yukonga.miuix.kmp.theme.MiuixTheme
+import com.sapuseven.untis.core.ui.common.UltraButtonDefaults
+import com.sapuseven.untis.core.ui.common.UltraCard
+import com.sapuseven.untis.core.ui.common.UltraIcon
+import com.sapuseven.untis.core.ui.common.UltraTheme
+import com.sapuseven.untis.core.ui.common.UltraText
+import com.sapuseven.untis.core.ui.common.UltraTextButton
+import com.sapuseven.untis.core.ui.common.UltraIcons
 
 @Composable
 fun SettingsCategoryAboutLibraries(navController: NavController) {
@@ -65,10 +64,10 @@ fun SettingsCategoryAboutLibraries(navController: NavController) {
 				expandable = false,
 				navigationIcon = {
 					UltraGlassIconButton(onClick = { navController.navigateUp() }) {
-						Icon(
-							imageVector = MiuixIcons.Glass.Back,
+						UltraIcon(
+							imageVector = UltraIcons.Back,
 							contentDescription = stringResource(id = com.sapuseven.untis.core.ui.R.string.all_back),
-							tint = MiuixTheme.colorScheme.onSurface
+							tint = UltraTheme.colorScheme.onSurface
 						)
 					}
 				}
@@ -88,7 +87,7 @@ fun SettingsCategoryAboutLibraries(navController: NavController) {
 			modifier = Modifier.fillMaxSize()
 		) {
 			items(libraries, key = { it.uniqueId }) { lib ->
-				Card(modifier = Modifier.fillMaxWidth()) {
+				UltraCard(modifier = Modifier.fillMaxWidth()) {
 					Column(
 						verticalArrangement = Arrangement.spacedBy(4.dp),
 						modifier = Modifier
@@ -100,28 +99,28 @@ fun SettingsCategoryAboutLibraries(navController: NavController) {
 							horizontalArrangement = Arrangement.SpaceBetween,
 							modifier = Modifier.fillMaxWidth()
 						) {
-							Text(
+							UltraText(
 								text = lib.name,
-								style = MiuixTheme.textStyles.body1,
+								style = UltraTheme.textStyles.body1,
 								fontWeight = FontWeight.SemiBold,
-								color = MiuixTheme.colorScheme.onSurface,
+								color = UltraTheme.colorScheme.onSurface,
 								modifier = Modifier.weight(1f)
 							)
 							lib.artifactVersion?.let { version ->
-								Text(
+								UltraText(
 									text = version,
-									style = MiuixTheme.textStyles.footnote1,
-									color = MiuixTheme.colorScheme.primary
+									style = UltraTheme.textStyles.footnote1,
+									color = UltraTheme.colorScheme.primary
 								)
 							}
 						}
 
 						val licenseNames = lib.licenses.joinToString(", ") { it.name }
 						if (licenseNames.isNotBlank()) {
-							Text(
+							UltraText(
 								text = licenseNames,
-								style = MiuixTheme.textStyles.body2,
-								color = MiuixTheme.colorScheme.onSurfaceVariantSummary
+								style = UltraTheme.textStyles.body2,
+								color = UltraTheme.colorScheme.onSurfaceVariantSummary
 							)
 						}
 					}
@@ -145,25 +144,25 @@ fun SettingsCategoryAboutLibraries(navController: NavController) {
 						.verticalScroll(rememberScrollState())
 				) {
 					lib.licenses.forEach { license ->
-						Text(
+						UltraText(
 							text = license.name,
-							style = MiuixTheme.textStyles.title4,
+							style = UltraTheme.textStyles.title4,
 							fontWeight = FontWeight.SemiBold,
-							color = MiuixTheme.colorScheme.primary
+							color = UltraTheme.colorScheme.primary
 						)
 						license.licenseContent?.let { content ->
-							Text(
+							UltraText(
 								text = content,
-								style = MiuixTheme.textStyles.footnote1,
-								color = MiuixTheme.colorScheme.onSurfaceVariantSummary
+								style = UltraTheme.textStyles.footnote1,
+								color = UltraTheme.colorScheme.onSurfaceVariantSummary
 							)
 						}
 					}
 				}
 
-				TextButton(
+				UltraTextButton(
 					text = stringResource(id = com.sapuseven.untis.core.ui.R.string.all_close),
-					colors = ButtonDefaults.textButtonColorsPrimary(),
+					colors = UltraButtonDefaults.textButtonColorsPrimary(),
 					onClick = { selectedLibrary = null },
 					modifier = Modifier.fillMaxWidth()
 				)

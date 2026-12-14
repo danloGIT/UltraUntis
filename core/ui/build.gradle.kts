@@ -18,10 +18,11 @@ dependencies {
 	implementation(libs.coui.icons)
 	implementation(libs.coui.blur)
 	implementation(libs.coui.squircle)
+	api(libs.androidx.compose.foundation)
 	api(libs.androidx.compose.material.icons)
 	api(libs.material)
 
 	implementation(libs.accompanist.flowlayout)
 	implementation(libs.androidx.activity.compose)
-	implementation(libs.androidx.compose.ui)
+	api(libs.androidx.compose.ui)
 }

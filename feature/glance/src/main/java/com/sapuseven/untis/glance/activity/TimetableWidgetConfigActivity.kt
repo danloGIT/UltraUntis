@@ -5,7 +5,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import com.sapuseven.untis.core.ui.theme.AppTheme
 import dagger.hilt.android.AndroidEntryPoint
-import top.yukonga.miuix.kmp.basic.Text
+import com.sapuseven.untis.core.ui.common.UltraText
 
 @AndroidEntryPoint
 class TimetableWidgetConfigActivity : ComponentActivity() {
@@ -14,7 +14,7 @@ class TimetableWidgetConfigActivity : ComponentActivity() {
 
 		setContent {
 			AppTheme {
-				Text("TODO")
+				UltraText("TODO")
 			}
 		}
 	}

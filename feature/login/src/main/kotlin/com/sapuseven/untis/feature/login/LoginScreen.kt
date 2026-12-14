@@ -71,18 +71,14 @@ import com.sapuseven.untis.core.ui.common.rememberUltraHaptics
 import com.sapuseven.untis.core.ui.common.ultraPressScale
 import com.sapuseven.untis.core.ui.functional.None
 import com.sapuseven.untis.core.ui.glass.LocalBackdrop
-import com.sapuseven.untis.core.ui.glass.ultraLiquidGlass
+import com.sapuseven.untis.core.ui.glass.ultraSurface
 import com.sapuseven.untis.feature.login.schoolsearch.SchoolSearchResults
-import top.yukonga.miuix.kmp.basic.HorizontalDivider
-import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.IconButton
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TextField
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.glass.Back
-import top.yukonga.miuix.kmp.icon.glass.Close
-import top.yukonga.miuix.kmp.icon.glass.Scan
-import top.yukonga.miuix.kmp.icon.glass.Search
+import com.sapuseven.untis.core.ui.common.UltraHorizontalDivider
+import com.sapuseven.untis.core.ui.common.UltraIcon
+import com.sapuseven.untis.core.ui.common.UltraIconButton
+import com.sapuseven.untis.core.ui.common.UltraText
+import com.sapuseven.untis.core.ui.common.UltraTextField
+import com.sapuseven.untis.core.ui.common.UltraIcons
 
 @Composable
 fun LoginScreen(
@@ -132,8 +128,8 @@ fun LoginScreen(
 							showSchoolSearch = false
 							schoolSearchText = ""
 						}) {
-							Icon(
-								imageVector = MiuixIcons.Glass.Back,
+							UltraIcon(
+								imageVector = UltraIcons.Back,
 								contentDescription = stringResource(id = R.string.all_back),
 								tint = UltraPalette.textPrimary(isDark),
 							)
@@ -141,8 +137,8 @@ fun LoginScreen(
 					},
 					actions = {
 						UltraGlassIconButton(onClick = { viewModel.onCodeScanClick(onSetSchoolUri) }) {
-							Icon(
-								imageVector = MiuixIcons.Glass.Scan,
+							UltraIcon(
+								imageVector = UltraIcons.Scan,
 								contentDescription = stringResource(id = R.string.login_scan_code),
 								tint = UltraPalette.textPrimary(isDark),
 							)
@@ -170,7 +166,7 @@ fun LoginScreen(
 						contentScale = ContentScale.FillHeight,
 						modifier = Modifier.height(24.dp),
 					)
-					Text(
+					UltraText(
 						text = "v1.0.0",
 						style = TextStyle(fontFeatureSettings = "tnum", fontSize = 12.sp, fontWeight = FontWeight.Medium),
 						color = UltraPalette.textMuted(isDark),
@@ -214,7 +210,7 @@ fun LoginScreen(
 					)
 			) {
 				Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-					Text(
+					UltraText(
 						text = "Connect your school",
 						style = TextStyle(
 							fontSize = 28.sp,
@@ -224,7 +220,7 @@ fun LoginScreen(
 						),
 						color = UltraPalette.textPrimary(isDark),
 					)
-					Text(
+					UltraText(
 						text = "Search for your WebUntis school, scan a login QR code, or enter credentials manually",
 						fontSize = 15.sp,
 						lineHeight = 22.sp,
@@ -278,7 +274,7 @@ private fun LoginGlassDock(
 			verticalArrangement = Arrangement.spacedBy(10.dp),
 			modifier = Modifier
 				.fillMaxWidth()
-				.ultraLiquidGlass(
+				.ultraSurface(
 					backdrop = LocalBackdrop.current,
 					shape = dockShape,
 					blurRadius = 14.dp,
@@ -290,7 +286,7 @@ private fun LoginGlassDock(
 				)
 				.padding(dockInnerPadding)
 		) {
-			TextField(
+			UltraTextField(
 				value = query,
 				onValueChange = onQueryChange,
 				singleLine = true,
@@ -298,8 +294,8 @@ private fun LoginGlassDock(
 				label = stringResource(id = R.string.login_search_by_school_name_or_address),
 				useLabelAsPlaceholder = true,
 				leadingIcon = {
-					Icon(
-						imageVector = MiuixIcons.Glass.Search,
+					UltraIcon(
+						imageVector = UltraIcons.Search,
 						contentDescription = null,
 						tint = UltraPalette.textSecondary(isDark),
 						modifier = Modifier
@@ -309,9 +305,9 @@ private fun LoginGlassDock(
 				},
 				trailingIcon = if (query.isNotEmpty()) {
 					{
-						IconButton(onClick = onClearQuery) {
-							Icon(
-								imageVector = MiuixIcons.Glass.Close,
+						UltraIconButton(onClick = onClearQuery) {
+							UltraIcon(
+								imageVector = UltraIcons.Close,
 								contentDescription = null,
 								tint = UltraPalette.textMuted(isDark),
 								modifier = Modifier.size(16.dp),
@@ -352,7 +348,7 @@ private fun LoginGlassDock(
 							)
 							.padding(horizontal = 12.dp)
 					) {
-						Text(
+						UltraText(
 							text = stringResource(id = R.string.login_manual_data_input),
 							fontSize = 14.sp,
 							fontWeight = FontWeight.SemiBold,
@@ -381,13 +377,13 @@ private fun LoginGlassDock(
 							)
 							.padding(horizontal = 12.dp)
 					) {
-						Icon(
-							imageVector = MiuixIcons.Glass.Scan,
+						UltraIcon(
+							imageVector = UltraIcons.Scan,
 							contentDescription = null,
 							tint = UltraPalette.textPrimary(isDark),
 							modifier = Modifier.size(16.dp),
 						)
-						Text(
+						UltraText(
 							text = stringResource(id = R.string.login_scan_code),
 							fontSize = 14.sp,
 							fontWeight = FontWeight.Medium,
@@ -420,20 +416,20 @@ private fun TimetableWeekVignette(isDark: Boolean) {
 				verticalAlignment = Alignment.CenterVertically,
 				modifier = Modifier.fillMaxWidth()
 			) {
-				Text(
+				UltraText(
 					text = "Mon 14 · Tue 15",
 					fontSize = 13.sp,
 					fontWeight = FontWeight.SemiBold,
 					color = UltraPalette.textPrimary(isDark),
 				)
-				Text(
+				UltraText(
 					text = "08:00 – 13:05",
 					style = tnum.copy(fontSize = 12.sp, fontWeight = FontWeight.Medium),
 					color = muted,
 				)
 			}
 
-			HorizontalDivider(color = hairline)
+			UltraHorizontalDivider(color = hairline)
 
 			VignetteSlotRow(
 				period = "1",
@@ -564,12 +560,12 @@ private fun VignetteSlotRow(
 			verticalArrangement = Arrangement.Center,
 			modifier = Modifier.width(36.dp)
 		) {
-			Text(
+			UltraText(
 				text = period,
 				style = TextStyle(fontFeatureSettings = "tnum", fontSize = 12.sp, fontWeight = FontWeight.SemiBold),
 				color = UltraPalette.textPrimary(isDark),
 			)
-			Text(
+			UltraText(
 				text = time,
 				style = TextStyle(fontFeatureSettings = "tnum", fontSize = 10.sp),
 				color = UltraPalette.textMuted(isDark),
@@ -620,7 +616,7 @@ private fun VignetteLessonTile(
 				horizontalArrangement = Arrangement.SpaceBetween,
 				modifier = Modifier.fillMaxWidth()
 			) {
-				Text(
+				UltraText(
 					text = subject,
 					fontSize = 13.sp,
 					fontWeight = FontWeight.SemiBold,
@@ -638,7 +634,7 @@ private fun VignetteLessonTile(
 					)
 				}
 			}
-			Text(
+			UltraText(
 				text = meta,
 				fontSize = 11.sp,
 				color = secondaryColor,

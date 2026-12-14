@@ -26,8 +26,8 @@ import com.sapuseven.untis.feature.settings.R
 import com.sapuseven.untis.feature.settings.SettingsViewModel
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
-import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.theme.MiuixTheme
+import com.sapuseven.untis.core.ui.common.UltraIcon
+import com.sapuseven.untis.core.ui.common.UltraTheme
 
 @SuppressLint("InlinedApi")
 @Composable
@@ -90,10 +90,10 @@ fun SettingsCategoryGeneral(viewModel: SettingsViewModel) {
 		Preference(
 			title = stringResource(R.string.feature_settings_preference_automute_preferences),
 			endActions = {
-				Icon(
+				UltraIcon(
 					painter = painterResource(R.drawable.settings_external),
 					contentDescription = null,
-					tint = MiuixTheme.colorScheme.onSurfaceVariantActions
+					tint = UltraTheme.colorScheme.onSurfaceVariantActions
 				)
 			},
 			onClick = {
@@ -110,7 +110,7 @@ fun SettingsCategoryGeneral(viewModel: SettingsViewModel) {
 		SwitchPreference(
 			title = stringResource(R.string.feature_settings_preference_fast_animations_enable),
 			summary = stringResource(R.string.feature_settings_preference_fast_animations_enable_desc),
-			leadingContent = { Icon(painterResource(R.drawable.feature_settings_general_animation), null) },
+			leadingContent = { UltraIcon(painterResource(R.drawable.feature_settings_general_animation), null) },
 			settingsDataSource = viewModel.globalSettingsDataSource,
 			value = { it.fastAnimations },
 			onValueChange = { fastAnimations = it },
@@ -119,7 +119,7 @@ fun SettingsCategoryGeneral(viewModel: SettingsViewModel) {
 		SwitchPreference(
 			title = stringResource(R.string.feature_settings_preference_shared_transitions_enable),
 			summary = stringResource(R.string.feature_settings_preference_shared_transitions_enable_desc),
-			leadingContent = { Icon(painterResource(R.drawable.feature_settings_general_animation), null) },
+			leadingContent = { UltraIcon(painterResource(R.drawable.feature_settings_general_animation), null) },
 			settingsDataSource = viewModel.userSettingsDataSource,
 			value = { it.enableSharedTransitions },
 			onValueChange = { enableSharedTransitions = it },
@@ -136,7 +136,7 @@ fun SettingsCategoryGeneral(viewModel: SettingsViewModel) {
 	PreferenceGroup(stringResource(id = R.string.feature_settings_preference_category_language)) {
 		ListPreference(
 			title = stringResource(id = R.string.feature_settings_preference_app_language),
-			leadingContent = { Icon(painterResource(R.drawable.feature_settings_general_language), null) },
+			leadingContent = { UltraIcon(painterResource(R.drawable.feature_settings_general_language), null) },
 			entries = langEntries,
 			entryLabels = langLabels,
 			settingsDataSource = viewModel.globalSettingsDataSource,

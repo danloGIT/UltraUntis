@@ -30,11 +30,11 @@ import com.sapuseven.untis.core.ui.common.SquircleShape
 import com.sapuseven.untis.core.ui.common.UltraDialog
 import com.sapuseven.untis.core.ui.common.UltraPalette
 import kotlinx.coroutines.launch
-import top.yukonga.miuix.kmp.basic.ButtonDefaults
-import top.yukonga.miuix.kmp.basic.LinearProgressIndicator
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TextButton
-import top.yukonga.miuix.kmp.theme.MiuixTheme
+import com.sapuseven.untis.core.ui.common.UltraButtonDefaults
+import com.sapuseven.untis.core.ui.common.UltraLinearProgressIndicator
+import com.sapuseven.untis.core.ui.common.UltraTheme
+import com.sapuseven.untis.core.ui.common.UltraText
+import com.sapuseven.untis.core.ui.common.UltraTextButton
 import java.util.Locale
 
 @Composable
@@ -82,7 +82,7 @@ fun UltraUpdateDialog(
 						.padding(12.dp)
 						.verticalScroll(rememberScrollState()),
 				) {
-					Text(
+					UltraText(
 						text = formatReadableChangelog(update.releaseNotes),
 						fontSize = 13.sp,
 						lineHeight = 19.sp,
@@ -91,7 +91,7 @@ fun UltraUpdateDialog(
 				}
 			}
 
-			Text(
+			UltraText(
 				text = buildString {
 					append(update.assetName)
 					if (update.assetSizeBytes > 0L) {
@@ -105,13 +105,13 @@ fun UltraUpdateDialog(
 			when (state) {
 				is AppUpdateState.Downloading -> {
 					Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-						LinearProgressIndicator(
+						UltraLinearProgressIndicator(
 							progress = state.progressFraction,
 							modifier = Modifier.fillMaxWidth(),
 						)
 						val percent = state.progressFraction?.let { "${(it * 100).toInt()}%" } ?: "…"
 						val totalText = if (state.totalBytes > 0L) " / ${formatMegabytes(state.totalBytes)}" else ""
-						Text(
+						UltraText(
 							text = "Downloading APK… $percent (${formatMegabytes(state.downloadedBytes)}$totalText)",
 							style = TextStyle(fontFeatureSettings = "tnum", fontSize = 12.sp),
 							color = UltraPalette.textSecondary(isDark),
@@ -120,7 +120,7 @@ fun UltraUpdateDialog(
 				}
 
 				is AppUpdateState.ReadyToInstall -> {
-					Text(
+					UltraText(
 						text = if (state.needsInstallPermission) {
 							"Allow \"Install unknown apps\" for UltraUntis, then tap Install APK."
 						} else {
@@ -128,15 +128,15 @@ fun UltraUpdateDialog(
 						},
 						fontSize = 13.sp,
 						fontWeight = FontWeight.Medium,
-						color = MiuixTheme.colorScheme.primary,
+						color = UltraTheme.colorScheme.primary,
 					)
 				}
 
 				is AppUpdateState.Error -> {
-					Text(
+					UltraText(
 						text = state.message,
 						fontSize = 13.sp,
-						color = MiuixTheme.colorScheme.error,
+						color = UltraTheme.colorScheme.error,
 					)
 				}
 
@@ -150,14 +150,14 @@ fun UltraUpdateDialog(
 				modifier = Modifier.fillMaxWidth(),
 			) {
 				if (canDismiss) {
-					TextButton(
+					UltraTextButton(
 						text = "Later",
 						onClick = { updater.dismissUpdateDialog() },
 					)
 				}
 				when (state) {
 					is AppUpdateState.Downloading -> {
-						TextButton(
+						UltraTextButton(
 							text = "Downloading…",
 							enabled = false,
 							onClick = {},
@@ -165,17 +165,17 @@ fun UltraUpdateDialog(
 					}
 
 					is AppUpdateState.ReadyToInstall -> {
-						TextButton(
+						UltraTextButton(
 							text = "Install APK",
-							colors = ButtonDefaults.textButtonColorsPrimary(),
+							colors = UltraButtonDefaults.textButtonColorsPrimary(),
 							onClick = { updater.launchPendingInstaller() },
 						)
 					}
 
 					else -> {
-						TextButton(
+						UltraTextButton(
 							text = "Download & Install",
-							colors = ButtonDefaults.textButtonColorsPrimary(),
+							colors = UltraButtonDefaults.textButtonColorsPrimary(),
 							onClick = {
 								scope.launch { updater.downloadAndInstall(update) }
 							},

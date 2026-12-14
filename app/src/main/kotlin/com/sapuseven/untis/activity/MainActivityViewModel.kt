@@ -61,6 +61,7 @@ class MainActivityViewModel @Inject constructor(
 				blurDp = (if (it.hasLiquidGlassBlur()) it.liquidGlassBlur else 14f).coerceIn(0f, 28f),
 				dynamicBlurEnabled = if (it.hasDynamicBlurEnable()) it.dynamicBlurEnable else true,
 				dynamicBlurDp = (if (it.hasDynamicBlurIntensity()) it.dynamicBlurIntensity else 16f).coerceIn(0f, 28f),
+				realRefractionEnabled = if (it.hasExperimentalRealRefraction()) it.experimentalRealRefraction else false,
 			)
 		}
 		.stateIn(

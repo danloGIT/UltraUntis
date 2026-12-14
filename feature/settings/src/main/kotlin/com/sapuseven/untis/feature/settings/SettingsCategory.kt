@@ -22,12 +22,11 @@ import androidx.compose.ui.unit.sp
 import com.sapuseven.untis.core.ui.branding.LocalIsDarkTheme
 import com.sapuseven.untis.core.ui.common.SquircleShape
 import com.sapuseven.untis.core.ui.common.UltraPalette
-import top.yukonga.miuix.kmp.basic.HorizontalDivider
-import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.glass.ChevronForward
-import top.yukonga.miuix.kmp.theme.LocalContentColor
+import com.sapuseven.untis.core.ui.common.UltraHorizontalDivider
+import com.sapuseven.untis.core.ui.common.UltraIcon
+import com.sapuseven.untis.core.ui.common.LocalUltraContentColor
+import com.sapuseven.untis.core.ui.common.UltraText
+import com.sapuseven.untis.core.ui.common.UltraIcons
 
 @Composable
 fun <T : Any> SettingsCategory(
@@ -57,7 +56,7 @@ fun <T : Any> SettingsCategory(
 						.background(UltraPalette.raised(isDark))
 						.border(0.75.dp, UltraPalette.hairline(isDark), SquircleShape(10.dp))
 				) {
-					CompositionLocalProvider(LocalContentColor provides UltraPalette.textSecondary(isDark)) {
+					CompositionLocalProvider(LocalUltraContentColor provides UltraPalette.textSecondary(isDark)) {
 						Box(modifier = Modifier.size(18.dp), contentAlignment = Alignment.Center) {
 							icon()
 						}
@@ -67,14 +66,14 @@ fun <T : Any> SettingsCategory(
 			}
 
 			Column(modifier = Modifier.weight(1f)) {
-				Text(
+				UltraText(
 					text = title,
 					fontSize = 15.sp,
 					fontWeight = FontWeight.Medium,
 					color = UltraPalette.textPrimary(isDark),
 				)
 				if (!summary.isNullOrBlank()) {
-					Text(
+					UltraText(
 						text = summary,
 						fontSize = 13.sp,
 						color = UltraPalette.textSecondary(isDark),
@@ -84,8 +83,8 @@ fun <T : Any> SettingsCategory(
 
 			Spacer(Modifier.width(8.dp))
 
-			Icon(
-				imageVector = MiuixIcons.Glass.ChevronForward,
+			UltraIcon(
+				imageVector = UltraIcons.ChevronForward,
 				contentDescription = null,
 				tint = UltraPalette.textMuted(isDark),
 				modifier = Modifier.size(16.dp)
@@ -93,7 +92,7 @@ fun <T : Any> SettingsCategory(
 		}
 
 		if (showDivider) {
-			HorizontalDivider(
+			UltraHorizontalDivider(
 				color = UltraPalette.hairline(isDark),
 				modifier = Modifier.padding(horizontal = 16.dp)
 			)

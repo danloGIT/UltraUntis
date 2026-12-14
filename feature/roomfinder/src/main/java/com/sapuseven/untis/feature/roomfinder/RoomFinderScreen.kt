@@ -73,19 +73,14 @@ import com.sapuseven.untis.core.ui.dev.DemoDataMasker
 import com.sapuseven.untis.core.ui.dev.LocalDemoMode
 import com.sapuseven.untis.core.ui.dialogs.ElementPickerDialogFullscreen
 import com.sapuseven.untis.core.ui.functional.None
-import com.sapuseven.untis.core.ui.glass.ultraLiquidGlass
+import com.sapuseven.untis.core.ui.glass.ultraSurface
 import kotlinx.datetime.toJavaLocalTime
-import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.IconButton
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.glass.Add
-import top.yukonga.miuix.kmp.icon.glass.Back
-import top.yukonga.miuix.kmp.icon.glass.ChevronBackward
-import top.yukonga.miuix.kmp.icon.glass.ChevronForward
-import top.yukonga.miuix.kmp.icon.glass.Delete
-import top.yukonga.miuix.kmp.theme.LocalContentColor
-import top.yukonga.miuix.kmp.theme.MiuixTheme
+import com.sapuseven.untis.core.ui.common.UltraIcon
+import com.sapuseven.untis.core.ui.common.UltraIconButton
+import com.sapuseven.untis.core.ui.common.LocalUltraContentColor
+import com.sapuseven.untis.core.ui.common.UltraTheme
+import com.sapuseven.untis.core.ui.common.UltraText
+import com.sapuseven.untis.core.ui.common.UltraIcons
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import java.time.format.TextStyle
@@ -108,10 +103,10 @@ fun RoomFinderScreen(
 				expandable = false,
 				navigationIcon = {
 					UltraGlassIconButton(onClick = onBackClick) {
-						Icon(
-							imageVector = MiuixIcons.Glass.Back,
+						UltraIcon(
+							imageVector = UltraIcons.Back,
 							contentDescription = stringResource(id = com.sapuseven.untis.core.ui.R.string.all_back),
-							tint = MiuixTheme.colorScheme.onSurface
+							tint = UltraTheme.colorScheme.onSurface
 						)
 					}
 				}
@@ -125,14 +120,14 @@ fun RoomFinderScreen(
 				modifier = Modifier
 					.size(56.dp)
 					.ultraPressScale(fabInteraction, pressedScale = 0.90f)
-					.ultraLiquidGlass(
+					.ultraSurface(
 						backdrop = LocalBackdrop.current,
 						shape = CircleShape,
 						blurRadius = 6.dp,
 						refractionHeight = 18.dp,
 						refractionAmount = 26.dp,
-						tintColor = MiuixTheme.colorScheme.primary.copy(alpha = 0.72f),
-						fallbackColor = MiuixTheme.colorScheme.primary,
+						tintColor = UltraTheme.colorScheme.primary.copy(alpha = 0.72f),
+						fallbackColor = UltraTheme.colorScheme.primary,
 					)
 					.clip(CircleShape)
 					.clickable(
@@ -144,10 +139,10 @@ fun RoomFinderScreen(
 						},
 					)
 			) {
-				Icon(
-					imageVector = MiuixIcons.Glass.Add,
+				UltraIcon(
+					imageVector = UltraIcons.Add,
 					contentDescription = stringResource(id = com.sapuseven.untis.core.ui.R.string.all_add),
-					tint = MiuixTheme.colorScheme.onPrimary,
+					tint = UltraTheme.colorScheme.onPrimary,
 					modifier = Modifier.size(24.dp),
 				)
 			}
@@ -215,9 +210,9 @@ fun RoomFinderScreen(
 		(uiState as? RoomFinderUiState.Success)?.let { success ->
 			ElementPickerDialogFullscreen(
 				title = {
-					Text(
+					UltraText(
 						text = stringResource(id = com.sapuseven.untis.core.ui.R.string.all_add),
-						style = MiuixTheme.textStyles.title3,
+						style = UltraTheme.textStyles.title3,
 						fontWeight = FontWeight.SemiBold
 					)
 				},
@@ -239,7 +234,7 @@ fun RoomFinderScreen(
 
 @Composable
 fun RoomFinderListEmpty(modifier: Modifier = Modifier) {
-	val bodyFontSize = MiuixTheme.textStyles.body1.fontSize
+	val bodyFontSize = UltraTheme.textStyles.body1.fontSize
 	val annotatedString = buildAnnotatedString {
 		val text = stringResource(R.string.feature_roomfinder_no_rooms)
 		append(text.substringBefore("+"))
@@ -251,19 +246,19 @@ fun RoomFinderListEmpty(modifier: Modifier = Modifier) {
 		"add" to InlineTextContent(
 			Placeholder(bodyFontSize, bodyFontSize, PlaceholderVerticalAlign.TextCenter)
 		) {
-			Icon(
-				imageVector = MiuixIcons.Glass.Add,
+			UltraIcon(
+				imageVector = UltraIcons.Add,
 				modifier = Modifier.fillMaxSize(),
-				tint = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+				tint = UltraTheme.colorScheme.onSurfaceVariantSummary,
 				contentDescription = "+"
 			)
 		}
 	)
 
-	Text(
+	UltraText(
 		text = annotatedString,
-		style = MiuixTheme.textStyles.body1,
-		color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+		style = UltraTheme.textStyles.body1,
+		color = UltraTheme.colorScheme.onSurfaceVariantSummary,
 		textAlign = TextAlign.Center,
 		inlineContent = inlineContentMap,
 		modifier = modifier.padding(24.dp)
@@ -309,14 +304,14 @@ fun RoomFinderHourSelector(
 						verticalAlignment = Alignment.CenterVertically,
 						modifier = Modifier.fillMaxWidth()
 					) {
-						IconButton(
+						UltraIconButton(
 							enabled = selectedIndex > 0,
 							onClick = { onSelectionChange(selectedIndex - 1) }
 						) {
-							Icon(
-								imageVector = MiuixIcons.Glass.ChevronBackward,
+							UltraIcon(
+								imageVector = UltraIcons.ChevronBackward,
 								contentDescription = stringResource(id = R.string.feature_roomfinder_image_previous_hour),
-								tint = MiuixTheme.colorScheme.onSurface
+								tint = UltraTheme.colorScheme.onSurface
 							)
 						}
 
@@ -324,18 +319,18 @@ fun RoomFinderHourSelector(
 							horizontalAlignment = Alignment.CenterHorizontally,
 							modifier = Modifier.weight(1f)
 						) {
-							Text(
+							UltraText(
 								text = stringResource(
 									id = R.string.feature_roomfinder_current_hour,
 									hour.day.dayOfWeek.getDisplayName(TextStyle.FULL_STANDALONE, Locale.getDefault()),
 									hour.unit.label
 								),
-								style = MiuixTheme.textStyles.body1,
+								style = UltraTheme.textStyles.body1,
 								fontWeight = FontWeight.SemiBold,
 								textAlign = TextAlign.Center,
-								color = MiuixTheme.colorScheme.onSurface
+								color = UltraTheme.colorScheme.onSurface
 							)
-							Text(
+							UltraText(
 								text = stringResource(
 									id = R.string.feature_roomfinder_current_hour_time,
 									hour.unit.startTime.toJavaLocalTime()
@@ -343,20 +338,20 @@ fun RoomFinderHourSelector(
 									hour.unit.endTime.toJavaLocalTime()
 										.format(DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT))
 								),
-								style = MiuixTheme.textStyles.footnote1,
+								style = UltraTheme.textStyles.footnote1,
 								textAlign = TextAlign.Center,
-								color = MiuixTheme.colorScheme.onSurfaceVariantSummary
+								color = UltraTheme.colorScheme.onSurfaceVariantSummary
 							)
 						}
 
-						IconButton(
+						UltraIconButton(
 							enabled = selectedIndex < hours.lastIndex,
 							onClick = { onSelectionChange(selectedIndex + 1) }
 						) {
-							Icon(
-								imageVector = MiuixIcons.Glass.ChevronForward,
+							UltraIcon(
+								imageVector = UltraIcons.ChevronForward,
 								contentDescription = stringResource(id = R.string.feature_roomfinder_image_next_hour),
-								tint = MiuixTheme.colorScheme.onSurface
+								tint = UltraTheme.colorScheme.onSurface
 							)
 						}
 					}
@@ -404,8 +399,8 @@ fun RoomListItem(
 					.clip(SquircleShape(10.dp))
 					.background(
 						when {
-							isOccupied -> MiuixTheme.colorScheme.error.copy(alpha = 0.14f)
-							isFree -> MiuixTheme.colorScheme.primary.copy(alpha = 0.14f)
+							isOccupied -> UltraTheme.colorScheme.error.copy(alpha = 0.14f)
+							isFree -> UltraTheme.colorScheme.primary.copy(alpha = 0.14f)
 							else -> UltraPalette.raised(isDark)
 						}
 					)
@@ -413,7 +408,7 @@ fun RoomListItem(
 				if (isLoading) {
 					SmallCircularProgressIndicator()
 				} else {
-					Icon(
+					UltraIcon(
 						painter = painterResource(
 							id = when {
 								isOccupied -> R.drawable.feature_roomfinder_cross
@@ -422,9 +417,9 @@ fun RoomListItem(
 							}
 						),
 						tint = when {
-							isOccupied -> MiuixTheme.colorScheme.error
-							isFree -> MiuixTheme.colorScheme.primary
-							else -> LocalContentColor.current
+							isOccupied -> UltraTheme.colorScheme.error
+							isFree -> UltraTheme.colorScheme.primary
+							else -> LocalUltraContentColor.current
 						},
 						contentDescription = stringResource(id = R.string.feature_roomfinder_image_availability_indicator),
 						modifier = Modifier.size(18.dp)
@@ -435,12 +430,12 @@ fun RoomListItem(
 			Spacer(Modifier.width(12.dp))
 
 			Column(modifier = Modifier.weight(1f)) {
-				Text(
+				UltraText(
 					text = element?.longName ?: itemData.room.elementId.toString(),
 					fontWeight = FontWeight.Medium,
 					color = UltraPalette.textPrimary(isDark)
 				)
-				Text(
+				UltraText(
 					text = when {
 						isLoading -> stringResource(R.string.feature_roomfinder_loading_data)
 						isOccupied -> stringResource(R.string.feature_roomfinder_item_desc_occupied)
@@ -449,17 +444,17 @@ fun RoomListItem(
 						isFree -> pluralStringResource(R.plurals.feature_roomfinder_item_desc, state, state)
 						else -> stringResource(R.string.feature_roomfinder_error)
 					},
-					style = MiuixTheme.textStyles.body2,
+					style = UltraTheme.textStyles.body2,
 					color = UltraPalette.textSecondary(isDark)
 				)
 			}
 
 			onDelete?.let {
-				IconButton(onClick = it) {
-					Icon(
-						imageVector = MiuixIcons.Glass.Delete,
+				UltraIconButton(onClick = it) {
+					UltraIcon(
+						imageVector = UltraIcons.Delete,
 						contentDescription = stringResource(id = R.string.feature_roomfinder_delete_item),
-						tint = MiuixTheme.colorScheme.onSurfaceVariantSummary
+						tint = UltraTheme.colorScheme.onSurfaceVariantSummary
 					)
 				}
 			}
