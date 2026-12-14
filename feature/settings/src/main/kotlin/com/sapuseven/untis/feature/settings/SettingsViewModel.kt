@@ -111,6 +111,12 @@ class SettingsViewModel @Inject constructor(
 		}
 	}
 
+	fun resetOnboardingCompleted() = viewModelScope.launch {
+		globalSettingsDataSource.updateSettings {
+			onboardingCompleted = false
+		}
+	}
+
 	fun applyRenderingPreset(
 		ultraGlassEnabled: Boolean,
 		ultraGlassBlurDp: Float,

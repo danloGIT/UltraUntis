@@ -21,6 +21,7 @@ import com.sapuseven.untis.core.ui.common.ultraDuration
 import com.sapuseven.untis.feature.infocenter.navigation.InfoCenterRoute
 import com.sapuseven.untis.feature.infocenter.navigation.infoCenterRoute
 import com.sapuseven.untis.feature.infocenter.navigation.infoCenterScreen
+import com.sapuseven.untis.feature.login.navigation.WelcomeRoute
 import com.sapuseven.untis.feature.login.navigation.loginScreen
 import com.sapuseven.untis.feature.login.navigation.navigateToLoginDataInput
 import com.sapuseven.untis.feature.roomfinder.navigation.roomFinderRoute
@@ -121,6 +122,9 @@ fun AppNavHost(
 				},
 				onLaunchInfoCenterStressTest = {
 					navController.navigate(InfoCenterRoute) { launchSingleTop = true }
+				},
+				onRestartWelcome = {
+					navController.navigate(WelcomeRoute) { launchSingleTop = true }
 				},
 			)
 		}

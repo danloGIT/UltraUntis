@@ -506,4 +506,10 @@
     <string name="feature_settings_preference_infocenter_notifications_enable_desc">Benachrichtigt dich bei neuen Direktnachrichten und Schulmeldungen</string>
     <string name="feature_settings_preference_infocenter_notifications_sync_now">Info Center jetzt prüfen</string>
     <string name="feature_settings_preference_infocenter_notifications_sync_now_desc">Sofort nach ungelesenen Nachrichten und Meldungen suchen</string>
+    <string name="feature_settings_search_placeholder">Einstellungen durchsuchen…</string>
+    <string name="feature_settings_search_clear">Suche löschen</string>
+    <string name="feature_settings_search_empty">Keine passenden Einstellungen gefunden</string>
+    <string name="feature_settings_developer_onboarding_group">Onboarding &amp; Abläufe</string>
+    <string name="feature_settings_developer_restart_welcome">Willkommensbildschirm neu starten</string>
+    <string name="feature_settings_developer_restart_welcome_desc">Setzt den Onboarding-Status zurück und startet den Willkommens-Assistenten sofort</string>
 </resources>

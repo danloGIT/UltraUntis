@@ -501,8 +501,8 @@ fun UltraGlassFloatingDock(
 			animPos.animateTo(
 				targetValue = clampedSelected.toFloat(),
 				animationSpec = ultraSpring(
-					dampingRatio = 0.50f,
-					baseStiffness = 340f,
+					dampingRatio = 0.72f,
+					baseStiffness = 460f,
 					speedScale = speedScale,
 				),
 			)
@@ -519,12 +519,12 @@ fun UltraGlassFloatingDock(
 	val isMoving = isDragging || travelDelta > 0.03f
 	val liftProgress by animateFloatAsState(
 		targetValue = if (isMoving) 1f else 0f,
-		animationSpec = ultraSpring(dampingRatio = 0.54f, baseStiffness = 440f, speedScale = speedScale),
+		animationSpec = ultraSpring(dampingRatio = 0.76f, baseStiffness = 520f, speedScale = speedScale),
 		label = "dockPillLift",
 	)
-	val velocitySquash = (abs(animPos.velocity) * 0.062f + abs(dockPull.value) * 0.08f).coerceIn(0f, 0.24f)
-	val pillScaleX = (1f + velocitySquash + 0.055f * liftProgress + overscroll * 0.30f).coerceAtMost(1.26f)
-	val pillScaleY = (1f - velocitySquash * 0.58f - overscroll * 0.16f + 0.07f * liftProgress).coerceIn(0.84f, 1.12f)
+	val velocitySquash = (abs(animPos.velocity) * 0.028f + abs(dockPull.value) * 0.035f).coerceIn(0f, 0.10f)
+	val pillScaleX = (1f + velocitySquash + 0.025f * liftProgress + overscroll * 0.12f).coerceAtMost(1.10f)
+	val pillScaleY = (1f - velocitySquash * 0.45f - overscroll * 0.08f + 0.03f * liftProgress).coerceIn(0.94f, 1.04f)
 	val dockPullValue = dockPull.value
 	val density = LocalDensity.current
 
@@ -544,10 +544,9 @@ fun UltraGlassFloatingDock(
 	BoxWithConstraints(
 		modifier = modifier
 			.graphicsLayer {
-				val shiftPx = with(density) { 8.dp.toPx() }
-				translationX = dockPullValue * shiftPx
-				scaleX = 1f + abs(dockPullValue) * 0.036f
-				scaleY = 1f - abs(dockPullValue) * 0.022f
+				translationX = 0f
+				scaleX = (1f + abs(dockPullValue) * 0.024f).coerceAtMost(1.028f)
+				scaleY = (1f - abs(dockPullValue) * 0.014f).coerceAtLeast(0.984f)
 			}
 			.ultraLiquidGlass(
 				backdrop = backdrop,
@@ -555,7 +554,7 @@ fun UltraGlassFloatingDock(
 				refractionHeight = 22.dp,
 				refractionAmount = 34.dp,
 				chromaticAberration = true,
-				reactiveStrength = 1.15f,
+				reactive = false,
 				fallbackColor = UltraPalette.card(isDark).copy(alpha = 0.96f),
 			)
 			.padding(6.dp)
@@ -568,13 +567,13 @@ fun UltraGlassFloatingDock(
 
 		Box(
 			modifier = Modifier
-				.offset(x = slotWidth * currentPos.coerceIn(-0.22f, maxIndex + 0.22f))
+				.offset(x = slotWidth * currentPos.coerceIn(-0.04f, maxIndex + 0.04f))
 				.width(pillWidth)
 				.height(50.dp)
 				.graphicsLayer {
 					scaleX = pillScaleX
 					scaleY = pillScaleY
-					translationY = -2.5.dp.toPx() * liftProgress
+					translationY = -1.dp.toPx() * liftProgress
 				}
 				.clip(pillShape)
 				.background(pillBrush)
@@ -586,8 +585,8 @@ fun UltraGlassFloatingDock(
 				.fillMaxWidth()
 				.pointerInput(itemCount) {
 					fun rubberBand(raw: Float): Float = when {
-						raw < 0f -> -0.26f * tanh((-raw / 0.60f).toDouble()).toFloat()
-						raw > maxIndex -> maxIndex + 0.26f * tanh(((raw - maxIndex) / 0.60f).toDouble()).toFloat()
+						raw < 0f -> -0.06f * tanh((-raw / 0.60f).toDouble()).toFloat()
+						raw > maxIndex -> maxIndex + 0.06f * tanh(((raw - maxIndex) / 0.60f).toDouble()).toFloat()
 						else -> raw
 					}
 					var dragOriginX = 0f
@@ -619,13 +618,13 @@ fun UltraGlassFloatingDock(
 								animPos.snapTo(releasePos)
 								animPos.animateTo(
 									targetValue = targetIndex.toFloat(),
-									animationSpec = ultraSpring(dampingRatio = 0.50f, baseStiffness = 340f, speedScale = speedScale),
+									animationSpec = ultraSpring(dampingRatio = 0.72f, baseStiffness = 460f, speedScale = speedScale),
 								)
 							}
 							scope.launch {
 								dockPull.animateTo(
 									targetValue = 0f,
-									animationSpec = ultraSpring(dampingRatio = 0.44f, baseStiffness = 320f, speedScale = speedScale),
+									animationSpec = ultraSpring(dampingRatio = 0.74f, baseStiffness = 480f, speedScale = speedScale),
 								)
 							}
 							onSelect(targetIndex)
@@ -637,13 +636,13 @@ fun UltraGlassFloatingDock(
 								animPos.snapTo(releasePos)
 								animPos.animateTo(
 									targetValue = clampedSelected.toFloat(),
-									animationSpec = ultraSpring(dampingRatio = 0.50f, baseStiffness = 340f, speedScale = speedScale),
+									animationSpec = ultraSpring(dampingRatio = 0.72f, baseStiffness = 460f, speedScale = speedScale),
 								)
 							}
 							scope.launch {
 								dockPull.animateTo(
 									targetValue = 0f,
-									animationSpec = ultraSpring(dampingRatio = 0.44f, baseStiffness = 320f, speedScale = speedScale),
+									animationSpec = ultraSpring(dampingRatio = 0.74f, baseStiffness = 480f, speedScale = speedScale),
 								)
 							}
 						},

@@ -1,5 +1,9 @@
 package com.sapuseven.untis.core.ui.glass
 
+import android.graphics.BlendMode as AndroidBlendMode
+import android.graphics.LinearGradient
+import android.graphics.RenderEffect as AndroidRenderEffect
+import android.graphics.Shader
 import android.os.Build
 import android.util.Log
 import androidx.annotation.FloatRange
@@ -21,6 +25,8 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.util.fastCoerceAtLeast
+import kotlin.math.ceil
+import kotlin.math.roundToInt
 
 private const val TAG = "UltraGlass"
 
@@ -292,51 +298,215 @@ fun BackdropEffectScope.liquidGlass3D(
 	}
 }
 
+internal fun quinticStep(u: Float): Float {
+	val c = u.coerceIn(0f, 1f)
+	return c * c * c * (c * (c * 6f - 15f) + 10f)
+}
+
+private fun alphaArgbColor(alpha: Float): Int =
+	((alpha.coerceIn(0f, 1f) * 255f).roundToInt() shl 24) or 0x00FFFFFF
+
+private fun buildVerticalAlphaGradient(
+	y0: Float,
+	y1: Float,
+	frostedAtTop: Boolean,
+	alphaAtRaw: (Float) -> Float,
+): LinearGradient {
+	val steps = 12
+	val colors = IntArray(steps + 1)
+	val positions = FloatArray(steps + 1)
+	for (i in 0..steps) {
+		val pos = i.toFloat() / steps.toFloat()
+		val raw = if (frostedAtTop) 1f - pos else pos
+		positions[i] = pos
+		colors[i] = alphaArgbColor(alphaAtRaw(raw))
+	}
+	return LinearGradient(
+		0f,
+		y0,
+		0f,
+		y1,
+		colors,
+		positions,
+		Shader.TileMode.CLAMP,
+	)
+}
+
+private class MonotonicStopBuilder {
+	private val entries = ArrayList<Pair<Float, Float>>(24)
+
+	fun add(pos: Float, alpha: Float) {
+		val clampedPos = pos.coerceIn(0f, 1f)
+		val clampedAlpha = alpha.coerceIn(0f, 1f)
+		val lastPos = entries.lastOrNull()?.first
+		val safePos = if (lastPos == null) clampedPos else maxOf(clampedPos, lastPos)
+		if (lastPos != null && kotlin.math.abs(safePos - lastPos) < 1e-5f) {
+			entries[entries.lastIndex] = lastPos to clampedAlpha
+		} else {
+			entries.add(safePos to clampedAlpha)
+		}
+	}
+
+	fun buildGradient(heightPx: Float): LinearGradient {
+		if (entries.isEmpty()) {
+			entries.add(0f to 1f)
+			entries.add(1f to 1f)
+		} else if (entries.size == 1) {
+			entries.add(1f to entries[0].second)
+		}
+		val colors = IntArray(entries.size) { idx -> alphaArgbColor(entries[idx].second) }
+		val positions = FloatArray(entries.size) { idx -> entries[idx].first }
+		positions[0] = 0f
+		positions[positions.lastIndex] = 1f
+		return LinearGradient(
+			0f,
+			0f,
+			0f,
+			heightPx,
+			colors,
+			positions,
+			Shader.TileMode.CLAMP,
+		)
+	}
+}
+
 fun BackdropEffectScope.progressiveFrostedBlur(
 	@FloatRange(from = 0.0) maxRadius: Float,
-	maxTintAlpha: Float,
 	frostedAtTop: Boolean,
-	isDark: Boolean,
-	surfaceTint: Color,
 ) {
-	if (!isRuntimeShaderSupported()) return
+	if (!isRenderEffectSupported()) return
 	if (!size.isRenderable()) return
 
 	val safeMaxR = if (maxRadius.isFinite()) maxRadius.coerceAtLeast(0f) else 0f
-	if (safeMaxR > padding) {
-		padding = safeMaxR
-	}
-	val layerW = (size.width + padding * 2f - 1f).coerceAtLeast(1f)
-	val layerH = (size.height + padding * 2f - 1f).coerceAtLeast(1f)
-	val direction = if (frostedAtTop) -1f else 1f
+	if (safeMaxR <= 0.5f) return
 
-	runCatching {
-		val blurH = obtainRuntimeShader("ProgressiveBlurH", ProgressiveBlurHShaderString).apply {
-			setFloatUniform("size", size.width, size.height)
-			setFloatUniform("offset", -padding, -padding)
-			setFloatUniform("layerSize", layerW, layerH)
-			setFloatUniform("maxRadius", safeMaxR)
-			setFloatUniform("blurDirection", direction)
-		}
-		effect(RuntimeShaderEffect(blurH, "content"))
-
-		val blurV = obtainRuntimeShader("ProgressiveBlurV", ProgressiveBlurVShaderString).apply {
-			setFloatUniform("size", size.width, size.height)
-			setFloatUniform("offset", -padding, -padding)
-			setFloatUniform("layerSize", layerW, layerH)
-			setFloatUniform("maxRadius", safeMaxR)
-			setFloatUniform("blurDirection", direction)
-			setFloatUniform("maxTintAlpha", maxTintAlpha.coerceIn(0f, 1f))
-			setFloatUniform("isDark", if (isDark) 1f else 0f)
-			setColorUniform("surfaceTint", surfaceTint.copy(alpha = 1f))
-		}
-		effect(RuntimeShaderEffect(blurV, "content"))
-	}.onFailure {
-		Log.e(TAG, "progressiveFrostedBlur shader failed", it)
-		if (safeMaxR > 0.5f) {
-			blur(safeMaxR)
-		}
+	val pad = ceil(safeMaxR).coerceAtLeast(1f)
+	if (pad > padding) {
+		padding = pad
 	}
+
+	val y0 = padding
+	val y1 = padding + size.height
+	if (y1 <= y0 + 1f) return
+
+	val r1 = (safeMaxR * 0.24f).coerceAtLeast(1.25f)
+	val r2 = (safeMaxR * 0.56f).coerceAtLeast(2.25f)
+	val r3 = safeMaxR.coerceAtLeast(3.25f)
+
+	val grad1 = buildVerticalAlphaGradient(y0, y1, frostedAtTop) { raw -> quinticStep((raw - 0.05f) / 0.43f) }
+	val grad2 = buildVerticalAlphaGradient(y0, y1, frostedAtTop) { raw -> quinticStep((raw - 0.18f) / 0.52f) }
+	val grad3 = buildVerticalAlphaGradient(y0, y1, frostedAtTop) { raw -> quinticStep((raw - 0.40f) / 0.56f) }
+
+	val blur1 = AndroidRenderEffect.createBlurEffect(r1, r1, Shader.TileMode.CLAMP)
+	val blur2 = AndroidRenderEffect.createBlurEffect(r2, r2, Shader.TileMode.CLAMP)
+	val blur3 = AndroidRenderEffect.createBlurEffect(r3, r3, Shader.TileMode.CLAMP)
+
+	val band1 = AndroidRenderEffect.createBlendModeEffect(
+		blur1,
+		AndroidRenderEffect.createShaderEffect(grad1),
+		AndroidBlendMode.DST_IN,
+	)
+	val band2 = AndroidRenderEffect.createBlendModeEffect(
+		blur2,
+		AndroidRenderEffect.createShaderEffect(grad2),
+		AndroidBlendMode.DST_IN,
+	)
+	val band3 = AndroidRenderEffect.createBlendModeEffect(
+		blur3,
+		AndroidRenderEffect.createShaderEffect(grad3),
+		AndroidBlendMode.DST_IN,
+	)
+
+	val prog12 = AndroidRenderEffect.createBlendModeEffect(band1, band2, AndroidBlendMode.SRC_OVER)
+	val prog123 = AndroidRenderEffect.createBlendModeEffect(prog12, band3, AndroidBlendMode.SRC_OVER)
+	effect(prog123.asComposeRenderEffect())
+}
+
+@RequiresApi(Build.VERSION_CODES.S)
+internal fun createSubmenuEdgeBlurEffect(
+	heightPx: Float,
+	topBlurPx: Float,
+	bottomBlurPx: Float,
+	blurRadiusPx: Float,
+): RenderEffect? {
+	if (!heightPx.isFinite() || heightPx <= 4f) return null
+	if (!blurRadiusPx.isFinite() || blurRadiusPx <= 0.5f) return null
+	val safeTop = if (topBlurPx.isFinite()) topBlurPx.coerceAtLeast(0f) else 0f
+	val safeBottom = if (bottomBlurPx.isFinite()) bottomBlurPx.coerceAtLeast(0f) else 0f
+	if (safeTop <= 0.5f && safeBottom <= 0.5f) return null
+	if (safeTop + safeBottom >= heightPx * 0.72f) return null
+
+	val topFrac = (safeTop / heightPx).coerceIn(0f, 0.45f)
+	val bottomStartFrac = (1f - (safeBottom / heightPx)).coerceIn(0.55f, 1f)
+
+	val centerBuilder = MonotonicStopBuilder()
+	if (safeTop > 0.5f && topFrac > 0.001f) {
+		for (i in 0..4) {
+			val u = i / 4f
+			centerBuilder.add(u * topFrac, quinticStep(u))
+		}
+	} else {
+		centerBuilder.add(0f, 1f)
+	}
+	if (bottomStartFrac > topFrac + 0.002f) {
+		centerBuilder.add(bottomStartFrac, 1f)
+	}
+	if (safeBottom > 0.5f && bottomStartFrac < 0.999f) {
+		val span = 1f - bottomStartFrac
+		for (i in 1..4) {
+			val u = i / 4f
+			centerBuilder.add(bottomStartFrac + u * span, 1f - quinticStep(u))
+		}
+	} else {
+		centerBuilder.add(1f, 1f)
+	}
+
+	val edgeBuilder = MonotonicStopBuilder()
+	if (safeTop > 0.5f && topFrac > 0.001f) {
+		val peak = topFrac * 0.42f
+		edgeBuilder.add(0f, 0f)
+		edgeBuilder.add(peak * 0.5f, 0.85f * quinticStep(0.5f))
+		edgeBuilder.add(peak, 0.85f)
+		edgeBuilder.add(peak + (topFrac - peak) * 0.5f, 0.85f * (1f - quinticStep(0.5f)))
+		edgeBuilder.add(topFrac, 0f)
+	} else {
+		edgeBuilder.add(0f, 0f)
+	}
+	if (bottomStartFrac > topFrac + 0.002f) {
+		edgeBuilder.add(bottomStartFrac, 0f)
+	}
+	if (safeBottom > 0.5f && bottomStartFrac < 0.999f) {
+		val span = 1f - bottomStartFrac
+		val peak = 1f - span * 0.42f
+		edgeBuilder.add(bottomStartFrac + (peak - bottomStartFrac) * 0.5f, 0.85f * quinticStep(0.5f))
+		edgeBuilder.add(peak, 0.85f)
+		edgeBuilder.add(peak + (1f - peak) * 0.5f, 0.85f * (1f - quinticStep(0.5f)))
+		edgeBuilder.add(1f, 0f)
+	} else {
+		edgeBuilder.add(1f, 0f)
+	}
+
+	val sharp = AndroidRenderEffect.createOffsetEffect(0f, 0f)
+	val blurred = AndroidRenderEffect.createBlurEffect(
+		blurRadiusPx,
+		blurRadiusPx,
+		Shader.TileMode.CLAMP,
+	)
+	val sharpMasked = AndroidRenderEffect.createBlendModeEffect(
+		sharp,
+		AndroidRenderEffect.createShaderEffect(centerBuilder.buildGradient(heightPx)),
+		AndroidBlendMode.DST_IN,
+	)
+	val blurMasked = AndroidRenderEffect.createBlendModeEffect(
+		blurred,
+		AndroidRenderEffect.createShaderEffect(edgeBuilder.buildGradient(heightPx)),
+		AndroidBlendMode.DST_IN,
+	)
+	return AndroidRenderEffect.createBlendModeEffect(
+		blurMasked,
+		sharpMasked,
+		AndroidBlendMode.SRC_OVER,
+	).asComposeRenderEffect()
 }
 
 private fun sanitizeRadius(radius: Float, maxRadius: Float): Float =

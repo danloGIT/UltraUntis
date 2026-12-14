@@ -26,6 +26,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.GraphicsLayerScope
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
@@ -43,7 +44,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import kotlin.math.abs
-import kotlin.math.min
+import kotlin.math.pow
 import kotlin.math.tanh
 
 @Immutable
@@ -137,12 +138,10 @@ fun Modifier.ultraLiquidGlass(
 		var pullX by remember { mutableFloatStateOf(0f) }
 		var pullY by remember { mutableFloatStateOf(0f) }
 		var pressAmount by remember { mutableFloatStateOf(0f) }
-		var torque by remember { mutableFloatStateOf(0f) }
 		var pressJob by remember { mutableStateOf<Job?>(null) }
 		var releaseJob by remember { mutableStateOf<Job?>(null) }
 		val strength = reactiveStrength.coerceIn(0f, 1.5f)
 		val speedScale = LocalAnimationSpeedScale.current
-		val maxShiftPx = with(density) { 10.dp.toPx() }
 		val ambientEdgeFill = remember(isDark, isOled) {
 			when {
 				isDark && isOled -> Color(0xFF0A0A10)
@@ -158,7 +157,6 @@ fun Modifier.ultraLiquidGlass(
 				pullX = 0f
 				pullY = 0f
 				pressAmount = 0f
-				torque = 0f
 			}
 		}
 
@@ -172,14 +170,12 @@ fun Modifier.ultraLiquidGlass(
 						pressJob?.cancel()
 						pullX = 0f
 						pullY = 0f
-						torque = 0f
 						val downPos = down.position
 						val w = sizePx.width.toFloat().coerceAtLeast(with(density) { 48.dp.toPx() })
 						val h = sizePx.height.toFloat().coerceAtLeast(with(density) { 48.dp.toPx() })
-						val resistanceX = (w * 0.24f).coerceIn(with(density) { 28.dp.toPx() }, with(density) { 88.dp.toPx() })
-						val resistanceY = (h * 0.28f).coerceIn(with(density) { 24.dp.toPx() }, with(density) { 72.dp.toPx() })
-						val center = Offset(w * 0.5f, h * 0.5f)
-						val pressSpec = ultraSpring<Float>(dampingRatio = 0.58f, baseStiffness = 560f, speedScale = speedScale)
+						val resistanceX = (w * 0.34f).coerceIn(with(density) { 36.dp.toPx() }, with(density) { 110.dp.toPx() })
+						val resistanceY = (h * 0.36f).coerceIn(with(density) { 32.dp.toPx() }, with(density) { 90.dp.toPx() })
+						val pressSpec = ultraSpring<Float>(dampingRatio = 0.78f, baseStiffness = 620f, speedScale = speedScale)
 						val startPress = pressAmount
 						pressJob = scope.launch {
 							animate(
@@ -198,23 +194,16 @@ fun Modifier.ultraLiquidGlass(
 									?: break
 								if (!change.pressed) break
 								val delta = change.position - downPos
-								val nx = tanh((delta.x / resistanceX).toDouble()).toFloat()
-								val ny = tanh((delta.y / resistanceY).toDouble()).toFloat()
-								val rx = ((change.position.x - center.x) / (w * 0.5f)).coerceIn(-1f, 1f)
-								val ry = ((change.position.y - center.y) / (h * 0.5f)).coerceIn(-1f, 1f)
-								val cross = (rx * ny - ry * nx).coerceIn(-1f, 1f)
-								pullX = nx
-								pullY = ny
-								torque = cross
+								pullX = tanh((delta.x / resistanceX).toDouble()).toFloat()
+								pullY = tanh((delta.y / resistanceY).toDouble()).toFloat()
 							}
 						} finally {
 							pressJob?.cancel()
 							val startPullX = pullX
 							val startPullY = pullY
 							val releaseStartPress = pressAmount
-							val startTorque = torque
-							val releaseSpec = ultraSpring<Float>(dampingRatio = 0.44f, baseStiffness = 320f, speedScale = speedScale)
-							val pressReleaseSpec = ultraSpring<Float>(dampingRatio = 0.48f, baseStiffness = 360f, speedScale = speedScale)
+							val releaseSpec = ultraSpring<Float>(dampingRatio = 0.72f, baseStiffness = 460f, speedScale = speedScale)
+							val pressReleaseSpec = ultraSpring<Float>(dampingRatio = 0.74f, baseStiffness = 500f, speedScale = speedScale)
 							releaseJob = scope.launch {
 								coroutineScope {
 									launch {
@@ -230,11 +219,6 @@ fun Modifier.ultraLiquidGlass(
 									launch {
 										animate(releaseStartPress, 0f, animationSpec = pressReleaseSpec) { value, _ ->
 											pressAmount = value
-										}
-									}
-									launch {
-										animate(startTorque, 0f, animationSpec = releaseSpec) { value, _ ->
-											torque = value
 										}
 									}
 								}
@@ -253,23 +237,16 @@ fun Modifier.ultraLiquidGlass(
 				val pr = pressAmount
 				val absX = abs(px)
 				val absY = abs(py)
-				val clampedShift = min(
-					maxShiftPx,
-					(min(size.width, size.height) * 0.14f).coerceAtLeast(with(density) { 4.dp.toPx() }),
-				)
-				// Volume-preserving rubber-band elongation along pull axis + subtle press squish
-				val stretchX = (1f + 0.022f * pr * strength + 0.088f * absX * strength - 0.042f * absY * strength)
-					.coerceIn(0.92f, 1.095f)
-				val stretchY = (1f + 0.018f * pr * strength + 0.088f * absY * strength - 0.042f * absX * strength)
-					.coerceIn(0.92f, 1.095f)
-				scaleX = stretchX
-				scaleY = stretchY
-				translationX = px * clampedShift * strength
-				translationY = py * clampedShift * strength
-				rotationZ = torque * 1.45f * strength
-				rotationY = px * 3.2f * strength
-				rotationX = -py * 3.2f * strength
-				cameraDistance = 14f * density.density
+				val maxExpandPx = with(density) { 5.5.dp.toPx() }
+				val maxScaleDeltaX = if (size.width > 1f) (2f * maxExpandPx / size.width).coerceAtMost(0.055f) else 0.04f
+				val maxScaleDeltaY = if (size.height > 1f) (2f * maxExpandPx / size.height).coerceAtMost(0.055f) else 0.04f
+				val rawDeltaX = (0.012f * pr + 0.052f * absX - 0.022f * absY) * strength
+				val rawDeltaY = (0.010f * pr + 0.052f * absY - 0.022f * absX) * strength
+				transformOrigin = TransformOrigin.Center
+				scaleX = (1f + rawDeltaX.coerceIn(-0.028f, maxScaleDeltaX)).coerceIn(0.97f, 1.055f)
+				scaleY = (1f + rawDeltaY.coerceIn(-0.028f, maxScaleDeltaY)).coerceIn(0.97f, 1.055f)
+				translationX = 0f
+				translationY = 0f
 			}
 		} else {
 			null
@@ -319,8 +296,8 @@ fun Modifier.ultraLiquidGlass(
 						isDark = isDark,
 						surfaceTint = baseTint,
 						surfaceTintAlpha = tintAlpha,
-						pullOffsetX = if (reactive) pullX * strength else 0f,
-						pullOffsetY = if (reactive) pullY * strength else 0f,
+						pullOffsetX = if (reactive) pullX * strength * 0.65f else 0f,
+						pullOffsetY = if (reactive) pullY * strength * 0.65f else 0f,
 						pressAmount = if (reactive) pressAmount * strength else 0f,
 					)
 				}
@@ -399,8 +376,8 @@ fun Modifier.ultraFrostedBar(
 	if (glassConfig.dynamicBlurEnabled && backdrop != null && isRenderEffectSupported()) {
 		val configuredDynamicDp = glassConfig.dynamicBlurDp.coerceIn(0f, 28f)
 		val radiusScale = (blurRadius.value / 14f).coerceIn(0f, 2.5f)
-		val maxBlurDp = (configuredDynamicDp * radiusScale * 1.25f).coerceIn(0f, 34f)
-		val scale = 0.5f
+		val maxBlurDp = (configuredDynamicDp * radiusScale).coerceIn(0f, 28f)
+		val scale = if (maxBlurDp >= 12f) 0.5f else 1.0f
 		val maxBlurPx = with(density) { maxBlurDp.dp.toPx() } * scale
 		val frost = ((configuredDynamicDp * radiusScale) / 28f).coerceIn(0f, 1f)
 		val frostedAtTop = edge != EdgeSpecular.Top
@@ -408,44 +385,41 @@ fun Modifier.ultraFrostedBar(
 		val strongAlpha = (if (isDark) (0.58f + 0.24f * frost).coerceAtLeast(darkAlpha * 0.78f) else (0.68f + 0.20f * frost).coerceAtLeast(lightAlpha * 0.80f)).coerceIn(0f, 1f)
 
 		val shapeLambda = remember(shape) { { shape } }
-		val effectsLambda: BackdropEffectScope.() -> Unit = remember(maxBlurPx, strongAlpha, frostedAtTop, isDark, baseTint) {
+		val onDrawBackdropLambda: DrawScope.(DrawScope.() -> Unit) -> Unit = remember(baseTint) {
+			{ drawBackdropContent ->
+				drawRect(
+					color = baseTint,
+					topLeft = Offset(-96f, -96f),
+					size = Size(size.width + 192f, size.height + 192f),
+				)
+				drawBackdropContent()
+			}
+		}
+		val effectsLambda: BackdropEffectScope.() -> Unit = remember(maxBlurPx, frostedAtTop) {
 			{
-				if (isRuntimeShaderSupported()) {
+				if (maxBlurPx > 0.5f) {
 					progressiveFrostedBlur(
 						maxRadius = maxBlurPx,
-						maxTintAlpha = strongAlpha,
 						frostedAtTop = frostedAtTop,
-						isDark = isDark,
-						surfaceTint = baseTint,
 					)
-				} else {
-					blur(maxBlurPx)
 				}
 			}
 		}
-		val surfaceFallbackLambda: (DrawScope.() -> Unit)? = if (isRuntimeShaderSupported()) null else {
-			remember(frostedAtTop, baseTint, strongAlpha) {
-				{
-					val stops = if (frostedAtTop) {
-						arrayOf(
-							0.0f to baseTint.copy(alpha = strongAlpha),
-							0.55f to baseTint.copy(alpha = strongAlpha * 0.55f),
-							0.85f to baseTint.copy(alpha = strongAlpha * 0.16f),
-							1.0f to baseTint.copy(alpha = 0f),
-						)
-					} else {
-						arrayOf(
-							0.0f to baseTint.copy(alpha = 0f),
-							0.15f to baseTint.copy(alpha = strongAlpha * 0.16f),
-							0.45f to baseTint.copy(alpha = strongAlpha * 0.55f),
-							1.0f to baseTint.copy(alpha = strongAlpha),
-						)
-					}
-					drawRect(
-						brush = Brush.verticalGradient(colorStops = stops),
-						size = size,
-					)
-				}
+		val surfaceTintStops = remember(frostedAtTop, baseTint, strongAlpha) {
+			Array(13) { i ->
+				val pos = i.toFloat() / 12f
+				val raw = if (frostedAtTop) 1f - pos else pos
+				val q = quinticStep((raw - 0.05f) / 0.95f)
+				val a = if (q > 0f) strongAlpha * q.pow(1.45f) else 0f
+				pos to baseTint.copy(alpha = a.coerceIn(0f, 1f))
+			}
+		}
+		val onDrawSurfaceLambda: DrawScope.() -> Unit = remember(surfaceTintStops) {
+			{
+				drawRect(
+					brush = Brush.verticalGradient(colorStops = surfaceTintStops),
+					size = size,
+				)
 			}
 		}
 
@@ -454,8 +428,9 @@ fun Modifier.ultraFrostedBar(
 			shape = shapeLambda,
 			shapeKey = shape,
 			backdropScale = scale,
+			onDrawBackdrop = onDrawBackdropLambda,
 			effects = effectsLambda,
-			onDrawSurface = surfaceFallbackLambda,
+			onDrawSurface = onDrawSurfaceLambda,
 		)
 	}
 

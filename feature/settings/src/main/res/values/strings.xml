@@ -544,4 +544,10 @@
 	<string name="feature_settings_preference_infocenter_notifications_enable_desc">Notify when new direct messages or school announcements arrive</string>
 	<string name="feature_settings_preference_infocenter_notifications_sync_now">Check Info Center now</string>
 	<string name="feature_settings_preference_infocenter_notifications_sync_now_desc">Check immediately for unread direct messages and school notices</string>
+	<string name="feature_settings_search_placeholder">Search settings…</string>
+	<string name="feature_settings_search_clear">Clear search</string>
+	<string name="feature_settings_search_empty">No matching settings found</string>
+	<string name="feature_settings_developer_onboarding_group">Onboarding &amp; Flows</string>
+	<string name="feature_settings_developer_restart_welcome">Restart Welcome Screen</string>
+	<string name="feature_settings_developer_restart_welcome_desc">Resets onboarding state and opens the post-login Welcome walkthrough immediately</string>
 </resources>
