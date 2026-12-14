@@ -37,10 +37,13 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import com.sapuseven.untis.core.ui.branding.LocalIsDarkTheme
 import com.sapuseven.untis.core.ui.branding.LocalIsOledTheme
+import com.sapuseven.untis.core.ui.common.LocalAnimationSpeedScale
+import com.sapuseven.untis.core.ui.common.ultraSpring
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import kotlin.math.abs
+import kotlin.math.min
 import kotlin.math.tanh
 
 @Immutable
@@ -138,7 +141,8 @@ fun Modifier.ultraLiquidGlass(
 		var pressJob by remember { mutableStateOf<Job?>(null) }
 		var releaseJob by remember { mutableStateOf<Job?>(null) }
 		val strength = reactiveStrength.coerceIn(0f, 1.5f)
-		val maxShiftPx = with(density) { 4.5.dp.toPx() }
+		val speedScale = LocalAnimationSpeedScale.current
+		val maxShiftPx = with(density) { 10.dp.toPx() }
 		val ambientEdgeFill = remember(isDark, isOled) {
 			when {
 				isDark && isOled -> Color(0xFF0A0A10)
@@ -172,10 +176,10 @@ fun Modifier.ultraLiquidGlass(
 						val downPos = down.position
 						val w = sizePx.width.toFloat().coerceAtLeast(with(density) { 48.dp.toPx() })
 						val h = sizePx.height.toFloat().coerceAtLeast(with(density) { 48.dp.toPx() })
-						val resistanceX = (w * 0.42f).coerceIn(with(density) { 42.dp.toPx() }, with(density) { 120.dp.toPx() })
-						val resistanceY = (h * 0.48f).coerceIn(with(density) { 36.dp.toPx() }, with(density) { 100.dp.toPx() })
+						val resistanceX = (w * 0.24f).coerceIn(with(density) { 28.dp.toPx() }, with(density) { 88.dp.toPx() })
+						val resistanceY = (h * 0.28f).coerceIn(with(density) { 24.dp.toPx() }, with(density) { 72.dp.toPx() })
 						val center = Offset(w * 0.5f, h * 0.5f)
-						val pressSpec = spring<Float>(dampingRatio = 0.65f, stiffness = 600f)
+						val pressSpec = ultraSpring<Float>(dampingRatio = 0.58f, baseStiffness = 560f, speedScale = speedScale)
 						val startPress = pressAmount
 						pressJob = scope.launch {
 							animate(
@@ -209,8 +213,8 @@ fun Modifier.ultraLiquidGlass(
 							val startPullY = pullY
 							val releaseStartPress = pressAmount
 							val startTorque = torque
-							val releaseSpec = spring<Float>(dampingRatio = 0.45f, stiffness = 360f)
-							val pressReleaseSpec = spring<Float>(dampingRatio = 0.55f, stiffness = 420f)
+							val releaseSpec = ultraSpring<Float>(dampingRatio = 0.44f, baseStiffness = 320f, speedScale = speedScale)
+							val pressReleaseSpec = ultraSpring<Float>(dampingRatio = 0.48f, baseStiffness = 360f, speedScale = speedScale)
 							releaseJob = scope.launch {
 								coroutineScope {
 									launch {
@@ -247,15 +251,25 @@ fun Modifier.ultraLiquidGlass(
 				val px = pullX
 				val py = pullY
 				val pr = pressAmount
-				val stretchX = (1f + 0.014f * pr * strength + 0.052f * abs(px) * strength - 0.024f * abs(py) * strength)
-					.coerceIn(0.94f, 1.07f)
-				val stretchY = (1f + 0.014f * pr * strength + 0.052f * abs(py) * strength - 0.024f * abs(px) * strength)
-					.coerceIn(0.94f, 1.07f)
+				val absX = abs(px)
+				val absY = abs(py)
+				val clampedShift = min(
+					maxShiftPx,
+					(min(size.width, size.height) * 0.14f).coerceAtLeast(with(density) { 4.dp.toPx() }),
+				)
+				// Volume-preserving rubber-band elongation along pull axis + subtle press squish
+				val stretchX = (1f + 0.022f * pr * strength + 0.088f * absX * strength - 0.042f * absY * strength)
+					.coerceIn(0.92f, 1.095f)
+				val stretchY = (1f + 0.018f * pr * strength + 0.088f * absY * strength - 0.042f * absX * strength)
+					.coerceIn(0.92f, 1.095f)
 				scaleX = stretchX
 				scaleY = stretchY
-				translationX = px * maxShiftPx * strength
-				translationY = py * maxShiftPx * strength
-				rotationZ = torque * 0.9f * strength
+				translationX = px * clampedShift * strength
+				translationY = py * clampedShift * strength
+				rotationZ = torque * 1.45f * strength
+				rotationY = px * 3.2f * strength
+				rotationX = -py * 3.2f * strength
+				cameraDistance = 14f * density.density
 			}
 		} else {
 			null

@@ -498,4 +498,12 @@
     <string name="feature_settings_preference_fast_animations_enable_desc">Bildschirmübergänge, Schalter und UI-Bewegungen beschleunigen</string>
     <string name="feature_settings_preference_info_thanks">Danksagung</string>
     <string name="feature_settings_preference_info_thanks_betteruntis_desc">Basiert auf dem Open-Source-Fundament von SapuSevens BetterUntis</string>
+    <string name="feature_settings_preference_restore_hidden_lessons">Ausgeblendete &amp; entfallene Stunden zurücksetzen</string>
+    <string name="feature_settings_preference_restore_hidden_lessons_count">%1$d lokal geänderte Stunde(n) – zum Wiederherstellen tippen</string>
+    <string name="feature_settings_preference_restore_hidden_lessons_none">Keine lokal ausgeblendeten oder entfallenen Stunden</string>
+    <string name="feature_settings_preference_restore_hidden_lessons_done">Alle lokal ausgeblendeten &amp; entfallenen Stunden wiederhergestellt</string>
+    <string name="feature_settings_preference_infocenter_notifications_enable">Info-Center- &amp; Nachrichtenhinweise</string>
+    <string name="feature_settings_preference_infocenter_notifications_enable_desc">Benachrichtigt dich bei neuen Direktnachrichten und Schulmeldungen</string>
+    <string name="feature_settings_preference_infocenter_notifications_sync_now">Info Center jetzt prüfen</string>
+    <string name="feature_settings_preference_infocenter_notifications_sync_now_desc">Sofort nach ungelesenen Nachrichten und Meldungen suchen</string>
 </resources>

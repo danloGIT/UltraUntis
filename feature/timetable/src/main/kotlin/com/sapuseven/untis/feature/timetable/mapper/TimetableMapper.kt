@@ -34,11 +34,14 @@ class TimetableMapper @Inject constructor() {
 		homeworkBySubjectAndDate: Set<Pair<Long, LocalDate>> = emptySet(),
 	): List<WeekViewEvent<Period>> {
 		val hideCancelled = userSettings?.timetableHideCancelled ?: false
+		val hiddenPeriodIds = userSettings?.hiddenPeriodIdsList?.toSet().orEmpty()
+		val locallyCancelledIds = userSettings?.locallyCancelledPeriodIdsList?.toSet().orEmpty()
 		val substitutionsIrregular = userSettings?.substitutionsIrregularOrDefault() ?: true
 
 		return periods
 			.asSequence()
-			.filterNot { hideCancelled && it.isCancelled() }
+			.filterNot { it.id in hiddenPeriodIds }
+			.filterNot { hideCancelled && (it.isCancelled() || it.id in locallyCancelledIds) }
 			.map { period ->
 				val hasReplacedElement = period.hasReplacedElements()
 				period.forceIrregular = substitutionsIrregular && hasReplacedElement
@@ -46,7 +49,9 @@ class TimetableMapper @Inject constructor() {
 					period = period,
 					contextType = contextType,
 					userSettings = userSettings,
+					includeReplacements = true,
 					homeworkBySubjectAndDate = homeworkBySubjectAndDate,
+					isCancelledOverride = period.isCancelled() || period.id in locallyCancelledIds,
 				)
 			}
 			.toList()
@@ -58,13 +63,15 @@ class TimetableMapper @Inject constructor() {
 		userSettings: UserSettings? = null,
 		includeReplacements: Boolean = true,
 		homeworkBySubjectAndDate: Set<Pair<Long, LocalDate>> = emptySet(),
+		isCancelledOverride: Boolean? = null,
 	): WeekViewEvent<Period> {
 		val substitutionsIrregular = userSettings?.substitutionsIrregularOrDefault() ?: true
 		if (substitutionsIrregular && period.hasReplacedElements()) {
 			period.forceIrregular = true
 		}
 
-		val isCancelled = period.isCancelled()
+		val locallyCancelledIds = userSettings?.locallyCancelledPeriodIdsList?.toSet().orEmpty()
+		val isCancelled = isCancelledOverride ?: (period.isCancelled() || period.id in locallyCancelledIds)
 		val isExam = period.isExam()
 		val isIrregular = period.isIrregular()
 		val periodDate = period.startDateTime.date
@@ -88,7 +95,7 @@ class TimetableMapper @Inject constructor() {
 				else
 					period.rooms.toShortAnnotatedString(includeReplacements)
 				),
-			eventStyle = resolveEventStyle(period, userSettings),
+			eventStyle = resolveEventStyle(period, userSettings, isCancelled),
 			start = period.startDateTime,
 			end = period.endDateTime,
 			data = period,
@@ -103,8 +110,9 @@ class TimetableMapper @Inject constructor() {
 	private fun resolveEventStyle(
 		period: Period,
 		userSettings: UserSettings?,
+		isCancelled: Boolean = period.isCancelled(),
 	): EventStyle {
-		val schoolBg = period.resolveSchoolColorStyle()
+		val schoolBg = period.resolveSchoolColorStyle(isCancelled)
 		val schoolFlags = userSettings.effectiveSchoolBackgrounds()
 		val customRegularColor = userSettings
 			?.takeIf { it.hasBackgroundRegular() && it.backgroundRegular != 0 }
@@ -124,16 +132,16 @@ class TimetableMapper @Inject constructor() {
 		} else {
 			true
 		}
-		return if (period.isCancelled() && crossOutEnabled) {
+		return if (isCancelled && crossOutEnabled) {
 			baseStyle.withTextStyle(TextStyle(textDecoration = TextDecoration.LineThrough))
 		} else {
 			baseStyle
 		}
 	}
 
-	private fun Period.resolveSchoolColorStyle(): EventStyle.Custom? {
+	private fun Period.resolveSchoolColorStyle(isCancelled: Boolean = isCancelled()): EventStyle.Custom? {
 		val parsedBg = subjects.firstNotNullOfOrNull { parseUsableSchoolColor(it.backColor) }
-			?: if (!isExam() && !isIrregular() && !isCancelled()) {
+			?: if (!isExam() && !isIrregular() && !isCancelled) {
 				parseUsableSchoolColor(innerBackColor, rejectNearWhite = true)
 					?: parseUsableSchoolColor(backColor, rejectNearWhite = true)
 			} else {

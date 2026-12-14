@@ -10,9 +10,12 @@ import com.sapuseven.untis.core.domain.infocenter.GetHomeworkUseCase
 import com.sapuseven.untis.core.domain.infocenter.GetMessagesOfDayUseCase
 import com.sapuseven.untis.core.domain.infocenter.GetOfficeHoursUseCase
 import com.sapuseven.untis.core.domain.repository.CustomHomeworkRepository
+import com.sapuseven.untis.core.domain.repository.DirectMessageRepository
 import com.sapuseven.untis.core.domain.repository.ElementRepository
 import com.sapuseven.untis.core.domain.repository.UserRepository
 import com.sapuseven.untis.core.domain.service.HomeworkNotificationService
+import com.sapuseven.untis.core.model.messages.MessageRecipientOption
+import com.sapuseven.untis.core.model.messages.MessagingPermissions
 import com.sapuseven.untis.core.model.timetable.Element
 import com.sapuseven.untis.core.model.timetable.ElementType
 import com.sapuseven.untis.core.model.user.UserRight
@@ -26,6 +29,7 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.flatMapLatest
@@ -40,11 +44,17 @@ import kotlinx.datetime.TimeZone
 import kotlinx.datetime.todayIn
 import javax.inject.Inject
 
+enum class MessageFolder {
+	INBOX,
+	SENT,
+}
+
 @HiltViewModel
 class InfoCenterViewModel @Inject constructor(
 	userRepository: UserRepository,
 	elementRepository: ElementRepository,
 	private val customHomeworkRepository: CustomHomeworkRepository,
+	private val directMessageRepository: DirectMessageRepository,
 	private val homeworkNotificationService: HomeworkNotificationService,
 	private val getDirectMessages: GetDirectMessagesUseCase,
 	getMessagesOfDay: GetMessagesOfDayUseCase,
@@ -53,6 +63,8 @@ class InfoCenterViewModel @Inject constructor(
 	getAbsences: GetAbsencesUseCase,
 	getExcuses: GetExcusesUseCase,
 	getOfficeHours: GetOfficeHoursUseCase,
+	private val clock: Clock = Clock.System,
+	private val zone: TimeZone = TimeZone.currentSystemDefault(),
 ) : ViewModel() {
 	private val activeUser = userRepository.observeActiveUser()
 		.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
@@ -73,45 +85,93 @@ class InfoCenterViewModel @Inject constructor(
 	val shouldShowOfficeHours = hasRight(UserRight.R_OFFICEHOURS)
 
 	private val _selectedMessage = MutableStateFlow<Message?>(null)
+	private val _selectedFolder = MutableStateFlow(MessageFolder.INBOX)
+	val selectedFolder: StateFlow<MessageFolder> = _selectedFolder.asStateFlow()
 
-	private val _messageListState = currentUser
-		.filterNotNull()
-		.flatMapLatest { user ->
-			combine(getMessagesOfDay(user), getDirectMessages(user)) { day, direct ->
+	private val _refreshTrigger = MutableStateFlow(0)
+
+	private val _permissions = MutableStateFlow(MessagingPermissions(canSend = true))
+	val messagingPermissions: StateFlow<MessagingPermissions> = _permissions.asStateFlow()
+
+	private val _recipients = MutableStateFlow<List<MessageRecipientOption>>(emptyList())
+	val recipients: StateFlow<List<MessageRecipientOption>> = _recipients.asStateFlow()
+
+	private val _isLoadingRecipients = MutableStateFlow(false)
+	val isLoadingRecipients: StateFlow<Boolean> = _isLoadingRecipients.asStateFlow()
+
+	private val _isSendingMessage = MutableStateFlow(false)
+	val isSendingMessage: StateFlow<Boolean> = _isSendingMessage.asStateFlow()
+
+	private val _sendMessageError = MutableStateFlow<String?>(null)
+	val sendMessageError: StateFlow<String?> = _sendMessageError.asStateFlow()
+
+	private val _messageListState = combine(
+		currentUser.filterNotNull(),
+		_selectedFolder,
+		_refreshTrigger,
+	) { user, folder, refreshCount ->
+		Triple(user, folder, refreshCount > 0)
+	}.flatMapLatest { (user, folder, force) ->
+		if (folder == MessageFolder.SENT) {
+			getDirectMessages.sent(user, forceRefresh = force).map { sent ->
+				MessagesUiState.Success(
+					errors = listOfNotNull(sent.exceptionOrNull()),
+					messages = sent.getOrDefault(emptyList()).map(Message::Direct),
+					folder = MessageFolder.SENT,
+				)
+			}
+		} else {
+			combine(
+				getMessagesOfDay(user),
+				getDirectMessages(user, forceRefresh = force),
+			) { day, direct ->
 				MessagesUiState.Success(
 					errors = listOfNotNull(day.exceptionOrNull(), direct.exceptionOrNull()),
 					messages = day.getOrDefault(emptyList()).map(Message::Day) +
-						direct.getOrDefault(emptyList()).map(Message::Direct)
+						direct.getOrDefault(emptyList()).map(Message::Direct),
+					folder = MessageFolder.INBOX,
 				)
 			}
-		}.stateIn(
-			scope = viewModelScope,
-			started = SharingStarted.WhileSubscribed(5_000),
-			initialValue = MessagesUiState.Loading
-		)
+		}
+	}.stateIn(
+		scope = viewModelScope,
+		started = SharingStarted.WhileSubscribed(5_000),
+		initialValue = MessagesUiState.Loading
+	)
 
-	private val _messageDetailsState = _selectedMessage.flatMapLatest { message ->
-		if (message == null) return@flatMapLatest flowOf(null)
+	private val _messageDetailsState = combine(
+		_selectedMessage,
+		_refreshTrigger,
+	) { message, refreshCount -> message to (refreshCount > 0) }
+		.flatMapLatest { (message, force) ->
+			if (message == null) return@flatMapLatest flowOf(null)
 
-		if (message is Message.Day) {
-			flowOf(MessageDetailsState.Success(message, message.content))
-		} else
-			currentUser.filterNotNull().flatMapLatest { user ->
-				getDirectMessages(user, message.id.removePrefix("direct-").toLong())
-					.map { result ->
-						result.fold(
-							onSuccess = { MessageDetailsState.Success(message, it.body) },
-							onFailure = {
-								MessageDetailsState.Error(
-									message,
-									it.message ?: "Unknown error"
-								)
-							}
-						)
-					}
-					.onStart { emit(MessageDetailsState.Loading(message)) }
+			if (message is Message.Day) {
+				flowOf(MessageDetailsState.Success(message, message.content, null))
+			} else {
+				currentUser.filterNotNull().flatMapLatest { user ->
+					getDirectMessages(user, message.id.removePrefix("direct-").toLong(), forceRefresh = force)
+						.map { result ->
+							result.fold(
+								onSuccess = { direct ->
+									MessageDetailsState.Success(
+										message = Message.Direct(direct),
+										fullContent = direct.body ?: message.content,
+										fullDirectMessage = direct,
+									)
+								},
+								onFailure = {
+									MessageDetailsState.Error(
+										message,
+										it.message ?: "Unknown error"
+									)
+								}
+							)
+						}
+						.onStart { emit(MessageDetailsState.Loading(message)) }
+				}
 			}
-	}
+		}
 
 	val messagesState =
 		combine(_messageListState, _messageDetailsState) { listState, detailsState ->
@@ -134,6 +194,17 @@ class InfoCenterViewModel @Inject constructor(
 			scope = viewModelScope,
 			started = SharingStarted.WhileSubscribed(5_000),
 			initialValue = EventsUiState.Loading
+		)
+
+	val homeworkStats: StateFlow<HomeworkStats> = eventsState
+		.map { state ->
+			val hw = (state as? EventsUiState.Success)?.homework?.getOrNull().orEmpty()
+			computeHomeworkStats(hw, clock.todayIn(zone))
+		}
+		.stateIn(
+			scope = viewModelScope,
+			started = SharingStarted.WhileSubscribed(5_000),
+			initialValue = HomeworkStats(),
 		)
 
 	val absencesState = shouldShowAbsences
@@ -160,11 +231,115 @@ class InfoCenterViewModel @Inject constructor(
 			initialValue = OfficeHoursUiState.Loading
 		)
 
+	fun selectMessageFolder(folder: MessageFolder) {
+		_selectedMessage.value = null
+		_selectedFolder.value = folder
+	}
+
+	fun refreshMessages() {
+		_refreshTrigger.value++
+	}
+
+	fun loadComposerMetadata() = viewModelScope.launch {
+		val user = activeUser.value ?: return@launch
+		if (user.isAnonymous) {
+			_permissions.value = MessagingPermissions(canSend = false)
+			_recipients.value = emptyList()
+			return@launch
+		}
+		_isLoadingRecipients.value = true
+		_sendMessageError.value = null
+		runCatching {
+			val perms = directMessageRepository.getPermissions(user)
+			val list = directMessageRepository.getRecipients(user)
+			_permissions.value = perms.copy(canSend = perms.canSend || list.isNotEmpty())
+			_recipients.value = list
+		}
+		_isLoadingRecipients.value = false
+	}
+
+	fun clearSendMessageError() {
+		_sendMessageError.value = null
+	}
+
+	fun sendNewMessage(
+		recipientIds: List<Long>,
+		subject: String,
+		content: String,
+		allowReplies: Boolean,
+		onSuccess: () -> Unit = {},
+	) = viewModelScope.launch {
+		val user = activeUser.value ?: return@launch
+		_isSendingMessage.value = true
+		_sendMessageError.value = null
+		val result = directMessageRepository.sendMessage(
+			user = user,
+			recipientIds = recipientIds,
+			subject = subject,
+			content = content,
+			allowReplies = allowReplies,
+		)
+		_isSendingMessage.value = false
+		result.fold(
+			onSuccess = {
+				_refreshTrigger.value++
+				onSuccess()
+			},
+			onFailure = { error ->
+				_sendMessageError.value = error.message ?: "Failed to send message"
+			}
+		)
+	}
+
+	fun replyToMessage(
+		messageId: Long,
+		content: String,
+		onSuccess: () -> Unit = {},
+	) = viewModelScope.launch {
+		val user = activeUser.value ?: return@launch
+		_isSendingMessage.value = true
+		_sendMessageError.value = null
+		val result = directMessageRepository.replyToMessage(
+			user = user,
+			messageId = messageId,
+			content = content,
+		)
+		_isSendingMessage.value = false
+		result.fold(
+			onSuccess = {
+				_refreshTrigger.value++
+				onSuccess()
+			},
+			onFailure = { error ->
+				_sendMessageError.value = error.message ?: "Failed to send reply"
+			}
+		)
+	}
+
+	fun deleteMessage(messageId: Long) = viewModelScope.launch {
+		val user = activeUser.value ?: return@launch
+		_isSendingMessage.value = true
+		_sendMessageError.value = null
+		val result = directMessageRepository.deleteMessage(user, messageId)
+		_isSendingMessage.value = false
+		result.fold(
+			onSuccess = {
+				_selectedMessage.value = null
+				_refreshTrigger.value++
+			},
+			onFailure = { error ->
+				_sendMessageError.value = error.message ?: "Failed to delete message"
+			}
+		)
+	}
+
 	fun onMessageClicked(message: Message) {
+		_sendMessageError.value = null
 		_selectedMessage.value = message
 	}
 
 	fun onMessageDismiss() {
+		_sendMessageError.value = null
 		_selectedMessage.value = null
 	}
 
@@ -173,12 +348,17 @@ class InfoCenterViewModel @Inject constructor(
 	}
 
 	fun onMessageDelete() {
-		_selectedMessage.value = null
+		val id = (_selectedMessage.value as? Message.Direct)?.directMessage?.id
+		if (id != null) {
+			deleteMessage(id)
+		} else {
+			_selectedMessage.value = null
+		}
 	}
 
 	fun addCustomHomework(subject: Element?, endDate: LocalDate, text: String) = viewModelScope.launch {
 		val user = activeUser.value ?: return@launch
-		val today = Clock.System.todayIn(TimeZone.currentSystemDefault())
+		val today = clock.todayIn(zone)
 		customHomeworkRepository.addCustomHomework(user.id, subject, today, endDate, text)
 		runCatching { homeworkNotificationService.syncHomeworkRemindersForUser(user) }
 	}

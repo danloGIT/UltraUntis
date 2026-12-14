@@ -1,17 +1,23 @@
 package com.sapuseven.untis.feature.settings.fragments
 
+import android.widget.Toast
 import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.sapuseven.untis.core.ui.preferences.NumericInputPreference
+import com.sapuseven.untis.core.ui.preferences.Preference
 import com.sapuseven.untis.core.ui.preferences.PreferenceGroup
 import com.sapuseven.untis.core.ui.preferences.RangeInputPreference
 import com.sapuseven.untis.core.ui.preferences.SwitchPreference
 import com.sapuseven.untis.feature.settings.R
 import com.sapuseven.untis.feature.settings.SettingsViewModel
+import kotlinx.coroutines.launch
 import com.sapuseven.untis.feature.settings.preference.ElementPickerPreference
 import top.yukonga.miuix.kmp.basic.Icon
 import kotlin.math.roundToInt
@@ -22,6 +28,9 @@ fun SettingsCategoryTimetable(
 	@StringRes highlightTitle: Int? = null,
 ) {
 	val elements by viewModel.elements.collectAsStateWithLifecycle()
+	val hiddenOrCancelledCount by viewModel.hiddenOrLocallyCancelledCount.collectAsState()
+	val context = LocalContext.current
+	val scope = rememberCoroutineScope()
 
 	PreferenceGroup {
 		ElementPickerPreference(
@@ -105,6 +114,26 @@ fun SettingsCategoryTimetable(
 			settingsDataSource = viewModel.userSettingsDataSource,
 			value = { (it.timetableZoomLevel * 100).roundToInt().coerceIn(75, 200) },
 			onValueChange = { timetableZoomLevel = it.coerceIn(75, 200) / 100f }
+		)
+
+		Preference(
+			title = stringResource(R.string.feature_settings_preference_restore_hidden_lessons),
+			summary = if (hiddenOrCancelledCount > 0) {
+				stringResource(R.string.feature_settings_preference_restore_hidden_lessons_count, hiddenOrCancelledCount)
+			} else {
+				stringResource(R.string.feature_settings_preference_restore_hidden_lessons_none)
+			},
+			enabled = hiddenOrCancelledCount > 0,
+			onClick = {
+				scope.launch {
+					viewModel.clearHiddenAndLocallyCancelledPeriods()
+					Toast.makeText(
+						context,
+						context.getString(R.string.feature_settings_preference_restore_hidden_lessons_done),
+						Toast.LENGTH_SHORT,
+					).show()
+				}
+			}
 		)
 	}
 

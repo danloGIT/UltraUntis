@@ -55,6 +55,16 @@ fun SettingsCategoryNotifications(viewModel: SettingsViewModel) {
 	val examNotificationsEnabled by viewModel.examNotificationsEnabled.collectAsState()
 	val cancelledNotificationsEnabled by viewModel.cancelledNotificationsEnabled.collectAsState()
 	val irregularNotificationsEnabled by viewModel.irregularNotificationsEnabled.collectAsState()
+	val infoCenterNotificationsEnabled by viewModel.infoCenterNotificationsEnabled.collectAsState()
+
+	val infoCenterPermissionsState = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+		rememberPermissionState(Manifest.permission.POST_NOTIFICATIONS) { granted ->
+			notificationsMessageVisible = !granted
+			scope.launch {
+				viewModel.toggleInfoCenterNotifications(granted)
+			}
+		}
+	} else null
 
 	val homeworkPermissionsState = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
 		rememberPermissionState(Manifest.permission.POST_NOTIFICATIONS) { granted ->
@@ -519,6 +529,47 @@ fun SettingsCategoryNotifications(viewModel: SettingsViewModel) {
 						context,
 						context.resources.getQuantityString(
 							R.plurals.feature_settings_toast_homework_synced,
+							count,
+							count,
+						),
+						Toast.LENGTH_SHORT
+					).show()
+				}
+			}
+		)
+	}
+
+	PreferenceGroup(
+		title = stringResource(R.string.feature_settings_preference_infocenter_notifications_enable)
+	) {
+		SwitchPreference(
+			title = stringResource(R.string.feature_settings_preference_infocenter_notifications_enable),
+			summary = stringResource(R.string.feature_settings_preference_infocenter_notifications_enable_desc),
+			settingsDataSource = viewModel.userSettingsDataSource,
+			value = { it.infoCenterNotificationsEnable },
+			onValueChange = { enabled ->
+				if (enabled && infoCenterPermissionsState?.status?.isGranted == false) {
+					infoCenterPermissionsState.launchPermissionRequest()
+				} else {
+					infoCenterNotificationsEnable = enabled
+					scope.launch {
+						viewModel.toggleInfoCenterNotifications(enabled)
+					}
+				}
+			}
+		)
+
+		Preference(
+			title = stringResource(R.string.feature_settings_preference_infocenter_notifications_sync_now),
+			summary = stringResource(R.string.feature_settings_preference_infocenter_notifications_sync_now_desc),
+			enabled = infoCenterNotificationsEnabled,
+			onClick = {
+				scope.launch {
+					val count = viewModel.syncInfoCenterNotificationsNow()
+					Toast.makeText(
+						context,
+						context.resources.getQuantityString(
+							R.plurals.feature_settings_toast_events_synced,
 							count,
 							count,
 						),

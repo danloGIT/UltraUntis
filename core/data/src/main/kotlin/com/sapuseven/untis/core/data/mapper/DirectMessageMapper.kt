@@ -15,16 +15,32 @@ private fun LocalDateTime?.validTimestampOrNull(): LocalDateTime? {
 	return if (toInstant(TimeZone.currentSystemDefault()).toEpochMilliseconds() > 0L) this else null
 }
 
-internal fun Message.toDomain() = DomainDirectMessage(
-	id = id,
-	timestamp = sentDateTime.validTimestampOrNull(),
-	subject = subject,
-	body = content ?: contentPreview,
-	attachments = emptyList(), // TODO attachments?.map { it.toDomain() } ?: emptyList()
-	unread = isMessageRead == false,
-	sender = sender?.toDomain(),
-	recipients = recipients?.map { it.toDomain() } ?: emptyList(),
-)
+internal fun Message.toDomain(): DomainDirectMessage {
+	val mappedRecipients = buildList {
+		recipients?.forEach { add(it.toDomain()) }
+		recipientPersons?.forEach { person ->
+			val mapped = person.toDomain()
+			if (none { it.id == mapped.id && it.name == mapped.name }) add(mapped)
+		}
+		recipientGroups?.forEach { group ->
+			val mapped = group.toDomain()
+			if (none { it.id == mapped.id && it.name == mapped.name }) add(mapped)
+		}
+	}
+	return DomainDirectMessage(
+		id = id,
+		timestamp = sentDateTime.validTimestampOrNull(),
+		subject = subject,
+		body = content ?: contentPreview,
+		attachments = emptyList(), // TODO attachments?.map { it.toDomain() } ?: emptyList()
+		unread = isMessageRead == false,
+		sender = sender?.toDomain(),
+		recipients = mappedRecipients,
+		isReplyAllowed = isReplyAllowed == true || (isReplyAllowed == null && @Suppress("DEPRECATION") isReplyForbidden == false),
+		allowMessageDeletion = allowMessageDeletion == true,
+		replyHistory = replyHistory?.map { it.toDomain() } ?: emptyList(),
+	)
+}
 
 internal fun Sender.toDomain() = DomainMessageParticipant.User(
 	id = userId ?: -1,

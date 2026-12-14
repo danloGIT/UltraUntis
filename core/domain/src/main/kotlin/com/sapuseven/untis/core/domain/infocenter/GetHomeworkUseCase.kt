@@ -37,12 +37,17 @@ class GetHomeworkUseCase @Inject constructor(
 			.catch { emit(Result.failure(it)) }
 
 		val customFlow = customHomeworkRepository.observeCustomHomework(user.id)
+		val completedIdsFlow = customHomeworkRepository.observeCompletedHomeworkIds(user.id)
 
-		combine(remoteFlow, customFlow) { remoteResult, customItems ->
+		combine(remoteFlow, customFlow, completedIdsFlow) { remoteResult, customItems, completedIds ->
 			val sortOrder = compareBy<Homework>({ it.completed }, { it.endDate })
 			remoteResult.fold(
 				onSuccess = { remoteItems ->
-					Result.success((customItems + remoteItems).sortedWith(sortOrder))
+					val mergedRemote = remoteItems.map { hw ->
+						val isDone = hw.completed || completedIds.contains(hw.id)
+						if (isDone != hw.completed) hw.copy(completed = isDone) else hw
+					}
+					Result.success((customItems + mergedRemote).sortedWith(sortOrder))
 				},
 				onFailure = { error ->
 					if (customItems.isNotEmpty()) {

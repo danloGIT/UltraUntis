@@ -38,6 +38,7 @@ import com.sapuseven.untis.core.ui.common.UltraGlassFloatingDock
 import com.sapuseven.untis.core.ui.common.UltraHaptic
 import com.sapuseven.untis.core.ui.common.UltraPalette
 import com.sapuseven.untis.core.ui.common.rememberUltraHaptics
+import com.sapuseven.untis.core.ui.common.ultraButtonEdgeGlow
 import com.sapuseven.untis.core.ui.common.ultraPressScale
 import com.sapuseven.untis.core.ui.functional.bottomInsets
 import com.sapuseven.untis.core.ui.glass.Backdrop
@@ -98,7 +99,9 @@ internal fun BoxScope.TimetableErrorCard(
 				text = stringResource(id = R.string.feature_timetable_reload),
 				colors = ButtonDefaults.textButtonColorsPrimary(),
 				onClick = onRetry,
-				modifier = Modifier.fillMaxWidth()
+				modifier = Modifier
+					.fillMaxWidth()
+					.ultraButtonEdgeGlow(shape = RoundedCornerShape(14.dp), isDark = isDark)
 			)
 			TextButton(
 				text = stringResource(id = R.string.feature_timetable_elementpicker_timetable_select),
@@ -133,7 +136,7 @@ internal fun BoxScope.TimetableJumpToTodayPill(
 		modifier = Modifier
 			.align(Alignment.BottomCenter)
 			.bottomInsets()
-			.padding(bottom = 90.dp),
+			.padding(bottom = 74.dp),
 	) {
 		val todayInteraction = remember { MutableInteractionSource() }
 		val performTodayHaptic = rememberUltraHaptics()
@@ -142,6 +145,8 @@ internal fun BoxScope.TimetableJumpToTodayPill(
 			verticalAlignment = Alignment.CenterVertically,
 			horizontalArrangement = Arrangement.spacedBy(6.dp),
 			modifier = Modifier
+				// Keep shadow padding inside AnimatedVisibility's layer so its halo never clips into a box while fading in
+				.padding(16.dp)
 				.ultraPressScale(todayInteraction, pressedScale = 0.94f)
 				.ultraLiquidGlass(
 					backdrop = backdrop,

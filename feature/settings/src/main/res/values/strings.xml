@@ -536,4 +536,12 @@
 	<string name="feature_settings_preference_include_prereleases_desc">Include alpha, beta, and release-candidate builds when checking for updates</string>
 	<string name="feature_settings_developer_suite_title">Developer / Stability Suite</string>
 	<string name="feature_settings_developer_suite_desc">Scroll-jank stress tests, live shader load toggles, FPS HUD &amp; Demo Mode</string>
+	<string name="feature_settings_preference_restore_hidden_lessons">Restore hidden &amp; cancelled lessons</string>
+	<string name="feature_settings_preference_restore_hidden_lessons_count">%1$d locally modified lesson(s) — tap to restore</string>
+	<string name="feature_settings_preference_restore_hidden_lessons_none">No locally hidden or cancelled lessons</string>
+	<string name="feature_settings_preference_restore_hidden_lessons_done">Restored all locally hidden &amp; cancelled lessons</string>
+	<string name="feature_settings_preference_infocenter_notifications_enable">Info Center &amp; message alerts</string>
+	<string name="feature_settings_preference_infocenter_notifications_enable_desc">Notify when new direct messages or school announcements arrive</string>
+	<string name="feature_settings_preference_infocenter_notifications_sync_now">Check Info Center now</string>
+	<string name="feature_settings_preference_infocenter_notifications_sync_now_desc">Check immediately for unread direct messages and school notices</string>
 </resources>

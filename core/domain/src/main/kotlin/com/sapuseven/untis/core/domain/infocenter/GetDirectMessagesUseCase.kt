@@ -12,15 +12,22 @@ import javax.inject.Inject
 class GetDirectMessagesUseCase @Inject constructor(
 	private val directMessageRepository: DirectMessageRepository,
 ) {
-	operator fun invoke(user: User): Flow<Result<List<DirectMessage>>> {
+	operator fun invoke(user: User, forceRefresh: Boolean = false): Flow<Result<List<DirectMessage>>> {
 		if (user.isAnonymous) return flowOf(Result.success(emptyList()))
-		return directMessageRepository.getMessages(user)
+		return directMessageRepository.getMessages(user, forceRefresh = forceRefresh)
 			.map(Result.Companion::success)
 			.catch { emit(Result.failure(it)) }
 	}
 
-	operator fun invoke(user: User, messageId: Long): Flow<Result<DirectMessage>> =
-		directMessageRepository.getMessage(user, messageId)
+	fun sent(user: User, forceRefresh: Boolean = false): Flow<Result<List<DirectMessage>>> {
+		if (user.isAnonymous) return flowOf(Result.success(emptyList()))
+		return directMessageRepository.getMessagesSent(user, forceRefresh = forceRefresh)
+			.map(Result.Companion::success)
+			.catch { emit(Result.failure(it)) }
+	}
+
+	operator fun invoke(user: User, messageId: Long, forceRefresh: Boolean = false): Flow<Result<DirectMessage>> =
+		directMessageRepository.getMessage(user, messageId, forceRefresh = forceRefresh)
 			.map(Result.Companion::success)
 			.catch { emit(Result.failure(it)) }
 }

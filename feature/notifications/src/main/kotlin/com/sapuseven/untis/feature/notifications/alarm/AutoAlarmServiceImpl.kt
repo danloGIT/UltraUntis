@@ -105,12 +105,15 @@ class AutoAlarmServiceImpl @Inject constructor(
 
 		val leadMinutes = settings.autoAlarmMinutesBefore.coerceIn(5, 240)
 		val skipCancelled = settings.autoAlarmSkipCancelled
+		val hiddenPeriodIds = settings.hiddenPeriodIdsList.toSet()
+		val locallyCancelledIds = settings.locallyCancelledPeriodIdsList.toSet()
 		val timeFormatter = DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT)
 		val seenDays = HashSet<Int>()
 
 		val weeklyAlarms = timetable.periods
 			.asSequence()
-			.filter { !skipCancelled || !it.isCancelled() }
+			.filterNot { it.id in hiddenPeriodIds }
+			.filter { !skipCancelled || (!it.isCancelled() && it.id !in locallyCancelledIds) }
 			.groupBy { it.startDateTime.date }
 			.toSortedMap()
 			.values

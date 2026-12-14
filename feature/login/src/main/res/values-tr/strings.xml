@@ -1,4 +1,43 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
 	<string name="feature_login_scan_code">QR kodu tara</string>
+	<string name="welcome_skip">Atla</string>
+	<string name="welcome_back">Geri</string>
+	<string name="welcome_next">Devam et</string>
+	<string name="welcome_finish">Ders programını aç</string>
+	<string name="welcome_title_default">UltraUntis’e hoş geldin</string>
+	<string name="welcome_title_named">Hoş geldin, %1$s</string>
+	<string name="welcome_subtitle_intro">Ders programın, akıllı alarmların, ödev hatırlatıcıların ve Bilgi Merkezi tek bir sade alanda.</string>
+	<string name="welcome_visuals_title">Ultra Glass &amp; Ders Kenarlıkları</string>
+	<string name="welcome_visuals_desc">Cam saydamlığını ve özel derslerin ders renklerini kaybetmeden nasıl öne çıkacağını ayarla.</string>
+	<string name="welcome_preview_exam">Sınav</string>
+	<string name="welcome_preview_irregular">Değiş.</string>
+	<string name="welcome_preview_cancelled">İptal</string>
+	<string name="welcome_feature_ultraglass">Ultra Glass</string>
+	<string name="welcome_feature_ultraglass_desc">Panellerde ve gezinme çubuklarında kırılmalı buzlu cam görünümü</string>
+	<string name="welcome_feature_ultraglass_blur">Buzlu cam bulanıklığı</string>
+	<string name="welcome_feature_outlines">Renkli ders kenarlıkları</string>
+	<string name="welcome_feature_outlines_desc">Sınavlar, değişiklikler ve iptaller için belirgin kenarlıklar</string>
+	<string name="welcome_feature_cancelled_glow">İptal edilen ders parıltısı</string>
+	<string name="welcome_feature_cancelled_glow_desc">İptal edilen derslerin çevresinde yumuşak kırmızı parıltı</string>
+	<string name="welcome_alerts_title">Uyarılar &amp; Akıllı Alarmlar</string>
+	<string name="welcome_alerts_desc">Başlangıçta hepsi kapalıdır. Yalnızca istediğin hatırlatıcıları etkinleştir.</string>
+	<string name="welcome_feature_autoalarm">Otomatik uyanma alarmı</string>
+	<string name="welcome_feature_autoalarm_desc">İlk dersinden önce otomatik olarak bir alarm kurar</string>
+	<string name="welcome_feature_next_alarm_notif">Sonraki alarm bildirimi</string>
+	<string name="welcome_feature_next_alarm_notif_desc">Yaklaşan uyanma saatini bildirim olarak gösterir</string>
+	<string name="welcome_feature_homework_notif">Ödev hatırlatıcıları</string>
+	<string name="welcome_feature_homework_notif_desc">Tamamlanmamış ödevlerin teslim tarihinden önce hatırlatır</string>
+	<string name="welcome_feature_exam_notif">Sınav hatırlatıcıları</string>
+	<string name="welcome_feature_exam_notif_desc">Yaklaşan sınav ve yazılılardan önce hatırlatma gönderir</string>
+	<string name="welcome_feature_cancelled_notif">İptal edilen ders uyarıları</string>
+	<string name="welcome_feature_cancelled_notif_desc">Planlanan bir ders iptal edildiğinde uyarır</string>
+	<string name="welcome_feature_irregular_notif">Ders değişikliği &amp; sınıf uyarıları</string>
+	<string name="welcome_feature_irregular_notif_desc">Sınıf, öğretmen veya ders bilgileri değiştiğinde uyarır</string>
+	<string name="welcome_feature_infocenter_notif">Bilgi Merkezi &amp; mesaj uyarıları</string>
+	<string name="welcome_feature_infocenter_notif_desc">Yeni okul mesajları veya duyurular geldiğinde uyarır</string>
+	<string name="welcome_ready_title">Her şey hazır</string>
+	<string name="welcome_ready_desc">Dil, tema renkleri, kenarlıklar ve uygulama kimliği dahil tüm ayarları istediğin zaman Tercihler’den değiştirebilirsin.</string>
+	<string name="welcome_feature_disguise">Untis olarak gizle</string>
+	<string name="welcome_feature_disguise_desc">UltraUntis yerine resmi Untis simgesini ve tema rengini kullan</string>
 </resources>

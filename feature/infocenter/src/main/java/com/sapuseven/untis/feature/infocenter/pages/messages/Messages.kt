@@ -5,15 +5,27 @@ import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionLayout
 import androidx.compose.animation.SharedTransitionScope
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -25,43 +37,70 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.fromHtml
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.sapuseven.untis.core.model.messages.DirectMessage
 import com.sapuseven.untis.core.model.messages.MessageOfDay
 import com.sapuseven.untis.core.model.timetable.Attachment
+import com.sapuseven.untis.core.ui.branding.LocalIsDarkTheme
 import com.sapuseven.untis.core.ui.common.SquircleShape
+import com.sapuseven.untis.core.ui.common.UltraHaptic
+import com.sapuseven.untis.core.ui.common.UltraPalette
+import com.sapuseven.untis.core.ui.common.UltraSurfaceCard
+import com.sapuseven.untis.core.ui.common.rememberUltraHaptics
+import com.sapuseven.untis.core.ui.common.ultraButtonEdgeGlow
 import com.sapuseven.untis.core.ui.dev.DeveloperStressCoordinator
 import com.sapuseven.untis.core.ui.dev.StressTestTarget
 import com.sapuseven.untis.core.ui.dialogs.AttachmentsDialog
 import com.sapuseven.untis.feature.infocenter.InfoCenterViewModel
 import com.sapuseven.untis.feature.infocenter.LocalInfoCenterContentPadding
 import com.sapuseven.untis.feature.infocenter.LocalInfoCenterScrollBehavior
+import com.sapuseven.untis.feature.infocenter.MessageFolder
 import com.sapuseven.untis.feature.infocenter.R
 import com.sapuseven.untis.feature.infocenter.pages.CardLoading
-import com.sapuseven.untis.feature.infocenter.pages.InfoCenterCard
+import com.sapuseven.untis.feature.infocenter.pages.EditorialKickerText
+import com.sapuseven.untis.feature.infocenter.pages.EditorialRailCard
 import com.sapuseven.untis.feature.infocenter.pages.InfoCenterError
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.tween
+import com.sapuseven.untis.feature.infocenter.pages.TabularMetricText
 import kotlinx.coroutines.delay
 import kotlinx.datetime.LocalDateTime
+import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.glass.Edit
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
 fun InfoCenterMessages(viewModel: InfoCenterViewModel = hiltViewModel()) {
 	val uiState by viewModel.messagesState.collectAsStateWithLifecycle()
+	val selectedFolder by viewModel.selectedFolder.collectAsStateWithLifecycle()
+	val permissions by viewModel.messagingPermissions.collectAsStateWithLifecycle()
+	val recipients by viewModel.recipients.collectAsStateWithLifecycle()
+	val isLoadingRecipients by viewModel.isLoadingRecipients.collectAsStateWithLifecycle()
+	val isSendingMessage by viewModel.isSendingMessage.collectAsStateWithLifecycle()
+	val sendMessageError by viewModel.sendMessageError.collectAsStateWithLifecycle()
+
 	var attachmentsDialog by remember { mutableStateOf<List<Attachment>?>(null) }
+	var showComposeSheet by remember { mutableStateOf(false) }
+
 	val infoPadding = LocalInfoCenterContentPadding.current
 	val scrollBehavior = LocalInfoCenterScrollBehavior.current
 	val scrollModifier = scrollBehavior?.let { Modifier.nestedScroll(it.nestedScrollConnection) } ?: Modifier
 	val devState by DeveloperStressCoordinator.state.collectAsStateWithLifecycle()
 	val messageListState = rememberLazyListState()
+	val isDark = LocalIsDarkTheme.current
+	val performHaptic = rememberUltraHaptics()
 
 	BackHandler(enabled = uiState is MessagesUiState.Details) {
 		viewModel.onMessageDismiss()
@@ -150,6 +189,20 @@ fun InfoCenterMessages(viewModel: InfoCenterViewModel = hiltViewModel()) {
 						}
 					}
 
+					val featuredMessage = remember(displayMessages) {
+						displayMessages.firstOrNull { it.unread } ?: displayMessages.firstOrNull()
+					}
+					val unreadCount = remember(displayMessages) {
+						displayMessages.count { it.unread }
+					}
+					val listMessages = remember(displayMessages, featuredMessage) {
+						if (featuredMessage != null && displayMessages.size > 1) {
+							displayMessages.filterNot { it.id == featuredMessage.id }
+						} else {
+							displayMessages
+						}
+					}
+
 					LazyColumn(
 						state = messageListState,
 						horizontalAlignment = Alignment.CenterHorizontally,
@@ -164,6 +217,25 @@ fun InfoCenterMessages(viewModel: InfoCenterViewModel = hiltViewModel()) {
 							.fillMaxSize()
 							.then(scrollModifier)
 					) {
+						item(key = "messages-asymmetric-header") {
+							MessagesAsymmetricHeader(
+								featured = featuredMessage,
+								unreadCount = unreadCount,
+								selectedFolder = selectedFolder,
+								isDark = isDark,
+								onOpenFeatured = { msg -> viewModel.onMessageClicked(msg) },
+								onSelectFolder = { folder ->
+									performHaptic(UltraHaptic.Tick)
+									viewModel.selectMessageFolder(folder)
+								},
+								onOpenCompose = {
+									performHaptic(UltraHaptic.Tap)
+									viewModel.loadComposerMetadata()
+									showComposeSheet = true
+								},
+							)
+						}
+
 						items(state.errors) {
 							InfoCenterError(it)
 						}
@@ -181,8 +253,14 @@ fun InfoCenterMessages(viewModel: InfoCenterViewModel = hiltViewModel()) {
 								)
 							}
 						} else {
-							items(displayMessages) { message ->
-								InfoCenterCard(
+							items(listMessages, key = { it.id }) { message ->
+								val railColor = if (message.unread) {
+									MiuixTheme.colorScheme.primary
+								} else {
+									UltraPalette.hairline(isDark)
+								}
+								EditorialRailCard(
+									railColor = railColor,
 									onClick = { viewModel.onMessageClicked(message) },
 									modifier = Modifier
 										.fillMaxWidth()
@@ -193,9 +271,13 @@ fun InfoCenterMessages(viewModel: InfoCenterViewModel = hiltViewModel()) {
 											resizeMode = SharedTransitionScope.ResizeMode.RemeasureToBounds
 										)
 								) {
+									val senderName = (message as? Message.Direct)?.sender?.name
+									val avatarUrl = (message as? Message.Direct)?.sender?.avatarUrl
 									MessagePreview(
 										subject = message.subject ?: "(no subject)",
 										body = message.content,
+										sender = senderName,
+										imageUrl = avatarUrl,
 										time = message.dateTime,
 										unread = message.unread,
 										attachments = message.attachments,
@@ -209,10 +291,12 @@ fun InfoCenterMessages(viewModel: InfoCenterViewModel = hiltViewModel()) {
 				is MessagesUiState.Details -> {
 					MessageDetailsCard(
 						messageState = state.detailsState,
-						canReply = false,
-						canDelete = false,
-						onReply = { viewModel.onMessageReply() },
-						onDelete = { viewModel.onMessageDelete() },
+						isSendingReply = isSendingMessage,
+						replyError = sendMessageError,
+						onSendReply = { messageId, content, onSent ->
+							viewModel.replyToMessage(messageId, content, onSuccess = onSent)
+						},
+						onDelete = { messageId -> viewModel.deleteMessage(messageId) },
 						modifier = Modifier.padding(infoPadding)
 					)
 				}
@@ -220,8 +304,209 @@ fun InfoCenterMessages(viewModel: InfoCenterViewModel = hiltViewModel()) {
 		}
 	}
 
+	ComposeMessageSheet(
+		show = showComposeSheet,
+		recipients = recipients,
+		isLoadingRecipients = isLoadingRecipients,
+		isSending = isSendingMessage,
+		errorMessage = sendMessageError,
+		allowForbidReplies = permissions.canForbidReplies,
+		onDismiss = {
+			viewModel.clearSendMessageError()
+			showComposeSheet = false
+		},
+		onSend = { recipientIds, subject, body, allowReplies ->
+			viewModel.sendNewMessage(
+				recipientIds = recipientIds,
+				subject = subject,
+				content = body,
+				allowReplies = allowReplies,
+				onSuccess = { showComposeSheet = false },
+			)
+		},
+	)
+
 	attachmentsDialog?.let { attachments ->
 		AttachmentsDialog(attachments = attachments, onDismiss = { attachmentsDialog = null })
+	}
+}
+
+@Composable
+private fun MessagesAsymmetricHeader(
+	featured: Message?,
+	unreadCount: Int,
+	selectedFolder: MessageFolder,
+	isDark: Boolean,
+	onOpenFeatured: (Message) -> Unit,
+	onSelectFolder: (MessageFolder) -> Unit,
+	onOpenCompose: () -> Unit,
+) {
+	Row(
+		horizontalArrangement = Arrangement.spacedBy(8.dp),
+		modifier = Modifier
+			.fillMaxWidth()
+			.height(IntrinsicSize.Min)
+	) {
+		EditorialRailCard(
+			railColor = MiuixTheme.colorScheme.primary,
+			onClick = featured?.let { msg -> { onOpenFeatured(msg) } },
+			modifier = Modifier
+				.weight(1.55f)
+				.fillMaxHeight()
+		) {
+			Column(
+				verticalArrangement = Arrangement.SpaceBetween,
+				modifier = Modifier
+					.fillMaxSize()
+					.padding(horizontal = 14.dp, vertical = 12.dp)
+			) {
+				Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+					Row(
+						verticalAlignment = Alignment.CenterVertically,
+						horizontalArrangement = Arrangement.SpaceBetween,
+						modifier = Modifier.fillMaxWidth()
+					) {
+						EditorialKickerText(
+							text = stringResource(id = R.string.feature_infocenter_messages_featured_kicker),
+							isDark = isDark,
+							color = MiuixTheme.colorScheme.primary,
+						)
+						if (unreadCount > 0) {
+							TabularMetricText(
+								text = stringResource(id = R.string.feature_infocenter_messages_unread_count, unreadCount),
+								color = MiuixTheme.colorScheme.primary,
+								fontSize = 11.sp,
+								fontWeight = FontWeight.SemiBold,
+							)
+						}
+					}
+
+					if (featured != null) {
+						val sender = (featured as? Message.Direct)?.sender?.name
+							?: stringResource(id = R.string.feature_infocenter_page_messagesofday)
+						Text(
+							text = featured.subject?.takeIf { it.isNotBlank() } ?: sender,
+							fontSize = 15.sp,
+							fontWeight = FontWeight.SemiBold,
+							color = UltraPalette.textPrimary(isDark),
+							maxLines = 2,
+							overflow = TextOverflow.Ellipsis,
+						)
+						featured.content?.takeIf { it.isNotBlank() }?.let { raw ->
+							Text(
+								text = AnnotatedString.fromHtml(raw),
+								fontSize = 12.5.sp,
+								lineHeight = 17.sp,
+								color = UltraPalette.textSecondary(isDark),
+								maxLines = 2,
+								overflow = TextOverflow.Ellipsis,
+							)
+						}
+					} else {
+						Text(
+							text = stringResource(id = R.string.feature_infocenter_messages_empty),
+							fontSize = 14.sp,
+							color = UltraPalette.textMuted(isDark),
+						)
+					}
+				}
+			}
+		}
+
+		Column(
+			verticalArrangement = Arrangement.spacedBy(8.dp),
+			modifier = Modifier
+				.weight(1f)
+				.fillMaxHeight()
+		) {
+			UltraSurfaceCard(
+				cornerRadius = 16.dp,
+				insideMargin = PaddingValues(10.dp),
+				modifier = Modifier.fillMaxWidth()
+			) {
+				Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+					FolderTogglePill(
+						label = stringResource(id = R.string.feature_infocenter_messages_inbox),
+						selected = selectedFolder == MessageFolder.INBOX,
+						isDark = isDark,
+						onClick = { onSelectFolder(MessageFolder.INBOX) },
+					)
+					FolderTogglePill(
+						label = stringResource(id = R.string.feature_infocenter_messages_sent),
+						selected = selectedFolder == MessageFolder.SENT,
+						isDark = isDark,
+						onClick = { onSelectFolder(MessageFolder.SENT) },
+					)
+				}
+			}
+
+			val composeShape = SquircleShape(16.dp)
+			Row(
+				verticalAlignment = Alignment.CenterVertically,
+				horizontalArrangement = Arrangement.Center,
+				modifier = Modifier
+					.fillMaxWidth()
+					.weight(1f, fill = false)
+					.clip(composeShape)
+					.background(MiuixTheme.colorScheme.primary)
+					.ultraButtonEdgeGlow(
+						shape = composeShape,
+						glowColor = MiuixTheme.colorScheme.primary,
+						isDark = isDark,
+						intensity = 1.1f,
+					)
+					.clickable(onClick = onOpenCompose)
+					.padding(horizontal = 12.dp, vertical = 12.dp)
+			) {
+				Icon(
+					imageVector = MiuixIcons.Glass.Edit,
+					contentDescription = null,
+					tint = MiuixTheme.colorScheme.onPrimary,
+					modifier = Modifier.size(16.dp),
+				)
+				Spacer(Modifier.size(6.dp))
+				Text(
+					text = stringResource(id = R.string.feature_infocenter_messages_compose),
+					fontSize = 13.sp,
+					fontWeight = FontWeight.SemiBold,
+					color = MiuixTheme.colorScheme.onPrimary,
+					maxLines = 1,
+					overflow = TextOverflow.Ellipsis,
+				)
+			}
+		}
+	}
+}
+
+@Composable
+private fun FolderTogglePill(
+	label: String,
+	selected: Boolean,
+	isDark: Boolean,
+	onClick: () -> Unit,
+) {
+	val shape = SquircleShape(10.dp)
+	Row(
+		verticalAlignment = Alignment.CenterVertically,
+		horizontalArrangement = Arrangement.SpaceBetween,
+		modifier = Modifier
+			.fillMaxWidth()
+			.clip(shape)
+			.background(
+				if (selected) MiuixTheme.colorScheme.primary.copy(alpha = 0.14f)
+				else UltraPalette.raised(isDark)
+			)
+			.clickable(onClick = onClick)
+			.padding(horizontal = 10.dp, vertical = 7.dp)
+	) {
+		Text(
+			text = label,
+			fontSize = 12.5.sp,
+			fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+			color = if (selected) MiuixTheme.colorScheme.primary else UltraPalette.textSecondary(isDark),
+			maxLines = 1,
+			overflow = TextOverflow.Ellipsis,
+		)
 	}
 }
 
@@ -259,6 +544,7 @@ sealed interface MessagesUiState {
 	data class Success(
 		val errors: List<Throwable>,
 		val messages: List<Message>,
+		val folder: MessageFolder = MessageFolder.INBOX,
 	) : MessagesUiState
 
 	data class Details(
@@ -270,6 +556,10 @@ sealed interface MessageDetailsState {
 	val message: Message
 
 	data class Loading(override val message: Message) : MessageDetailsState
-	data class Success(override val message: Message, val fullContent: String?) : MessageDetailsState
+	data class Success(
+		override val message: Message,
+		val fullContent: String?,
+		val fullDirectMessage: DirectMessage? = null,
+	) : MessageDetailsState
 	data class Error(override val message: Message, val error: String) : MessageDetailsState
 }

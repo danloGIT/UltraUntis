@@ -106,6 +106,10 @@ message UserSettings {
   bool autoAlarmNextNotificationEnable = 83;
   repeated CustomHomeworkEntry customHomeworks = 84;
   int32 autoAlarmCheckIntervalHours = 85 [default = 2];
+  bool infoCenterNotificationsEnable = 86;
+  repeated int64 completedHomeworkIds = 87;
+  repeated int64 hiddenPeriodIds = 88;
+  repeated int64 locallyCancelledPeriodIds = 89;
 }
 
 message CustomHomeworkEntry {

@@ -24,11 +24,11 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -52,16 +52,19 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.lerp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.util.lerp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.google.accompanist.permissions.ExperimentalPermissionsApi
@@ -69,19 +72,21 @@ import com.google.accompanist.permissions.isGranted
 import com.google.accompanist.permissions.rememberPermissionState
 import com.sapuseven.untis.core.ui.branding.AppBrand
 import com.sapuseven.untis.core.ui.branding.AppIdentityManager
-import com.sapuseven.untis.core.ui.branding.BrandWordmark
+import com.sapuseven.untis.core.ui.branding.BrandWideWordmark
 import com.sapuseven.untis.core.ui.branding.LocalIsDarkTheme
 import com.sapuseven.untis.core.ui.common.AmbientGlassCanvas
-import com.sapuseven.untis.core.ui.common.LocalBackdrop
+import com.sapuseven.untis.core.ui.common.EdgeSpecular
 import com.sapuseven.untis.core.ui.common.SquircleShape
 import com.sapuseven.untis.core.ui.common.UltraHaptic
 import com.sapuseven.untis.core.ui.common.UltraPalette
 import com.sapuseven.untis.core.ui.common.UltraSwitch
 import com.sapuseven.untis.core.ui.common.rememberUltraHaptics
+import com.sapuseven.untis.core.ui.common.ultraButtonEdgeGlow
 import com.sapuseven.untis.core.ui.common.ultraPressBounce
 import com.sapuseven.untis.core.ui.common.ultraPressScale
 import com.sapuseven.untis.core.ui.glass.layerBackdrop
 import com.sapuseven.untis.core.ui.glass.rememberLayerBackdrop
+import com.sapuseven.untis.core.ui.glass.ultraFrostedBar
 import com.sapuseven.untis.core.ui.glass.ultraLiquidGlass
 import com.sapuseven.untis.feature.login.R
 import kotlinx.coroutines.launch
@@ -185,82 +190,135 @@ fun WelcomeScreen(
 					}
 				}
 
-				HorizontalPager(
-					state = pagerState,
-					contentPadding = PaddingValues(horizontal = 18.dp),
-					pageSpacing = 14.dp,
+				val headerProgress = (pagerState.currentPage + pagerState.currentPageOffsetFraction).coerceIn(0f, 1f)
+				val easedHeader = FastOutSlowInEasing.transform(headerProgress)
+				val density = LocalDensity.current
+
+				BoxWithConstraints(
 					modifier = Modifier
 						.weight(1f)
 						.fillMaxWidth()
-				) { page ->
-					val cardScale by animateFloatAsState(
-						targetValue = if (pagerState.currentPage == page) 1f else 0.96f,
-						animationSpec = spring(dampingRatio = 0.78f, stiffness = Spring.StiffnessMediumLow),
-						label = "welcomePageScale$page",
-					)
-					Box(
-						modifier = Modifier
-							.fillMaxSize()
-							.graphicsLayer {
-								scaleX = cardScale
-								scaleY = cardScale
+				) {
+					val heroStartY = (maxHeight * 0.24f).coerceIn(64.dp, 136.dp)
+					val pinnedY = 4.dp
+					val headerTranslationYPx = with(density) { lerp(heroStartY, pinnedY, easedHeader).toPx() }
+					val headerScale = lerp(1f, 0.60f, easedHeader)
+					val stickyBandAlpha = ((easedHeader - 0.30f) / 0.70f).coerceIn(0f, 1f)
+
+					HorizontalPager(
+						state = pagerState,
+						contentPadding = PaddingValues(horizontal = 18.dp),
+						pageSpacing = 14.dp,
+						modifier = Modifier.fillMaxSize()
+					) { page ->
+						val cardScale by animateFloatAsState(
+							targetValue = if (pagerState.currentPage == page) 1f else 0.96f,
+							animationSpec = spring(dampingRatio = 0.78f, stiffness = Spring.StiffnessMediumLow),
+							label = "welcomePageScale$page",
+						)
+						Box(
+							modifier = Modifier
+								.fillMaxSize()
+								.graphicsLayer {
+									scaleX = cardScale
+									scaleY = cardScale
+								}
+						) {
+							when (page) {
+								0 -> WelcomeIntroPage(
+									state = state,
+									isDark = isDark,
+									headerReserveTop = heroStartY + 58.dp,
+								)
+								1 -> WelcomeVisualsPage(
+									state = state,
+									isDark = isDark,
+									backdrop = backdrop,
+									topStickyClearance = 46.dp,
+									onToggleUltraGlass = viewModel::setUltraGlassEnabled,
+									onBlurChange = viewModel::setUltraGlassBlur,
+									onToggleOutlines = viewModel::setLessonOutlinesEnabled,
+									onToggleCancelledGlow = viewModel::setCancelledGlowEnabled,
+								)
+								2 -> WelcomeNotificationsPage(
+									state = state,
+									isDark = isDark,
+									backdrop = backdrop,
+									topStickyClearance = 46.dp,
+									onToggleAutoAlarm = viewModel::setAutoAlarmEnabled,
+									onToggleAutoAlarmNotif = {
+										if (it) requestNotificationPermissionIfNeeded()
+										viewModel.setAutoAlarmNextNotificationEnabled(it)
+									},
+									onToggleExam = {
+										if (it) requestNotificationPermissionIfNeeded()
+										viewModel.setExamNotificationsEnabled(it)
+									},
+									onToggleCancelled = {
+										if (it) requestNotificationPermissionIfNeeded()
+										viewModel.setCancelledNotificationsEnabled(it)
+									},
+									onToggleIrregular = {
+										if (it) requestNotificationPermissionIfNeeded()
+										viewModel.setIrregularNotificationsEnabled(it)
+									},
+									onToggleHomework = {
+										if (it) requestNotificationPermissionIfNeeded()
+										viewModel.setHomeworkNotificationsEnabled(it)
+									},
+									onToggleInfoCenter = {
+										if (it) requestNotificationPermissionIfNeeded()
+										viewModel.setInfoCenterNotificationsEnabled(it)
+									},
+								)
+								else -> WelcomeIdentityPage(
+									state = state,
+									isDark = isDark,
+									backdrop = backdrop,
+									topStickyClearance = 46.dp,
+									onToggleDisguise = { enabled ->
+										viewModel.setDisguiseAsUntis(enabled)
+										AppIdentityManager.applyBrand(
+											context,
+											AppBrand.fromSettings(enabled, untisLogoVariant = 2),
+										)
+									},
+								)
 							}
-					) {
-						when (page) {
-							0 -> WelcomeIntroPage(
-								state = state,
-								floatY = floatY,
-								isDark = isDark,
-								backdrop = backdrop,
-							)
-							1 -> WelcomeVisualsPage(
-								state = state,
-								isDark = isDark,
-								backdrop = backdrop,
-								onToggleUltraGlass = viewModel::setUltraGlassEnabled,
-								onBlurChange = viewModel::setUltraGlassBlur,
-								onToggleOutlines = viewModel::setLessonOutlinesEnabled,
-								onToggleCancelledGlow = viewModel::setCancelledGlowEnabled,
-							)
-							2 -> WelcomeNotificationsPage(
-								state = state,
-								isDark = isDark,
-								backdrop = backdrop,
-								onToggleAutoAlarm = viewModel::setAutoAlarmEnabled,
-								onToggleAutoAlarmNotif = {
-									if (it) requestNotificationPermissionIfNeeded()
-									viewModel.setAutoAlarmNextNotificationEnabled(it)
-								},
-								onToggleExam = {
-									if (it) requestNotificationPermissionIfNeeded()
-									viewModel.setExamNotificationsEnabled(it)
-								},
-								onToggleCancelled = {
-									if (it) requestNotificationPermissionIfNeeded()
-									viewModel.setCancelledNotificationsEnabled(it)
-								},
-								onToggleIrregular = {
-									if (it) requestNotificationPermissionIfNeeded()
-									viewModel.setIrregularNotificationsEnabled(it)
-								},
-								onToggleHomework = {
-									if (it) requestNotificationPermissionIfNeeded()
-									viewModel.setHomeworkNotificationsEnabled(it)
-								},
-							)
-							else -> WelcomeIdentityPage(
-								state = state,
-								isDark = isDark,
-								backdrop = backdrop,
-								onToggleDisguise = { enabled ->
-									viewModel.setDisguiseAsUntis(enabled)
-									AppIdentityManager.applyBrand(
-										context,
-										AppBrand.fromSettings(enabled, untisLogoVariant = 2),
-									)
-								},
-							)
 						}
+					}
+
+					if (stickyBandAlpha > 0.01f) {
+						Box(
+							modifier = Modifier
+								.align(Alignment.TopCenter)
+								.fillMaxWidth()
+								.height(44.dp)
+								.graphicsLayer { alpha = stickyBandAlpha }
+								.ultraFrostedBar(
+									backdrop = backdrop,
+									shape = RectangleShape,
+									blurRadius = 12.dp,
+									darkAlpha = 0.42f,
+									lightAlpha = 0.56f,
+									edge = EdgeSpecular.Bottom,
+								)
+						)
+					}
+
+					Box(
+						contentAlignment = Alignment.Center,
+						modifier = Modifier
+							.align(Alignment.TopCenter)
+							.fillMaxWidth()
+							.graphicsLayer {
+								translationY = headerTranslationYPx + floatY * (1f - easedHeader)
+								scaleX = headerScale
+								scaleY = headerScale
+							}
+							.padding(horizontal = 24.dp)
+					) {
+						BrandWideWordmark(height = 46.dp)
 					}
 				}
 
@@ -273,6 +331,7 @@ fun WelcomeScreen(
 				) {
 					if (pagerState.currentPage > 0) {
 						val backInteraction = remember { MutableInteractionSource() }
+						val backShape = remember { RoundedCornerShape(18.dp) }
 						Box(
 							contentAlignment = Alignment.Center,
 							modifier = Modifier
@@ -281,8 +340,14 @@ fun WelcomeScreen(
 								.ultraPressScale(backInteraction, pressedScale = 0.96f)
 								.ultraLiquidGlass(
 									backdrop = backdrop,
-									shape = RoundedCornerShape(18.dp),
+									shape = backShape,
 									fallbackColor = UltraPalette.card(isDark),
+								)
+								.ultraButtonEdgeGlow(
+									shape = backShape,
+									glowColor = UltraPalette.textSecondary(isDark),
+									isDark = isDark,
+									intensity = 0.72f,
 								)
 								.clickable(
 									interactionSource = backInteraction,
@@ -302,6 +367,7 @@ fun WelcomeScreen(
 					}
 
 					val nextInteraction = remember { MutableInteractionSource() }
+					val nextShape = remember { RoundedCornerShape(18.dp) }
 					val isLast = pagerState.currentPage == 3
 					Box(
 						contentAlignment = Alignment.Center,
@@ -309,8 +375,14 @@ fun WelcomeScreen(
 							.height(50.dp)
 							.weight(1f)
 							.ultraPressScale(nextInteraction, pressedScale = 0.97f)
-							.clip(RoundedCornerShape(18.dp))
+							.clip(nextShape)
 							.background(MiuixTheme.colorScheme.primary)
+							.ultraButtonEdgeGlow(
+								shape = nextShape,
+								glowColor = MiuixTheme.colorScheme.primary,
+								isDark = isDark,
+								intensity = 1.15f,
+							)
 							.clickable(
 								interactionSource = nextInteraction,
 								indication = LocalIndication.current,
@@ -353,38 +425,17 @@ fun WelcomeScreen(
 @Composable
 private fun WelcomeIntroPage(
 	state: WelcomeUiState,
-	floatY: Float,
 	isDark: Boolean,
-	backdrop: com.sapuseven.untis.core.ui.glass.Backdrop,
+	headerReserveTop: androidx.compose.ui.unit.Dp,
 ) {
 	Column(
 		horizontalAlignment = Alignment.CenterHorizontally,
-		verticalArrangement = Arrangement.Center,
+		verticalArrangement = Arrangement.Top,
 		modifier = Modifier
 			.fillMaxSize()
 			.verticalScroll(rememberScrollState())
-			.padding(vertical = 8.dp)
+			.padding(top = headerReserveTop, bottom = 16.dp)
 	) {
-		Box(
-			contentAlignment = Alignment.Center,
-			modifier = Modifier
-				.graphicsLayer { translationY = floatY }
-				.ultraLiquidGlass(
-					backdrop = backdrop,
-					shape = RoundedCornerShape(26.dp),
-					fallbackColor = UltraPalette.card(isDark),
-				)
-				.padding(horizontal = 24.dp, vertical = 20.dp)
-		) {
-			BrandWordmark(
-				iconSize = 42.dp,
-				textSize = 26.sp,
-				showIconWithOfficialLogo = true,
-			)
-		}
-
-		Spacer(Modifier.height(24.dp))
-
 		val greeting = if (state.userName.isNotBlank()) {
 			stringResource(R.string.welcome_title_named, state.userName)
 		} else {
@@ -392,14 +443,14 @@ private fun WelcomeIntroPage(
 		}
 		Text(
 			text = greeting,
-			fontSize = 26.sp,
+			fontSize = 27.sp,
 			fontWeight = FontWeight.Bold,
 			textAlign = TextAlign.Center,
 			color = UltraPalette.textPrimary(isDark),
 		)
 
 		if (state.schoolName.isNotBlank()) {
-			Spacer(Modifier.height(6.dp))
+			Spacer(Modifier.height(8.dp))
 			Text(
 				text = state.schoolName,
 				fontSize = 14.sp,
@@ -409,33 +460,15 @@ private fun WelcomeIntroPage(
 			)
 		}
 
-		Spacer(Modifier.height(12.dp))
+		Spacer(Modifier.height(14.dp))
 		Text(
 			text = stringResource(R.string.welcome_subtitle_intro),
-			fontSize = 14.sp,
-			lineHeight = 20.sp,
+			fontSize = 14.5.sp,
+			lineHeight = 21.sp,
 			textAlign = TextAlign.Center,
 			color = UltraPalette.textSecondary(isDark),
-			modifier = Modifier.padding(horizontal = 12.dp),
+			modifier = Modifier.padding(horizontal = 16.dp),
 		)
-
-		Spacer(Modifier.height(22.dp))
-		Box(
-			modifier = Modifier
-				.fillMaxWidth()
-				.ultraLiquidGlass(
-					backdrop = backdrop,
-					shape = RoundedCornerShape(22.dp),
-					fallbackColor = UltraPalette.card(isDark),
-				)
-				.padding(18.dp)
-		) {
-			Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-				WelcomeBullet(stringResource(R.string.welcome_highlight_glass), isDark)
-				WelcomeBullet(stringResource(R.string.welcome_highlight_alerts), isDark)
-				WelcomeBullet(stringResource(R.string.welcome_highlight_outlines), isDark)
-			}
-		}
 	}
 }
 
@@ -444,6 +477,7 @@ private fun WelcomeVisualsPage(
 	state: WelcomeUiState,
 	isDark: Boolean,
 	backdrop: com.sapuseven.untis.core.ui.glass.Backdrop,
+	topStickyClearance: androidx.compose.ui.unit.Dp,
 	onToggleUltraGlass: (Boolean) -> Unit,
 	onBlurChange: (Float) -> Unit,
 	onToggleOutlines: (Boolean) -> Unit,
@@ -454,7 +488,7 @@ private fun WelcomeVisualsPage(
 		modifier = Modifier
 			.fillMaxSize()
 			.verticalScroll(rememberScrollState())
-			.padding(vertical = 8.dp)
+			.padding(top = topStickyClearance, bottom = 8.dp)
 	) {
 		Text(
 			text = stringResource(R.string.welcome_visuals_title),
@@ -573,19 +607,21 @@ private fun WelcomeNotificationsPage(
 	state: WelcomeUiState,
 	isDark: Boolean,
 	backdrop: com.sapuseven.untis.core.ui.glass.Backdrop,
+	topStickyClearance: androidx.compose.ui.unit.Dp,
 	onToggleAutoAlarm: (Boolean) -> Unit,
 	onToggleAutoAlarmNotif: (Boolean) -> Unit,
 	onToggleExam: (Boolean) -> Unit,
 	onToggleCancelled: (Boolean) -> Unit,
 	onToggleIrregular: (Boolean) -> Unit,
 	onToggleHomework: (Boolean) -> Unit,
+	onToggleInfoCenter: (Boolean) -> Unit,
 ) {
 	Column(
 		verticalArrangement = Arrangement.spacedBy(12.dp),
 		modifier = Modifier
 			.fillMaxSize()
 			.verticalScroll(rememberScrollState())
-			.padding(vertical = 8.dp)
+			.padding(top = topStickyClearance, bottom = 8.dp)
 	) {
 		Text(
 			text = stringResource(R.string.welcome_alerts_title),
@@ -652,6 +688,13 @@ private fun WelcomeNotificationsPage(
 					isDark = isDark,
 					onCheckedChange = onToggleIrregular,
 				)
+				WelcomeToggleRow(
+					title = stringResource(R.string.welcome_feature_infocenter_notif),
+					subtitle = stringResource(R.string.welcome_feature_infocenter_notif_desc),
+					checked = state.infoCenterNotificationsEnabled,
+					isDark = isDark,
+					onCheckedChange = onToggleInfoCenter,
+				)
 			}
 		}
 	}
@@ -662,6 +705,7 @@ private fun WelcomeIdentityPage(
 	state: WelcomeUiState,
 	isDark: Boolean,
 	backdrop: com.sapuseven.untis.core.ui.glass.Backdrop,
+	topStickyClearance: androidx.compose.ui.unit.Dp,
 	onToggleDisguise: (Boolean) -> Unit,
 ) {
 	Column(
@@ -669,7 +713,7 @@ private fun WelcomeIdentityPage(
 		modifier = Modifier
 			.fillMaxSize()
 			.verticalScroll(rememberScrollState())
-			.padding(vertical = 8.dp)
+			.padding(top = topStickyClearance, bottom = 8.dp)
 	) {
 		Text(
 			text = stringResource(R.string.welcome_ready_title),
@@ -702,26 +746,6 @@ private fun WelcomeIdentityPage(
 				onCheckedChange = onToggleDisguise,
 			)
 		}
-	}
-}
-
-@Composable
-private fun WelcomeBullet(text: String, isDark: Boolean) {
-	Row(
-		verticalAlignment = Alignment.CenterVertically,
-		horizontalArrangement = Arrangement.spacedBy(10.dp),
-	) {
-		Box(
-			modifier = Modifier
-				.size(8.dp)
-				.clip(CircleShape)
-				.background(MiuixTheme.colorScheme.primary)
-		)
-		Text(
-			text = text,
-			fontSize = 13.5.sp,
-			color = UltraPalette.textPrimary(isDark),
-		)
 	}
 }
 

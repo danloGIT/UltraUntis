@@ -30,4 +30,5 @@ dependencies {
 	implementation(libs.ktor.serialization)
 
 	testImplementation(libs.kotlinx.coroutines.test)
+	testImplementation(libs.ktor.client.mock)
 }

@@ -5,6 +5,7 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionLayout
 import androidx.compose.animation.SharedTransitionScope
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -16,12 +17,11 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -39,36 +39,52 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.fromHtml
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.sapuseven.untis.core.model.messages.DirectMessage
 import com.sapuseven.untis.core.model.messages.MessageParticipant
 import com.sapuseven.untis.core.model.timetable.Attachment
+import com.sapuseven.untis.core.ui.branding.LocalIsDarkTheme
 import com.sapuseven.untis.core.ui.common.MessageBubble
 import com.sapuseven.untis.core.ui.common.MessageBubbleDefaults
+import com.sapuseven.untis.core.ui.common.SmallCircularProgressIndicator
 import com.sapuseven.untis.core.ui.common.SquircleShape
+import com.sapuseven.untis.core.ui.common.UltraHaptic
+import com.sapuseven.untis.core.ui.common.UltraPalette
+import com.sapuseven.untis.core.ui.common.UltraProgressiveBlurContainer
+import com.sapuseven.untis.core.ui.common.UltraSurfaceCard
+import com.sapuseven.untis.core.ui.common.rememberUltraHaptics
+import com.sapuseven.untis.core.ui.common.ultraButtonEdgeGlow
 import com.sapuseven.untis.core.ui.common.ultraShimmer
 import com.sapuseven.untis.core.ui.dev.DemoDataMasker
 import com.sapuseven.untis.core.ui.dev.LocalDemoMode
 import com.sapuseven.untis.feature.infocenter.R
 import com.sapuseven.untis.feature.infocenter.pages.InfoCenterCard
+import com.sapuseven.untis.feature.infocenter.pages.TabularMetricText
+import com.sapuseven.untis.feature.infocenter.pages.isValidDisplayTimestamp
 import kotlinx.datetime.LocalDateTime
-import top.yukonga.miuix.kmp.basic.Button
-import top.yukonga.miuix.kmp.basic.ButtonDefaults
+import kotlinx.datetime.toJavaLocalDateTime
+import top.yukonga.miuix.kmp.basic.HorizontalDivider
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Surface
 import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.basic.TextField
 import top.yukonga.miuix.kmp.theme.MiuixTheme
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
 
 @OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
 internal fun SharedTransitionScope.MessageDetailsCard(
 	messageState: MessageDetailsState?,
 	modifier: Modifier = Modifier,
-	canReply: Boolean = false,
-	canDelete: Boolean = false,
-	onReply: () -> Unit,
-	onDelete: () -> Unit,
+	isSendingReply: Boolean = false,
+	replyError: String? = null,
+	onSendReply: (messageId: Long, content: String, onSent: () -> Unit) -> Unit = { _, _, _ -> },
+	onDelete: (messageId: Long) -> Unit = {},
 ) {
 	val uriHandler = LocalUriHandler.current
+	val isDark = LocalIsDarkTheme.current
+	val performHaptic = rememberUltraHaptics()
 
 	AnimatedContent(
 		modifier = modifier.fillMaxSize(),
@@ -76,134 +92,310 @@ internal fun SharedTransitionScope.MessageDetailsCard(
 		label = "MessageDetails"
 	) { targetState ->
 		Box(modifier = Modifier.fillMaxSize()) {
-			targetState?.let {
+			targetState?.let { state ->
+				val directMsg = (state as? MessageDetailsState.Success)?.fullDirectMessage
+					?: (state.message as? Message.Direct)?.directMessage
+				val canReply = directMsg?.isReplyAllowed == true
+				val canDelete = directMsg?.allowMessageDeletion == true
+				val replyHistory = directMsg?.replyHistory.orEmpty()
+				var replyDraft by remember(state.message.id) { mutableStateOf("") }
+				var showDeleteConfirmation by remember(state.message.id) { mutableStateOf(false) }
+
 				Surface(
 					color = Color.Transparent,
 					modifier = Modifier.fillMaxSize()
 				) {
-					Column {
+					Column(modifier = Modifier.fillMaxSize()) {
 						InfoCenterCard(
 							modifier = Modifier
 								.fillMaxWidth()
+								.weight(1f, fill = false)
 								.padding(horizontal = 12.dp, vertical = 8.dp)
 								.sharedBounds(
-									sharedContentState = rememberSharedContentState(key = "${targetState.message.id}-bounds"),
+									sharedContentState = rememberSharedContentState(key = "${state.message.id}-bounds"),
 									animatedVisibilityScope = this@AnimatedContent,
 									clipInOverlayDuringTransition = OverlayClip(SquircleShape(16.dp)),
 									resizeMode = SharedTransitionScope.ResizeMode.RemeasureToBounds
 								)
 						) {
-							Column {
-								val isDemoMode = LocalDemoMode.current
-								val sender = (targetState.message as? Message.Direct)?.sender
-								val maskedSenderName = sender?.let {
-									if (isDemoMode) DemoDataMasker.maskTeacherDisplayName(it.name, it.id)
-									else it.name
-								}
-								MessagePreview(
-									subject = targetState.message.subject ?: "",
-									modifier = Modifier.sharedElement(
-										sharedContentState = rememberSharedContentState(key = targetState.message.id),
-										animatedVisibilityScope = this@AnimatedContent,
-									),
-									sender = maskedSenderName,
-									imageUrl = if (isDemoMode) null else sender?.avatarUrl,
-									time = targetState.message.dateTime,
-									unread = targetState.message.unread
-								)
+							val isDemoMode = LocalDemoMode.current
+							val sender = (state.message as? Message.Direct)?.sender
+							val maskedSenderName = sender?.let {
+								if (isDemoMode) DemoDataMasker.maskTeacherDisplayName(it.name, it.id)
+								else it.name
+							}
 
-								MessageBubble(
-									modifier = Modifier
-										.fillMaxWidth()
-										.padding(horizontal = 16.dp, vertical = 8.dp),
-									icon = {
-										Icon(
-											painter = painterResource(id = com.sapuseven.untis.core.ui.R.drawable.core_ui_error),
-											contentDescription = stringResource(id = com.sapuseven.untis.core.ui.R.string.all_error)
-										)
-									},
-									colors = MessageBubbleDefaults.errorColors(),
-									messageText = R.string.feature_infocenter_messages_details_error.takeIf { targetState is MessageDetailsState.Error },
-									messageTextRaw = (targetState as? MessageDetailsState.Error)?.error
-								)
+							MessagePreview(
+								subject = state.message.subject ?: "",
+								modifier = Modifier.sharedElement(
+									sharedContentState = rememberSharedContentState(key = state.message.id),
+									animatedVisibilityScope = this@AnimatedContent,
+								),
+								sender = maskedSenderName,
+								imageUrl = if (isDemoMode) null else sender?.avatarUrl,
+								time = state.message.dateTime,
+								unread = state.message.unread,
+							)
 
-								AnimatedVisibility(targetState !is MessageDetailsState.Error) {
-									Column {
-										Text(
-											modifier = Modifier
-												.fillMaxWidth()
-												.padding(horizontal = 16.dp, vertical = 4.dp)
-												.verticalScroll(rememberScrollState())
-												.ultraShimmer(visible = targetState is MessageDetailsState.Loading, cornerRadius = 8.dp),
-											style = MiuixTheme.textStyles.body2,
-											color = MiuixTheme.colorScheme.onSurface,
-											text = AnnotatedString.fromHtml((targetState as? MessageDetailsState.Success)?.fullContent ?: "")
-										)
-										Spacer(modifier = Modifier.height(12.dp))
+							HorizontalDivider(
+								color = UltraPalette.hairline(isDark),
+								modifier = Modifier.padding(horizontal = 16.dp)
+							)
 
-										LazyColumn(modifier = Modifier.fillMaxWidth()) {
-											items(messageState?.message?.attachments ?: emptyList()) {
+							MessageBubble(
+								modifier = Modifier
+									.fillMaxWidth()
+									.padding(horizontal = 16.dp, vertical = 8.dp),
+								icon = {
+									Icon(
+										painter = painterResource(id = com.sapuseven.untis.core.ui.R.drawable.core_ui_error),
+										contentDescription = stringResource(id = com.sapuseven.untis.core.ui.R.string.all_error)
+									)
+								},
+								colors = MessageBubbleDefaults.errorColors(),
+								messageText = R.string.feature_infocenter_messages_details_error.takeIf { state is MessageDetailsState.Error },
+								messageTextRaw = (state as? MessageDetailsState.Error)?.error
+							)
+
+							AnimatedVisibility(
+								visible = state !is MessageDetailsState.Error,
+								modifier = Modifier.weight(1f, fill = false),
+							) {
+								UltraProgressiveBlurContainer(
+									modifier = Modifier.fillMaxWidth(),
+									topBlurHeight = 12.dp,
+									bottomBlurHeight = 14.dp,
+								) {
+									// Single LazyColumn prevents nested scrollable-container measurement crashes.
+									LazyColumn(
+										contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
+										verticalArrangement = Arrangement.spacedBy(12.dp),
+										modifier = Modifier.fillMaxWidth()
+									) {
+										item(key = "body") {
+											Text(
+												modifier = Modifier
+													.fillMaxWidth()
+													.ultraShimmer(visible = state is MessageDetailsState.Loading, cornerRadius = 8.dp),
+												style = MiuixTheme.textStyles.body2.copy(lineHeight = 20.sp),
+												color = UltraPalette.textPrimary(isDark),
+												text = AnnotatedString.fromHtml((state as? MessageDetailsState.Success)?.fullContent ?: "")
+											)
+										}
+
+										val attachments = state.message.attachments.orEmpty()
+										if (attachments.isNotEmpty()) {
+											items(attachments, key = { "att-${it.id}-${it.name}" }) { attachment ->
 												Row(
 													verticalAlignment = Alignment.CenterVertically,
 													modifier = Modifier
 														.fillMaxWidth()
 														.clip(RoundedCornerShape(10.dp))
-														.clickable { uriHandler.openUri(it.url) }
-														.padding(horizontal = 16.dp, vertical = 12.dp)
+														.background(UltraPalette.raised(isDark))
+														.clickable { uriHandler.openUri(attachment.url) }
+														.padding(horizontal = 12.dp, vertical = 10.dp)
 												) {
 													Icon(
 														painter = painterResource(id = com.sapuseven.untis.core.ui.R.drawable.core_ui_document),
 														tint = MiuixTheme.colorScheme.primary,
 														contentDescription = null
 													)
-													Spacer(Modifier.width(12.dp))
+													Spacer(Modifier.width(10.dp))
 													Text(
 														style = MiuixTheme.textStyles.body1,
 														fontWeight = FontWeight.Medium,
-														color = MiuixTheme.colorScheme.onSurface,
-														text = it.name
+														color = UltraPalette.textPrimary(isDark),
+														text = attachment.name
 													)
+												}
+											}
+										}
+
+										if (replyHistory.isNotEmpty()) {
+											item(key = "thread-header") {
+												Text(
+													text = stringResource(id = R.string.feature_infocenter_messages_thread_title),
+													fontSize = 12.sp,
+													fontWeight = FontWeight.SemiBold,
+													color = UltraPalette.textMuted(isDark),
+													modifier = Modifier.padding(top = 4.dp)
+												)
+											}
+
+											items(replyHistory, key = { "reply-${it.id}-${it.timestamp}" }) { reply ->
+												Row(
+													modifier = Modifier
+														.fillMaxWidth()
+														.clip(SquircleShape(12.dp))
+														.background(UltraPalette.raised(isDark))
+														.padding(12.dp)
+												) {
+													Box(
+														modifier = Modifier
+															.width(3.dp)
+															.height(32.dp)
+															.clip(RoundedCornerShape(2.dp))
+															.background(MiuixTheme.colorScheme.primary.copy(alpha = 0.65f))
+													)
+													Spacer(Modifier.width(10.dp))
+													Column(
+														verticalArrangement = Arrangement.spacedBy(4.dp),
+														modifier = Modifier.weight(1f)
+													) {
+														Row(
+															horizontalArrangement = Arrangement.SpaceBetween,
+															verticalAlignment = Alignment.CenterVertically,
+															modifier = Modifier.fillMaxWidth()
+														) {
+															val replySender = reply.sender?.name?.let { name ->
+																if (isDemoMode) DemoDataMasker.maskTeacherDisplayName(name, reply.sender?.id ?: 0L)
+																else name
+															} ?: "—"
+															Text(
+																text = replySender,
+																fontSize = 12.sp,
+																fontWeight = FontWeight.SemiBold,
+																color = UltraPalette.textPrimary(isDark),
+															)
+															reply.timestamp?.takeIf(::isValidDisplayTimestamp)?.let { ts ->
+																TabularMetricText(
+																	text = ts.toJavaLocalDateTime().format(DateTimeFormatter.ofLocalizedDateTime(FormatStyle.SHORT)),
+																	fontSize = 11.sp,
+																	color = UltraPalette.textMuted(isDark),
+																)
+															}
+														}
+														Text(
+															text = AnnotatedString.fromHtml(reply.body.orEmpty()),
+															fontSize = 13.5.sp,
+															lineHeight = 19.sp,
+															color = UltraPalette.textSecondary(isDark),
+														)
+													}
 												}
 											}
 										}
 									}
 								}
+							}
 
-								if (canReply || canDelete) {
-									Row(
-										modifier = Modifier
-											.fillMaxWidth()
-											.padding(horizontal = 16.dp, vertical = 12.dp),
-										horizontalArrangement = Arrangement.spacedBy(12.dp)
-									) {
-										if (canReply) {
-											Button(
+							if (!replyError.isNullOrBlank()) {
+								Text(
+									text = replyError,
+									fontSize = 12.5.sp,
+									color = MiuixTheme.colorScheme.error,
+									modifier = Modifier
+										.fillMaxWidth()
+										.padding(horizontal = 16.dp, vertical = 4.dp)
+								)
+							}
+
+							if (directMsg != null && (canReply || canDelete)) {
+								HorizontalDivider(
+									color = UltraPalette.hairline(isDark),
+									modifier = Modifier.padding(horizontal = 16.dp)
+								)
+								Column(
+									verticalArrangement = Arrangement.spacedBy(8.dp),
+									modifier = Modifier
+										.fillMaxWidth()
+										.padding(horizontal = 16.dp, vertical = 12.dp)
+								) {
+									if (canReply) {
+										Row(
+											verticalAlignment = Alignment.Bottom,
+											horizontalArrangement = Arrangement.spacedBy(8.dp),
+											modifier = Modifier.fillMaxWidth()
+										) {
+											TextField(
+												value = replyDraft,
+												onValueChange = { replyDraft = it },
+												label = stringResource(id = R.string.feature_infocenter_messages_reply_hint),
+												useLabelAsPlaceholder = true,
+												singleLine = false,
+												maxLines = 4,
+												cornerRadius = 14.dp,
 												modifier = Modifier.weight(1f),
-												onClick = { onReply() }
+											)
+											val sendEnabled = replyDraft.isNotBlank() && !isSendingReply
+											val replyBtnShape = SquircleShape(14.dp)
+											Box(
+												contentAlignment = Alignment.Center,
+												modifier = Modifier
+													.height(48.dp)
+													.clip(replyBtnShape)
+													.background(
+														if (sendEnabled) MiuixTheme.colorScheme.primary
+														else UltraPalette.raised(isDark)
+													)
+													.ultraButtonEdgeGlow(
+														shape = replyBtnShape,
+														glowColor = MiuixTheme.colorScheme.primary,
+														isDark = isDark,
+														enabled = sendEnabled,
+													)
+													.clickable(enabled = sendEnabled) {
+														performHaptic(UltraHaptic.Confirm)
+														onSendReply(directMsg.id, replyDraft) { replyDraft = "" }
+													}
+													.padding(horizontal = 16.dp)
 											) {
-												Text(text = "Reply")
+												if (isSendingReply) {
+													SmallCircularProgressIndicator(modifier = Modifier.size(16.dp))
+												} else {
+													Text(
+														text = stringResource(id = R.string.feature_infocenter_messages_send),
+														fontSize = 13.5.sp,
+														fontWeight = FontWeight.SemiBold,
+														color = if (sendEnabled) MiuixTheme.colorScheme.onPrimary else UltraPalette.textMuted(isDark),
+													)
+												}
 											}
 										}
-										if (canDelete) {
-											var showDeleteConfirmation by remember { mutableStateOf(false) }
+									}
 
-											Button(
-												modifier = Modifier.weight(1f),
-												colors = if (showDeleteConfirmation) {
-													ButtonDefaults.buttonColors(
-														color = MiuixTheme.colorScheme.error,
-														contentColor = MiuixTheme.colorScheme.onError,
-													)
-												} else {
-													ButtonDefaults.buttonColors()
-												},
-												onClick = {
-													if (showDeleteConfirmation) onDelete()
-													else showDeleteConfirmation = true
+									if (canDelete) {
+										val deleteShape = SquircleShape(12.dp)
+										val deleteBg = if (showDeleteConfirmation) {
+											MiuixTheme.colorScheme.error
+										} else {
+											MiuixTheme.colorScheme.error.copy(alpha = 0.14f)
+										}
+										Box(
+											contentAlignment = Alignment.Center,
+											modifier = Modifier
+												.fillMaxWidth()
+												.clip(deleteShape)
+												.background(deleteBg)
+												.ultraButtonEdgeGlow(
+													shape = deleteShape,
+													glowColor = MiuixTheme.colorScheme.error,
+													isDark = isDark,
+													intensity = if (showDeleteConfirmation) 1.15f else 0.72f,
+												)
+												.clickable(enabled = !isSendingReply) {
+													if (showDeleteConfirmation) {
+														performHaptic(UltraHaptic.Confirm)
+														onDelete(directMsg.id)
+													} else {
+														performHaptic(UltraHaptic.Tap)
+														showDeleteConfirmation = true
+													}
 												}
-											) {
-												Text(text = if (showDeleteConfirmation) "Confirm" else "Delete")
-											}
+												.padding(vertical = 10.dp)
+										) {
+											Text(
+												text = stringResource(
+													id = if (showDeleteConfirmation) {
+														R.string.feature_infocenter_messages_confirm_delete
+													} else {
+														R.string.feature_infocenter_delete
+													}
+												),
+												fontSize = 13.5.sp,
+												fontWeight = FontWeight.SemiBold,
+												color = if (showDeleteConfirmation) MiuixTheme.colorScheme.onError else MiuixTheme.colorScheme.error,
+											)
 										}
 									}
 								}
@@ -248,14 +440,11 @@ private fun MessageDetailsCardDirectMessageWithAttachmentPreview() {
 								avatarUrl = null
 							),
 						),
+						isReplyAllowed = true,
 					)
 				),
 				fullContent = "This is the full content of the message.<br>It can be quite long and include multiple paragraphs, attachments, and other information.",
 			),
-			canReply = false,
-			canDelete = false,
-			onReply = {},
-			onDelete = {}
 		)
 	}
 }

@@ -58,6 +58,11 @@ internal class CustomHomeworkRepositoryImpl @Inject constructor(
 			}
 		}
 
+	override fun observeCompletedHomeworkIds(userId: Long): Flow<Set<Long>> =
+		userSettingsDataSource.getSettings(userId).map { settings ->
+			settings.completedHomeworkIdsList.toSet()
+		}
+
 	override suspend fun addCustomHomework(
 		userId: Long,
 		subject: Element?,
@@ -101,11 +106,19 @@ internal class CustomHomeworkRepositoryImpl @Inject constructor(
 
 	override suspend fun setCompleted(userId: Long, homeworkId: Long, completed: Boolean) {
 		userSettingsDataSource.updateSettings(userId) {
-			val updated = customHomeworksList.map { entry ->
-				if (entry.id == homeworkId) entry.toBuilder().setCompleted(completed).build() else entry
+			val hasCustomMatch = customHomeworksList.any { it.id == homeworkId }
+			if (hasCustomMatch) {
+				val updated = customHomeworksList.map { entry ->
+					if (entry.id == homeworkId) entry.toBuilder().setCompleted(completed).build() else entry
+				}
+				clearCustomHomeworks()
+				addAllCustomHomeworks(updated)
+			} else {
+				val nextCompleted = completedHomeworkIdsList.toMutableSet()
+				if (completed) nextCompleted.add(homeworkId) else nextCompleted.remove(homeworkId)
+				clearCompletedHomeworkIds()
+				addAllCompletedHomeworkIds(nextCompleted)
 			}
-			clearCustomHomeworks()
-			addAllCustomHomeworks(updated)
 		}
 	}
 

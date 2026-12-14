@@ -64,7 +64,13 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.sapuseven.untis.core.ui.branding.LocalIsDarkTheme
 import com.sapuseven.untis.core.ui.branding.LocalIsOledTheme
+import com.sapuseven.untis.core.ui.glass.LocalLiquidGlassConfig
+import com.sapuseven.untis.core.ui.glass.isRenderEffectSupported
+import com.sapuseven.untis.core.ui.glass.layerBackdrop
+import com.sapuseven.untis.core.ui.glass.rememberLayerBackdrop
+import com.sapuseven.untis.core.ui.glass.ultraFrostedBar
 import com.sapuseven.untis.core.ui.glass.ultraLiquidGlass
+import androidx.compose.ui.graphics.RectangleShape
 import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.LocalContentColor
@@ -97,6 +103,74 @@ class UltraOverlayController {
 }
 
 val LocalUltraOverlayHost = compositionLocalOf<UltraOverlayController?> { null }
+
+/**
+ * Wraps content inside glass overlays/submenus with dynamic progressive top/bottom edge blur
+ * driven by [LocalLiquidGlassConfig.current.dynamicBlurEnabled], so scrolling content inside
+ * bottom sheets and dialogs softly melts at the container rim.
+ */
+@Composable
+fun UltraProgressiveBlurContainer(
+	modifier: Modifier = Modifier,
+	topBlurHeight: Dp = 14.dp,
+	bottomBlurHeight: Dp = 18.dp,
+	showTopBlur: Boolean = true,
+	showBottomBlur: Boolean = true,
+	content: @Composable () -> Unit,
+) {
+	val glassConfig = LocalLiquidGlassConfig.current
+	val enableEdgeBlur = glassConfig.dynamicBlurEnabled && glassConfig.dynamicBlurDp > 0.5f && isRenderEffectSupported()
+	if (!enableEdgeBlur) {
+		Box(modifier = modifier) {
+			content()
+		}
+		return
+	}
+
+	val innerBackdrop = rememberLayerBackdrop()
+	val edgeBlurRadius = glassConfig.dynamicBlurDp.coerceIn(6f, 24f).dp
+	Box(modifier = modifier) {
+		Box(
+			modifier = Modifier
+				.fillMaxWidth()
+				.layerBackdrop(innerBackdrop)
+		) {
+			content()
+		}
+		if (showTopBlur && topBlurHeight > 0.dp) {
+			Box(
+				modifier = Modifier
+					.align(Alignment.TopCenter)
+					.fillMaxWidth()
+					.height(topBlurHeight)
+					.ultraFrostedBar(
+						backdrop = innerBackdrop,
+						shape = RectangleShape,
+						blurRadius = edgeBlurRadius,
+						darkAlpha = 0.56f,
+						lightAlpha = 0.64f,
+						edge = EdgeSpecular.Bottom,
+					)
+			)
+		}
+		if (showBottomBlur && bottomBlurHeight > 0.dp) {
+			Box(
+				modifier = Modifier
+					.align(Alignment.BottomCenter)
+					.fillMaxWidth()
+					.height(bottomBlurHeight)
+					.ultraFrostedBar(
+						backdrop = innerBackdrop,
+						shape = RectangleShape,
+						blurRadius = edgeBlurRadius,
+						darkAlpha = 0.56f,
+						lightAlpha = 0.64f,
+						edge = EdgeSpecular.Top,
+					)
+			)
+		}
+	}
+}
 
 /**
  * Hosts modals/sheets in the same window ABOVE the [LayerBackdrop] scene so Liquid Glass sheets
@@ -231,7 +305,13 @@ fun UltraDialog(
 									.padding(bottom = 14.dp)
 							)
 						}
-						content()
+						UltraProgressiveBlurContainer(
+							modifier = Modifier.fillMaxWidth(),
+							topBlurHeight = 10.dp,
+							bottomBlurHeight = 12.dp,
+						) {
+							content()
+						}
 					}
 				}
 			}
@@ -467,13 +547,21 @@ fun UltraBottomSheet(
 						}
 					}
 
-					Box(
+					UltraProgressiveBlurContainer(
 						modifier = Modifier
 							.fillMaxWidth()
-							.padding(horizontal = insideMargin.width, vertical = insideMargin.height)
+							.weight(1f, fill = false),
+						topBlurHeight = 14.dp,
+						bottomBlurHeight = 18.dp,
 					) {
-						CompositionLocalProvider(LocalContentColor provides UltraPalette.textPrimary(isDark)) {
-							content()
+						Box(
+							modifier = Modifier
+								.fillMaxWidth()
+								.padding(horizontal = insideMargin.width, vertical = insideMargin.height)
+						) {
+							CompositionLocalProvider(LocalContentColor provides UltraPalette.textPrimary(isDark)) {
+								content()
+							}
 						}
 					}
 				}

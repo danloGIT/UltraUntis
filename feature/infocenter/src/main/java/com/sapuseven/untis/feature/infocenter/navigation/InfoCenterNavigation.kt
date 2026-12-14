@@ -114,9 +114,11 @@ internal fun NavGraphBuilder.infoCenterPages() {
 		val viewModel = hiltViewModel<InfoCenterViewModel>()
 		val state by viewModel.eventsState.collectAsStateWithLifecycle()
 		val subjects by viewModel.subjects.collectAsStateWithLifecycle()
+		val homeworkStats by viewModel.homeworkStats.collectAsStateWithLifecycle()
 		InfoCenterEvents(
 			uiState = state,
 			subjects = subjects,
+			homeworkStats = homeworkStats,
 			onAddCustomHomework = viewModel::addCustomHomework,
 			onToggleCustomHomework = viewModel::toggleCustomHomework,
 			onDeleteCustomHomework = viewModel::deleteCustomHomework,

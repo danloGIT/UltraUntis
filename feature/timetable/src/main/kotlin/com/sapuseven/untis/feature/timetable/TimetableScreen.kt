@@ -67,6 +67,8 @@ internal fun TimetableScreen(
 	val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 	val rawElements by viewModel.elements.collectAsStateWithLifecycle()
 	val customHomeworks by viewModel.customHomeworks.collectAsStateWithLifecycle()
+	val completedHomeworkIds by viewModel.completedHomeworkIds.collectAsStateWithLifecycle()
+	val locallyCancelledPeriodIds by viewModel.locallyCancelledPeriodIds.collectAsStateWithLifecycle()
 	val bookmarks by drawerViewModel.bookmarks.collectAsStateWithLifecycle()
 	val appBrand = LocalAppBrand.current
 	val isDark = LocalIsDarkTheme.current
@@ -284,6 +286,8 @@ internal fun TimetableScreen(
 					initialIndex = activeSheet?.second ?: 0,
 					subjects = elements[ElementType.SUBJECT].orEmpty(),
 					customHomeworks = customHomeworks,
+					completedHomeworkIds = completedHomeworkIds,
+					locallyCancelledPeriodIds = locallyCancelledPeriodIds,
 					onDismiss = { selectedPeriodSheet = null },
 					onElementClick = { element ->
 						selectedPeriodSheet = null
@@ -297,6 +301,17 @@ internal fun TimetableScreen(
 					},
 					onDeleteCustomHomework = { hwId ->
 						viewModel.deleteCustomHomework(hwId)
+					},
+					onTogglePeriodLocallyCancelled = { periodId ->
+						viewModel.togglePeriodLocallyCancelled(periodId)
+					},
+					onHidePeriod = { periodId ->
+						viewModel.hidePeriod(periodId)
+						selectedPeriodSheet = selectedPeriodSheet?.let { (list, idx) ->
+							val remaining = list.filterNot { it.id == periodId }
+							if (remaining.isEmpty()) null
+							else remaining to idx.coerceIn(0, remaining.lastIndex)
+						}
 					},
 				)
 

@@ -8,6 +8,7 @@ import com.sapuseven.untis.core.domain.repository.UserRepository
 import com.sapuseven.untis.core.domain.service.AutoAlarmService
 import com.sapuseven.untis.core.domain.service.EventNotificationService
 import com.sapuseven.untis.core.domain.service.HomeworkNotificationService
+import com.sapuseven.untis.core.domain.service.InfoCenterNotificationService
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -30,6 +31,7 @@ data class WelcomeUiState(
 	val cancelledNotificationsEnabled: Boolean = false,
 	val irregularNotificationsEnabled: Boolean = false,
 	val homeworkNotificationsEnabled: Boolean = false,
+	val infoCenterNotificationsEnabled: Boolean = false,
 	val disguiseAsUntis: Boolean = false,
 )
 
@@ -41,6 +43,7 @@ class WelcomeViewModel @Inject constructor(
 	private val autoAlarmService: AutoAlarmService,
 	private val homeworkNotificationService: HomeworkNotificationService,
 	private val eventNotificationService: EventNotificationService,
+	private val infoCenterNotificationService: InfoCenterNotificationService,
 ) : ViewModel() {
 
 	val uiState: StateFlow<WelcomeUiState> = combine(
@@ -61,6 +64,7 @@ class WelcomeViewModel @Inject constructor(
 			cancelledNotificationsEnabled = userSettings.cancelledNotificationsEnable,
 			irregularNotificationsEnabled = userSettings.irregularNotificationsEnable,
 			homeworkNotificationsEnabled = userSettings.homeworkNotificationsEnable,
+			infoCenterNotificationsEnabled = userSettings.infoCenterNotificationsEnable,
 			disguiseAsUntis = global.disguiseAsUntis,
 		)
 	}.stateIn(
@@ -113,6 +117,10 @@ class WelcomeViewModel @Inject constructor(
 		userSettingsDataSource.updateSettings { homeworkNotificationsEnable = enabled }
 	}
 
+	fun setInfoCenterNotificationsEnabled(enabled: Boolean) = viewModelScope.launch {
+		userSettingsDataSource.updateSettings { infoCenterNotificationsEnable = enabled }
+	}
+
 	fun setDisguiseAsUntis(enabled: Boolean) = viewModelScope.launch {
 		globalSettingsDataSource.updateSettings { disguiseAsUntis = enabled }
 	}
@@ -133,6 +141,9 @@ class WelcomeViewModel @Inject constructor(
 				}
 				if (current.examNotificationsEnabled || current.cancelledNotificationsEnabled || current.irregularNotificationsEnabled) {
 					runCatching { eventNotificationService.syncEventNotificationsForUser(user) }
+				}
+				if (current.infoCenterNotificationsEnabled) {
+					runCatching { infoCenterNotificationService.syncInfoCenterForUser(user) }
 				}
 			}
 			onDone()

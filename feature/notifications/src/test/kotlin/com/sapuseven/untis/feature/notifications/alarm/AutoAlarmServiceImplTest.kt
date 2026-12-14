@@ -221,4 +221,57 @@ internal class AutoAlarmServiceImplTest {
 		verify { autoAlarmRepository.schedulePeriodicSync(6) }
 		coVerify { userSettingsDataSource.updateSettings(any()) }
 	}
+
+	@Test
+	fun syncAlarmForUser_skipsLocallyHiddenAndLocallyCancelledPeriods() = runTest {
+		val settings = UserSettings.newBuilder()
+			.setAutoAlarmEnable(true)
+			.setAutoAlarmMinutesBefore(60)
+			.setAutoAlarmSkipCancelled(true)
+			.addHiddenPeriodIds(101L)
+			.addLocallyCancelledPeriodIds(102L)
+			.build()
+
+		val userSettingsDataSource = mockk<UserSettingsDataSource>()
+		every { userSettingsDataSource.getSettings(testUser.id) } returns flowOf(settings)
+		coEvery { userSettingsDataSource.updateSettings(any()) } returns Unit
+
+		val userRepository = mockk<UserRepository>()
+		every { userRepository.observeActiveUser() } returns flowOf(testUser)
+
+		val timetable = Timetable(
+			startDate = LocalDate(2026, 12, 14),
+			endDate = LocalDate(2026, 12, 20),
+			timestamp = fixedClock.now(),
+			periods = listOf(
+				periodOn(101L, 2026, 12, 14, 7, 30), // Hidden locally
+				periodOn(102L, 2026, 12, 14, 8, 15), // Cancelled locally
+				periodOn(103L, 2026, 12, 14, 9, 45), // Effective first active lesson -> alarm 08:45
+			),
+		)
+
+		val timetableRepository = mockk<TimetableRepository>()
+		every {
+			timetableRepository.getTimetable(testUser, any(), FromCache.NEVER)
+		} returns flowOf(timetable)
+
+		val autoAlarmRepository = mockk<AutoAlarmRepository>(relaxed = true)
+		coEvery { autoAlarmRepository.syncSystemClockAlarms(testUser.id, any(), false) } returns 1
+		val eventNotificationRepository = mockk<EventNotificationRepository>(relaxed = true)
+
+		val service = AutoAlarmServiceImpl(
+			userSettingsDataSource = userSettingsDataSource,
+			userRepository = userRepository,
+			timetableRepository = timetableRepository,
+			autoAlarmRepository = autoAlarmRepository,
+			eventNotificationRepository = eventNotificationRepository,
+			clock = fixedClock,
+			zone = zone,
+		)
+
+		val alarms = service.syncAlarmForUser(testUser)
+
+		assertEquals(1, alarms.size)
+		assertEquals(8 to 45, alarms.first().hour to alarms.first().minute)
+	}
 }
