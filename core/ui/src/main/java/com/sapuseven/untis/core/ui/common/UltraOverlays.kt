@@ -14,6 +14,7 @@ import androidx.compose.animation.scaleOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -50,6 +51,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
@@ -361,6 +363,7 @@ fun UltraBottomSheet(
 	insideMargin: DpSize = DpSize(16.dp, 8.dp),
 	allowDismiss: Boolean = true,
 	showEdgeBlur: Boolean = true,
+	useGlass: Boolean = true,
 	content: @Composable () -> Unit,
 ) {
 	val overlayHost = LocalUltraOverlayHost.current
@@ -377,8 +380,14 @@ fun UltraBottomSheet(
 	val isDark = LocalIsDarkTheme.current
 	val isOled = LocalIsOledTheme.current
 	val speedScale = LocalAnimationSpeedScale.current
-	val backdrop = if (overlayHost != null) LocalBackdrop.current else null
+	val backdrop = if (overlayHost != null && useGlass) LocalBackdrop.current else null
 	val glassEnabled = LocalLiquidGlassConfig.current.enabled
+	val effectiveGlass = useGlass && glassEnabled
+	val solidSheetBg = when {
+		isDark && isOled -> Color(0xFF09090C)
+		isDark -> Color(0xFF131317)
+		else -> UltraPalette.canvas(false)
+	}
 	val deviceCorners = rememberDeviceCornerRadii()
 	val useFloatingBezel = deviceCorners.hasRoundedDisplay
 	val bottomCorner = if (useFloatingBezel) deviceCorners.concentricBottomRadius(10.dp, min = 24.dp, max = 40.dp) else 0.dp
@@ -459,16 +468,31 @@ fun UltraBottomSheet(
 						.fillMaxWidth()
 						.heightIn(max = maxSheetHeight)
 						.imePadding()
-						.ultraLiquidGlass(
-							backdrop = backdrop,
-							shape = sheetShape,
-							blurRadius = 14.dp,
-							refractionHeight = 24.dp,
-							refractionAmount = 28.dp,
-							chromaticAberration = true,
-							isOverlay = true,
-							reactiveStrength = 0.55f,
-							fallbackColor = UltraPalette.card(isDark).copy(alpha = 0.96f),
+						.then(
+							if (useGlass) {
+								Modifier.ultraLiquidGlass(
+									backdrop = backdrop,
+									shape = sheetShape,
+									blurRadius = 14.dp,
+									refractionHeight = 24.dp,
+									refractionAmount = 28.dp,
+									chromaticAberration = true,
+									isOverlay = true,
+									reactiveStrength = 0.55f,
+									fallbackColor = UltraPalette.card(isDark).copy(alpha = 0.96f),
+								)
+							} else {
+								Modifier
+									.shadow(
+										elevation = 18.dp,
+										shape = sheetShape,
+										ambientColor = Color.Black.copy(alpha = 0.35f),
+										spotColor = Color.Black.copy(alpha = 0.45f),
+									)
+									.clip(sheetShape)
+									.background(solidSheetBg)
+									.border(1.dp, UltraPalette.hairline(isDark), sheetShape)
+							}
 						)
 						.clickable(
 							interactionSource = remember { MutableInteractionSource() },
@@ -575,26 +599,26 @@ fun UltraBottomSheet(
 									.fillMaxWidth()
 									.padding(vertical = 2.dp)
 							) {
-								CompositionLocalProvider(
-									LocalContentColor provides UltraPalette.textPrimary(isDark),
-									LocalInGlassOverlay provides glassEnabled,
-								) {
-									content()
-								}
-							}
-						}
-					} else {
-						Box(
-							modifier = contentWrapperModifier.padding(vertical = 2.dp)
-						) {
 							CompositionLocalProvider(
 								LocalContentColor provides UltraPalette.textPrimary(isDark),
-								LocalInGlassOverlay provides glassEnabled,
+								LocalInGlassOverlay provides effectiveGlass,
 							) {
 								content()
 							}
 						}
 					}
+				} else {
+					Box(
+						modifier = contentWrapperModifier.padding(vertical = 2.dp)
+					) {
+						CompositionLocalProvider(
+							LocalContentColor provides UltraPalette.textPrimary(isDark),
+							LocalInGlassOverlay provides effectiveGlass,
+						) {
+							content()
+						}
+					}
+				}
 				}
 			}
 		}

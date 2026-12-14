@@ -1,5 +1,8 @@
 package com.sapuseven.untis.feature.timetable.details
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -118,6 +121,7 @@ internal fun PeriodDetailsBottomSheet(
 		onDismissRequest = onDismiss,
 		title = stringResource(id = R.string.feature_timetable_lesson_details),
 		showEdgeBlur = false,
+		useGlass = false,
 		endAction = {
 			IconButton(onClick = onDismiss) {
 				Icon(
@@ -168,15 +172,22 @@ internal fun PeriodDetailsBottomSheet(
 				) {
 					periods.forEachIndexed { idx, candidate ->
 						val selected = idx == pagerState.currentPage
+						val chipBg by animateColorAsState(
+							targetValue = if (selected) MiuixTheme.colorScheme.primary else raisedBg,
+							animationSpec = tween(durationMillis = 180, easing = FastOutSlowInEasing),
+							label = "lessonChipBg",
+						)
+						val chipTextColor by animateColorAsState(
+							targetValue = if (selected) MiuixTheme.colorScheme.onPrimary else UltraPalette.textPrimary(isDark),
+							animationSpec = tween(durationMillis = 180, easing = FastOutSlowInEasing),
+							label = "lessonChipText",
+						)
 						val chipText = candidate.subjects.joinToString(", ") { it.shortName }
 							.ifBlank { candidate.exam?.name ?: "#${idx + 1}" }
 						Box(
 							modifier = Modifier
 								.clip(SquircleShape(10.dp))
-								.background(
-									if (selected) MiuixTheme.colorScheme.primary
-									else raisedBg
-								)
+								.background(chipBg)
 								.clickable {
 									performHaptic(UltraHaptic.Tap)
 									scope.launch { pagerState.animateScrollToPage(idx) }
@@ -187,7 +198,7 @@ internal fun PeriodDetailsBottomSheet(
 								text = chipText,
 								fontSize = 12.sp,
 								fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
-								color = if (selected) MiuixTheme.colorScheme.onPrimary else UltraPalette.textPrimary(isDark)
+								color = chipTextColor,
 							)
 						}
 					}
@@ -214,6 +225,7 @@ internal fun PeriodDetailsBottomSheet(
 						completedHomeworkIds = completedHomeworkIds,
 						isLocallyCancelled = period.id in locallyCancelledPeriodIds,
 						isDark = isDark,
+						hasFooter = periods.size > 1,
 						onElementClick = onElementClick,
 						onOpenAttachments = { attachmentsDialog = it },
 						onOpenAddHomework = { subj, periodDate ->
@@ -233,8 +245,7 @@ internal fun PeriodDetailsBottomSheet(
 					horizontalArrangement = Arrangement.SpaceBetween,
 					modifier = Modifier
 						.fillMaxWidth()
-						.navigationBarsPadding()
-						.padding(horizontal = 4.dp, vertical = 4.dp)
+						.padding(start = 8.dp, end = 8.dp, top = 2.dp, bottom = 16.dp)
 				) {
 					Text(
 						text = stringResource(id = com.sapuseven.untis.core.ui.R.string.core_ui_swipe_between_lessons),
@@ -245,6 +256,9 @@ internal fun PeriodDetailsBottomSheet(
 						pagerState = pagerState,
 						activeColor = MiuixTheme.colorScheme.primary,
 						inactiveColor = UltraPalette.textMuted(isDark).copy(alpha = 0.35f),
+						indicatorWidth = 7.dp,
+						indicatorHeight = 7.dp,
+						spacing = 6.dp,
 					)
 				}
 			}
@@ -282,6 +296,7 @@ private fun PeriodDetailsPageContent(
 	completedHomeworkIds: Set<Long>,
 	isLocallyCancelled: Boolean,
 	isDark: Boolean,
+	hasFooter: Boolean = false,
 	onElementClick: (Element) -> Unit,
 	onOpenAttachments: (List<Attachment>) -> Unit,
 	onOpenAddHomework: (subject: Element?, periodDate: LocalDate) -> Unit,
@@ -349,7 +364,7 @@ private fun PeriodDetailsPageContent(
 		modifier = Modifier
 			.fillMaxWidth()
 			.verticalScroll(rememberScrollState())
-			.navigationBarsPadding()
+			.then(if (!hasFooter) Modifier.navigationBarsPadding() else Modifier)
 			.padding(top = 6.dp, bottom = 14.dp)
 	) {
 		// Editorial Hero Card
