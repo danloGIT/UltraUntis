@@ -501,8 +501,8 @@ fun UltraGlassFloatingDock(
 			animPos.animateTo(
 				targetValue = clampedSelected.toFloat(),
 				animationSpec = ultraSpring(
-					dampingRatio = 0.72f,
-					baseStiffness = 460f,
+					dampingRatio = 0.58f,
+					baseStiffness = 400f,
 					speedScale = speedScale,
 				),
 			)
@@ -519,12 +519,12 @@ fun UltraGlassFloatingDock(
 	val isMoving = isDragging || travelDelta > 0.03f
 	val liftProgress by animateFloatAsState(
 		targetValue = if (isMoving) 1f else 0f,
-		animationSpec = ultraSpring(dampingRatio = 0.76f, baseStiffness = 520f, speedScale = speedScale),
+		animationSpec = ultraSpring(dampingRatio = 0.62f, baseStiffness = 460f, speedScale = speedScale),
 		label = "dockPillLift",
 	)
-	val velocitySquash = (abs(animPos.velocity) * 0.028f + abs(dockPull.value) * 0.035f).coerceIn(0f, 0.10f)
-	val pillScaleX = (1f + velocitySquash + 0.025f * liftProgress + overscroll * 0.12f).coerceAtMost(1.10f)
-	val pillScaleY = (1f - velocitySquash * 0.45f - overscroll * 0.08f + 0.03f * liftProgress).coerceIn(0.94f, 1.04f)
+	val velocitySquash = (abs(animPos.velocity) * 0.044f + abs(dockPull.value) * 0.055f).coerceIn(0f, 0.16f)
+	val pillScaleX = (1f + velocitySquash + 0.04f * liftProgress + overscroll * 0.18f).coerceAtMost(1.16f)
+	val pillScaleY = (1f - velocitySquash * 0.50f - overscroll * 0.12f + 0.045f * liftProgress).coerceIn(0.90f, 1.07f)
 	val dockPullValue = dockPull.value
 	val density = LocalDensity.current
 
@@ -545,8 +545,8 @@ fun UltraGlassFloatingDock(
 		modifier = modifier
 			.graphicsLayer {
 				translationX = 0f
-				scaleX = (1f + abs(dockPullValue) * 0.024f).coerceAtMost(1.028f)
-				scaleY = (1f - abs(dockPullValue) * 0.014f).coerceAtLeast(0.984f)
+				scaleX = (1f + abs(dockPullValue) * 0.038f).coerceAtMost(1.044f)
+				scaleY = (1f - abs(dockPullValue) * 0.024f).coerceAtLeast(0.972f)
 			}
 			.ultraLiquidGlass(
 				backdrop = backdrop,
@@ -567,13 +567,13 @@ fun UltraGlassFloatingDock(
 
 		Box(
 			modifier = Modifier
-				.offset(x = slotWidth * currentPos.coerceIn(-0.04f, maxIndex + 0.04f))
+				.offset(x = slotWidth * currentPos.coerceIn(-0.08f, maxIndex + 0.08f))
 				.width(pillWidth)
 				.height(50.dp)
 				.graphicsLayer {
 					scaleX = pillScaleX
 					scaleY = pillScaleY
-					translationY = -1.dp.toPx() * liftProgress
+					translationY = -1.75.dp.toPx() * liftProgress
 				}
 				.clip(pillShape)
 				.background(pillBrush)
@@ -585,8 +585,8 @@ fun UltraGlassFloatingDock(
 				.fillMaxWidth()
 				.pointerInput(itemCount) {
 					fun rubberBand(raw: Float): Float = when {
-						raw < 0f -> -0.06f * tanh((-raw / 0.60f).toDouble()).toFloat()
-						raw > maxIndex -> maxIndex + 0.06f * tanh(((raw - maxIndex) / 0.60f).toDouble()).toFloat()
+						raw < 0f -> -0.10f * tanh((-raw / 0.60f).toDouble()).toFloat()
+						raw > maxIndex -> maxIndex + 0.10f * tanh(((raw - maxIndex) / 0.60f).toDouble()).toFloat()
 						else -> raw
 					}
 					var dragOriginX = 0f
@@ -618,13 +618,13 @@ fun UltraGlassFloatingDock(
 								animPos.snapTo(releasePos)
 								animPos.animateTo(
 									targetValue = targetIndex.toFloat(),
-									animationSpec = ultraSpring(dampingRatio = 0.72f, baseStiffness = 460f, speedScale = speedScale),
+									animationSpec = ultraSpring(dampingRatio = 0.58f, baseStiffness = 400f, speedScale = speedScale),
 								)
 							}
 							scope.launch {
 								dockPull.animateTo(
 									targetValue = 0f,
-									animationSpec = ultraSpring(dampingRatio = 0.74f, baseStiffness = 480f, speedScale = speedScale),
+									animationSpec = ultraSpring(dampingRatio = 0.56f, baseStiffness = 380f, speedScale = speedScale),
 								)
 							}
 							onSelect(targetIndex)
@@ -636,13 +636,13 @@ fun UltraGlassFloatingDock(
 								animPos.snapTo(releasePos)
 								animPos.animateTo(
 									targetValue = clampedSelected.toFloat(),
-									animationSpec = ultraSpring(dampingRatio = 0.72f, baseStiffness = 460f, speedScale = speedScale),
+									animationSpec = ultraSpring(dampingRatio = 0.58f, baseStiffness = 400f, speedScale = speedScale),
 								)
 							}
 							scope.launch {
 								dockPull.animateTo(
 									targetValue = 0f,
-									animationSpec = ultraSpring(dampingRatio = 0.74f, baseStiffness = 480f, speedScale = speedScale),
+									animationSpec = ultraSpring(dampingRatio = 0.56f, baseStiffness = 380f, speedScale = speedScale),
 								)
 							}
 						},

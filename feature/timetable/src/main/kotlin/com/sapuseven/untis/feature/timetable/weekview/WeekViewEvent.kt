@@ -7,6 +7,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -245,8 +246,9 @@ data class WeekViewEvent<T>(
 	val isExam: Boolean = false,
 	val isCancelled: Boolean = false,
 ) {
-	var numSimultaneous: Int = 1 // relative width is determined by 1/x
-	var offsetSteps: Int = 0 // x-offset in multiples of width
+	var numSimultaneous: Int = 1 // relative width is determined by columnSpan / numSimultaneous
+	var offsetSteps: Int = 0 // x-offset in multiples of column width
+	var columnSpan: Int = 1 // contiguous unoccupied columns this event can occupy
 	var simultaneousEvents = mutableSetOf<WeekViewEvent<T>>()
 }
 
@@ -269,8 +271,9 @@ fun <T> WeekViewEvent(
 	val holidayTextMeasurer = if (isFullDayEvent) rememberTextMeasurer() else null
 	val eventStyle = LocalWeekViewEventStyle.current
 	val outerPadding = eventStyle.padding.coerceIn(1, 3).dp
-	val cornerRadius = (if (eventStyle.cornerRadius <= 6) 10 else eventStyle.cornerRadius.coerceIn(6, 14)).dp
-	val tileShape = remember(cornerRadius) { SquircleShape(cornerRadius) }
+	val baseCornerRadius = (if (eventStyle.cornerRadius <= 6) 10 else eventStyle.cornerRadius.coerceIn(6, 14)).dp
+	val isMultiColumn = event.numSimultaneous > 1 && event.columnSpan < event.numSimultaneous
+	val horizontalOuterPadding = if (isMultiColumn) 1.dp else outerPadding
 
 	val palette = event.eventStyle.resolvePalette()
 	val baseTextStyle = event.eventStyle.textStyle()
@@ -321,264 +324,292 @@ fun <T> WeekViewEvent(
 		Modifier
 	}
 
-	val outerGlowModifier = if (!isFullDayEvent && showCancelledGlow) {
-		val outerGlowColor = cancelledRed.copy(alpha = if (isDark) 0.26f else 0.19f)
-		val innerGlowColor = cancelledRed.copy(alpha = if (isDark) 0.42f else 0.30f)
-		Modifier.drawWithCache {
-			val outline = tileShape.createOutline(size, layoutDirection, this)
-			val outerStroke = Stroke(width = borderStrokeWidthPx + 8f)
-			val innerStroke = Stroke(width = borderStrokeWidthPx + 2f)
-			onDrawBehind {
-				drawOutline(outline = outline, color = outerGlowColor, style = outerStroke)
-				drawOutline(outline = outline, color = innerGlowColor, style = innerStroke)
-			}
-		}
-	} else {
-		Modifier
-	}
-
 	val titleAnnotated = remember(event.title) { event.title.asAnnotatedString() }
 
-	Box(
+	BoxWithConstraints(
 		modifier = Modifier
 			.fillMaxSize()
-			.padding(outerPadding)
-			.then(modifier)
-			.then(outerGlowModifier)
-			.clip(tileShape)
-			.drawWithCache {
+			.padding(horizontal = horizontalOuterPadding, vertical = outerPadding)
+	) {
+		val tileWidth = maxWidth
+		val isCompactWidth = tileWidth < 46.dp
+		val isUltraCompactWidth = tileWidth < 34.dp
+		val effectiveCornerRadius = minOf(baseCornerRadius, (tileWidth * 0.24f).coerceAtLeast(4.dp))
+		val tileShape = remember(effectiveCornerRadius) { SquircleShape(effectiveCornerRadius) }
+		val effectiveBorderStrokeWidthPx = when {
+			isUltraCompactWidth -> minOf(borderStrokeWidthPx, 5.5f)
+			isCompactWidth -> minOf(borderStrokeWidthPx, 7.5f)
+			else -> borderStrokeWidthPx
+		}
+		val outerGlowStrokeExtra = if (isUltraCompactWidth) 3.5f else if (isCompactWidth) 5f else 8f
+		val innerGlowStrokeExtra = if (isUltraCompactWidth) 1.5f else if (isCompactWidth) 2f else 2f
+		val insideGlowStrokeExtra = if (isUltraCompactWidth) 3f else if (isCompactWidth) 4f else 6f
+
+		val outerGlowModifier = if (!isFullDayEvent && showCancelledGlow) {
+			val outerGlowColor = cancelledRed.copy(alpha = if (isDark) 0.26f else 0.19f)
+			val innerGlowColor = cancelledRed.copy(alpha = if (isDark) 0.42f else 0.30f)
+			Modifier.drawWithCache {
 				val outline = tileShape.createOutline(size, layoutDirection, this)
-				val barInsetX = 4.dp.toPx()
-				val barInsetY = 5.dp.toPx()
-				val accentW = accentWidthDp.toPx()
-				val barHeight = (size.height - barInsetY * 2f).coerceAtLeast(4.dp.toPx())
-				val accentCorner = CornerRadius(1.5.dp.toPx(), 1.5.dp.toPx())
-				val crossOutGlowStroke = 8f
-				val crossOutCoreStroke = 3.5f
-				val crossOutGlowColor = cancelledRed.copy(alpha = 0.26f)
-				val crossOutCoreColor = cancelledRed.copy(alpha = 0.90f)
-				val innerGlowColor = cancelledRed.copy(alpha = 0.24f)
-				val innerGlowStroke = Stroke(width = borderStrokeWidthPx + 6f)
-				val activeBorderStroke = Stroke(width = borderStrokeWidthPx)
-				val subtleBorderStroke = Stroke(width = 0.75.dp.toPx())
+				val outerStroke = Stroke(width = effectiveBorderStrokeWidthPx + outerGlowStrokeExtra)
+				val innerStroke = Stroke(width = effectiveBorderStrokeWidthPx + innerGlowStrokeExtra)
+				onDrawBehind {
+					drawOutline(outline = outline, color = outerGlowColor, style = outerStroke)
+					drawOutline(outline = outline, color = innerGlowColor, style = innerStroke)
+				}
+			}
+		} else {
+			Modifier
+		}
 
-				onDrawWithContent {
-					if (!isFullDayEvent) {
-						drawVerticalSplitRect(
-							topColor = pastContainerColor,
-							bottomColor = containerColor,
-							topLeft = Offset.Zero,
-							size = size,
-							division = division,
-						)
-						if (event.hasHomework) {
-							drawHomeworkBackgroundWatermark(
-								inkColor = primaryTextColor,
-								isDark = isDark,
+		Box(
+			modifier = Modifier
+				.fillMaxSize()
+				.then(modifier)
+				.then(outerGlowModifier)
+				.clip(tileShape)
+				.drawWithCache {
+					val outline = tileShape.createOutline(size, layoutDirection, this)
+					val barInsetX = 4.dp.toPx()
+					val barInsetY = 5.dp.toPx()
+					val accentW = accentWidthDp.toPx()
+					val barHeight = (size.height - barInsetY * 2f).coerceAtLeast(4.dp.toPx())
+					val accentCorner = CornerRadius(1.5.dp.toPx(), 1.5.dp.toPx())
+					val crossOutGlowStroke = if (isUltraCompactWidth) 5f else 8f
+					val crossOutCoreStroke = if (isUltraCompactWidth) 2.2f else 3.5f
+					val crossOutGlowColor = cancelledRed.copy(alpha = 0.26f)
+					val crossOutCoreColor = cancelledRed.copy(alpha = 0.90f)
+					val innerGlowColor = cancelledRed.copy(alpha = 0.24f)
+					val innerGlowStroke = Stroke(width = effectiveBorderStrokeWidthPx + insideGlowStrokeExtra)
+					val activeBorderStroke = Stroke(width = effectiveBorderStrokeWidthPx)
+					val subtleBorderStroke = Stroke(width = 0.75.dp.toPx())
+
+					onDrawWithContent {
+						if (!isFullDayEvent) {
+							drawVerticalSplitRect(
+								topColor = pastContainerColor,
+								bottomColor = containerColor,
+								topLeft = Offset.Zero,
+								size = size,
+								division = division,
 							)
-						}
-						drawRoundRect(
-							color = accentColor,
-							topLeft = Offset(barInsetX, barInsetY),
-							size = Size(accentW, barHeight),
-							cornerRadius = accentCorner,
-						)
-					}
-
-					drawContent()
-
-					if (isFullDayEvent) {
-						val measurer = holidayTextMeasurer!!
-						val textSize = measurer.measure(titleAnnotated, holidayTextStyle)
-						rotate(90f, Offset.Zero) {
-							translate((size.width - textSize.size.height) / 2, -(size.width + textSize.size.height) / 2) {
-								drawText(
-									measurer,
-									text = titleAnnotated,
-									style = holidayTextStyle + baseTextStyle,
-									overflow = TextOverflow.Visible,
-									softWrap = false,
+							if (event.hasHomework) {
+								drawHomeworkBackgroundWatermark(
+									inkColor = primaryTextColor,
+									isDark = isDark,
+								)
+							}
+							if (!isCompactWidth) {
+								drawRoundRect(
+									color = accentColor,
+									topLeft = Offset(barInsetX, barInsetY),
+									size = Size(accentW, barHeight),
+									cornerRadius = accentCorner,
 								)
 							}
 						}
-					} else {
-						if (showCancelledGlow) {
-							drawOutline(
-								outline = outline,
-								color = innerGlowColor,
-								style = innerGlowStroke,
-							)
-						}
-						if (showCancelledCrossOut) {
-							val p1 = Offset(4f, size.height - 4f)
-							val p2 = Offset(size.width - 4f, 4f)
-							drawLine(
-								color = crossOutGlowColor,
-								start = p1,
-								end = p2,
-								strokeWidth = crossOutGlowStroke,
-								cap = StrokeCap.Round,
-							)
-							drawLine(
-								color = crossOutCoreColor,
-								start = p1,
-								end = p2,
-								strokeWidth = crossOutCoreStroke,
-								cap = StrokeCap.Round,
-							)
-						}
-						when {
-							showCancelledBorder -> drawOutline(outline = outline, color = cancelledRed, style = activeBorderStroke)
-							showExamBorder -> drawOutline(outline = outline, color = examYellow, style = activeBorderStroke)
-							showIrregularBorder -> drawOutline(outline = outline, color = irregularPurple, style = activeBorderStroke)
-							else -> drawOutline(outline = outline, color = palette.specularTopColor, style = subtleBorderStroke)
-						}
-					}
-				}
-			}
-			.then(clickableModifier)
-			.alpha(contentAlpha)
-			.padding(
-				start = 11.dp,
-				end = innerPadding,
-				top = 5.dp,
-				bottom = 5.dp,
-			)
-	) {
-		if (!isFullDayEvent) {
-			val topAnnotated = remember(event.top) { event.top.asAnnotatedString() }
-			val bottomAnnotated = remember(event.bottom) { event.bottom.asAnnotatedString() }
-			val showTeacherCandidate = topAnnotated.isNotBlank()
-			val showRoomCandidate = bottomAnnotated.isNotBlank()
-			val hasCornerDots = event.hasHomework || event.hasInfo || (event.isSubstitution && !event.isExam)
-			val hasDots = event.isExam || hasCornerDots
 
-			val subjectStyle = TextStyle(
-				fontSize = if (eventStyle.lessonNameStyle.fontSize.isSpecified) {
-					eventStyle.lessonNameStyle.fontSize
-				} else {
-					12.5.sp
-				},
-				fontWeight = FontWeight.SemiBold,
-				color = primaryTextColor,
-				textDecoration = if (showCancelledCrossOut) TextDecoration.LineThrough else baseTextStyle.textDecoration,
-			)
+						drawContent()
 
-			val roomStyle = TextStyle(
-				fontSize = if (eventStyle.lessonInfoStyle.fontSize.isSpecified) {
-					eventStyle.lessonInfoStyle.fontSize
-				} else {
-					11.sp
-				},
-				fontWeight = FontWeight.Medium,
-				color = primaryTextColor.copy(alpha = 0.90f),
-				textDecoration = if (showCancelledCrossOut) TextDecoration.LineThrough else null,
-			)
-
-			val teacherStyle = TextStyle(
-				fontSize = if (eventStyle.lessonInfoStyle.fontSize.isSpecified) {
-					(eventStyle.lessonInfoStyle.fontSize.value - 1f).coerceAtLeast(9.5f).sp
-				} else {
-					10.sp
-				},
-				fontWeight = FontWeight.Normal,
-				color = secondaryTextColor,
-				textDecoration = if (showCancelledCrossOut) TextDecoration.LineThrough else null,
-			)
-
-			Layout(
-				modifier = Modifier.fillMaxSize(),
-				content = {
-					Text(
-						text = titleAnnotated,
-						style = subjectStyle,
-						maxLines = 1,
-						overflow = TextOverflow.Ellipsis,
-						modifier = Modifier.layoutId("subject"),
-					)
-					if (hasDots) {
-						Row(
-							horizontalArrangement = Arrangement.spacedBy(2.dp),
-							modifier = Modifier.layoutId("dots"),
-						) {
-							if (event.isExam) {
-								CornerIndicatorDot(color = palette.accentColor)
-							} else {
-								if (event.hasHomework) {
-									CornerIndicatorDot(color = palette.accentColor)
+						if (isFullDayEvent) {
+							val measurer = holidayTextMeasurer!!
+							val textSize = measurer.measure(titleAnnotated, holidayTextStyle)
+							rotate(90f, Offset.Zero) {
+								translate((size.width - textSize.size.height) / 2, -(size.width + textSize.size.height) / 2) {
+									drawText(
+										measurer,
+										text = titleAnnotated,
+										style = holidayTextStyle + baseTextStyle,
+										overflow = TextOverflow.Visible,
+										softWrap = false,
+									)
 								}
-								if (event.hasInfo) {
-									CornerIndicatorDot(color = secondaryTextColor)
-								}
-								if (event.isSubstitution && !event.hasHomework && !event.hasInfo) {
-									CornerIndicatorDot(color = palette.accentColor)
-								}
+							}
+						} else {
+							if (showCancelledGlow) {
+								drawOutline(
+									outline = outline,
+									color = innerGlowColor,
+									style = innerGlowStroke,
+								)
+							}
+							if (showCancelledCrossOut) {
+								val p1 = Offset(4f, size.height - 4f)
+								val p2 = Offset(size.width - 4f, 4f)
+								drawLine(
+									color = crossOutGlowColor,
+									start = p1,
+									end = p2,
+									strokeWidth = crossOutGlowStroke,
+									cap = StrokeCap.Round,
+								)
+								drawLine(
+									color = crossOutCoreColor,
+									start = p1,
+									end = p2,
+									strokeWidth = crossOutCoreStroke,
+									cap = StrokeCap.Round,
+								)
+							}
+							when {
+								showCancelledBorder -> drawOutline(outline = outline, color = cancelledRed, style = activeBorderStroke)
+								showExamBorder -> drawOutline(outline = outline, color = examYellow, style = activeBorderStroke)
+								showIrregularBorder -> drawOutline(outline = outline, color = irregularPurple, style = activeBorderStroke)
+								else -> drawOutline(outline = outline, color = palette.specularTopColor, style = subtleBorderStroke)
 							}
 						}
 					}
-					if (showTeacherCandidate) {
-						Text(
-							text = topAnnotated,
-							style = teacherStyle,
-							maxLines = 1,
-							overflow = TextOverflow.Ellipsis,
-							modifier = Modifier.layoutId("teacher"),
-						)
-					}
-					if (showRoomCandidate) {
-						Text(
-							text = bottomAnnotated,
-							style = roomStyle,
-							maxLines = 1,
-							overflow = TextOverflow.Ellipsis,
-							modifier = Modifier.layoutId("room"),
-						)
-					}
-				},
-			) { measurables, constraints ->
-				val maxW = constraints.maxWidth
-				val maxH = constraints.maxHeight
-				val allowDots = if (event.isExam) {
-					maxW >= 60.dp.roundToPx() && maxH >= 32.dp.roundToPx()
-				} else {
-					maxW >= 42.dp.roundToPx()
 				}
-				val allowRoom = maxH >= 34.dp.roundToPx()
-				val allowTeacher = maxH >= 52.dp.roundToPx()
-
-				val subjectMeasurable = measurables.first { it.layoutId == "subject" }
-				val dotsMeasurable = if (allowDots) measurables.firstOrNull { it.layoutId == "dots" } else null
-				val teacherMeasurable = if (allowTeacher) measurables.firstOrNull { it.layoutId == "teacher" } else null
-				val roomMeasurable = if (allowRoom) measurables.firstOrNull { it.layoutId == "room" } else null
-
-				val childConstraints = constraints.copy(minWidth = 0, minHeight = 0)
-				val dotsPlaceable = dotsMeasurable?.measure(childConstraints)
-				val dotGapPx = if (dotsPlaceable != null) 3.dp.roundToPx() else 0
-				val subjectMaxW = (maxW - (dotsPlaceable?.width ?: 0) - dotGapPx).coerceAtLeast(0)
-				val subjectPlaceable = subjectMeasurable.measure(
-					constraints.copy(minWidth = 0, maxWidth = subjectMaxW, minHeight = 0)
+				.then(clickableModifier)
+				.alpha(contentAlpha)
+				.padding(
+					start = if (isCompactWidth) 4.dp else 11.dp,
+					end = if (isCompactWidth) 3.dp else innerPadding,
+					top = 5.dp,
+					bottom = 5.dp,
 				)
-				val teacherPlaceable = teacherMeasurable?.measure(childConstraints)
-				val roomPlaceable = roomMeasurable?.measure(childConstraints)
+		) {
+			if (!isFullDayEvent) {
+				val topAnnotated = remember(event.top) { event.top.asAnnotatedString() }
+				val bottomAnnotated = remember(event.bottom) { event.bottom.asAnnotatedString() }
+				val showTeacherCandidate = topAnnotated.isNotBlank()
+				val showRoomCandidate = bottomAnnotated.isNotBlank()
+				val hasCornerDots = event.hasHomework || event.hasInfo || (event.isSubstitution && !event.isExam)
+				val hasDots = event.isExam || hasCornerDots
 
-				val lineGapPx = 1.dp.roundToPx()
-				val topRowH = maxOf(subjectPlaceable.height, dotsPlaceable?.height ?: 0)
-				val bottomH = (teacherPlaceable?.height ?: 0) +
-					(if (teacherPlaceable != null && roomPlaceable != null) lineGapPx else 0) +
-					(roomPlaceable?.height ?: 0)
+				val baseSubjectFontSp = if (eventStyle.lessonNameStyle.fontSize.isSpecified) {
+					eventStyle.lessonNameStyle.fontSize.value
+				} else {
+					12.5f
+				}
+				val effectiveSubjectFontSize = if (isUltraCompactWidth) {
+					(baseSubjectFontSp * 0.85f).coerceAtLeast(9.5f).sp
+				} else {
+					baseSubjectFontSp.sp
+				}
 
-				layout(maxW, maxH) {
-					subjectPlaceable.placeRelative(0, ((topRowH - subjectPlaceable.height) / 2).coerceAtLeast(0))
-					dotsPlaceable?.placeRelative(
-						x = (maxW - dotsPlaceable.width).coerceAtLeast(0),
-						y = ((topRowH - dotsPlaceable.height) / 2).coerceAtLeast(0),
-					)
-					var bottomY = (maxH - bottomH).coerceAtLeast(topRowH)
-					teacherPlaceable?.let {
-						it.placeRelative(0, bottomY)
-						bottomY += it.height + lineGapPx
+				val subjectStyle = TextStyle(
+					fontSize = effectiveSubjectFontSize,
+					fontWeight = FontWeight.SemiBold,
+					color = primaryTextColor,
+					textDecoration = if (showCancelledCrossOut) TextDecoration.LineThrough else baseTextStyle.textDecoration,
+				)
+
+				val roomStyle = TextStyle(
+					fontSize = if (eventStyle.lessonInfoStyle.fontSize.isSpecified) {
+						eventStyle.lessonInfoStyle.fontSize
+					} else {
+						11.sp
+					},
+					fontWeight = FontWeight.Medium,
+					color = primaryTextColor.copy(alpha = 0.90f),
+					textDecoration = if (showCancelledCrossOut) TextDecoration.LineThrough else null,
+				)
+
+				val teacherStyle = TextStyle(
+					fontSize = if (eventStyle.lessonInfoStyle.fontSize.isSpecified) {
+						(eventStyle.lessonInfoStyle.fontSize.value - 1f).coerceAtLeast(9.5f).sp
+					} else {
+						10.sp
+					},
+					fontWeight = FontWeight.Normal,
+					color = secondaryTextColor,
+					textDecoration = if (showCancelledCrossOut) TextDecoration.LineThrough else null,
+				)
+
+				Layout(
+					modifier = Modifier.fillMaxSize(),
+					content = {
+						Text(
+							text = titleAnnotated,
+							style = subjectStyle,
+							maxLines = 1,
+							overflow = TextOverflow.Ellipsis,
+							modifier = Modifier.layoutId("subject"),
+						)
+						if (hasDots) {
+							Row(
+								horizontalArrangement = Arrangement.spacedBy(2.dp),
+								modifier = Modifier.layoutId("dots"),
+							) {
+								if (event.isExam) {
+									CornerIndicatorDot(color = palette.accentColor)
+								} else {
+									if (event.hasHomework) {
+										CornerIndicatorDot(color = palette.accentColor)
+									}
+									if (event.hasInfo) {
+										CornerIndicatorDot(color = secondaryTextColor)
+									}
+									if (event.isSubstitution && !event.hasHomework && !event.hasInfo) {
+										CornerIndicatorDot(color = palette.accentColor)
+									}
+								}
+							}
+						}
+						if (showTeacherCandidate) {
+							Text(
+								text = topAnnotated,
+								style = teacherStyle,
+								maxLines = 1,
+								overflow = TextOverflow.Ellipsis,
+								modifier = Modifier.layoutId("teacher"),
+							)
+						}
+						if (showRoomCandidate) {
+							Text(
+								text = bottomAnnotated,
+								style = roomStyle,
+								maxLines = 1,
+								overflow = TextOverflow.Ellipsis,
+								modifier = Modifier.layoutId("room"),
+							)
+						}
+					},
+				) { measurables, constraints ->
+					val maxW = constraints.maxWidth
+					val maxH = constraints.maxHeight
+					val allowDots = if (event.isExam) {
+						maxW >= 60.dp.roundToPx() && maxH >= 32.dp.roundToPx()
+					} else {
+						maxW >= 42.dp.roundToPx()
 					}
-					roomPlaceable?.placeRelative(0, bottomY)
+					val allowRoom = maxH >= 34.dp.roundToPx()
+					val allowTeacher = maxH >= 52.dp.roundToPx()
+
+					val subjectMeasurable = measurables.first { it.layoutId == "subject" }
+					val dotsMeasurable = if (allowDots) measurables.firstOrNull { it.layoutId == "dots" } else null
+					val teacherMeasurable = if (allowTeacher) measurables.firstOrNull { it.layoutId == "teacher" } else null
+					val roomMeasurable = if (allowRoom) measurables.firstOrNull { it.layoutId == "room" } else null
+
+					val childConstraints = constraints.copy(minWidth = 0, minHeight = 0)
+					val dotsPlaceable = dotsMeasurable?.measure(childConstraints)
+					val dotGapPx = if (dotsPlaceable != null) 3.dp.roundToPx() else 0
+					val subjectMaxW = (maxW - (dotsPlaceable?.width ?: 0) - dotGapPx).coerceAtLeast(0)
+					val subjectPlaceable = subjectMeasurable.measure(
+						constraints.copy(minWidth = 0, maxWidth = subjectMaxW, minHeight = 0)
+					)
+					val teacherPlaceable = teacherMeasurable?.measure(childConstraints)
+					val roomPlaceable = roomMeasurable?.measure(childConstraints)
+
+					val lineGapPx = 1.dp.roundToPx()
+					val topRowH = maxOf(subjectPlaceable.height, dotsPlaceable?.height ?: 0)
+					val bottomH = (teacherPlaceable?.height ?: 0) +
+						(if (teacherPlaceable != null && roomPlaceable != null) lineGapPx else 0) +
+						(roomPlaceable?.height ?: 0)
+
+					layout(maxW, maxH) {
+						subjectPlaceable.placeRelative(0, ((topRowH - subjectPlaceable.height) / 2).coerceAtLeast(0))
+						dotsPlaceable?.placeRelative(
+							x = (maxW - dotsPlaceable.width).coerceAtLeast(0),
+							y = ((topRowH - dotsPlaceable.height) / 2).coerceAtLeast(0),
+						)
+						var bottomY = (maxH - bottomH).coerceAtLeast(topRowH)
+						teacherPlaceable?.let {
+							it.placeRelative(0, bottomY)
+							bottomY += it.height + lineGapPx
+						}
+						roomPlaceable?.placeRelative(0, bottomY)
+					}
 				}
 			}
 		}

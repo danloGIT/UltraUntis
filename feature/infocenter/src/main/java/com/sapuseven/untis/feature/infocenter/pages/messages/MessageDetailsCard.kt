@@ -5,8 +5,20 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionLayout
 import androidx.compose.animation.SharedTransitionScope
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -21,6 +33,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -31,6 +44,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -44,6 +58,7 @@ import com.sapuseven.untis.core.model.messages.DirectMessage
 import com.sapuseven.untis.core.model.messages.MessageParticipant
 import com.sapuseven.untis.core.model.timetable.Attachment
 import com.sapuseven.untis.core.ui.branding.LocalIsDarkTheme
+import com.sapuseven.untis.core.ui.common.LocalAnimationSpeedScale
 import com.sapuseven.untis.core.ui.common.MessageBubble
 import com.sapuseven.untis.core.ui.common.MessageBubbleDefaults
 import com.sapuseven.untis.core.ui.common.SmallCircularProgressIndicator
@@ -51,10 +66,13 @@ import com.sapuseven.untis.core.ui.common.SquircleShape
 import com.sapuseven.untis.core.ui.common.UltraHaptic
 import com.sapuseven.untis.core.ui.common.UltraPalette
 import com.sapuseven.untis.core.ui.common.UltraProgressiveBlurContainer
-import com.sapuseven.untis.core.ui.common.UltraSurfaceCard
 import com.sapuseven.untis.core.ui.common.rememberUltraHaptics
 import com.sapuseven.untis.core.ui.common.ultraButtonEdgeGlow
+import com.sapuseven.untis.core.ui.common.ultraDuration
+import com.sapuseven.untis.core.ui.common.ultraEntrance
+import com.sapuseven.untis.core.ui.common.ultraPressScale
 import com.sapuseven.untis.core.ui.common.ultraShimmer
+import com.sapuseven.untis.core.ui.common.ultraSpring
 import com.sapuseven.untis.core.ui.dev.DemoDataMasker
 import com.sapuseven.untis.core.ui.dev.LocalDemoMode
 import com.sapuseven.untis.feature.infocenter.R
@@ -85,6 +103,7 @@ internal fun SharedTransitionScope.MessageDetailsCard(
 	val uriHandler = LocalUriHandler.current
 	val isDark = LocalIsDarkTheme.current
 	val performHaptic = rememberUltraHaptics()
+	val speedScale = LocalAnimationSpeedScale.current
 
 	AnimatedContent(
 		modifier = modifier.fillMaxSize(),
@@ -111,6 +130,7 @@ internal fun SharedTransitionScope.MessageDetailsCard(
 								.fillMaxWidth()
 								.weight(1f, fill = false)
 								.padding(horizontal = 12.dp, vertical = 8.dp)
+								.animateContentSize(ultraSpring(dampingRatio = 0.82f, baseStiffness = 380f, speedScale = speedScale))
 								.sharedBounds(
 									sharedContentState = rememberSharedContentState(key = "${state.message.id}-bounds"),
 									animatedVisibilityScope = this@AnimatedContent,
@@ -222,56 +242,53 @@ internal fun SharedTransitionScope.MessageDetailsCard(
 												)
 											}
 
-											items(replyHistory, key = { "reply-${it.id}-${it.timestamp}" }) { reply ->
-												Row(
+											itemsIndexed(replyHistory, key = { _, it -> "reply-${it.id}-${it.timestamp}" }) { idx, reply ->
+												val replyShape = remember { SquircleShape(12.dp) }
+												val replyModifier = if (idx < 6) Modifier.ultraEntrance(index = idx) else Modifier
+												Column(
+													verticalArrangement = Arrangement.spacedBy(4.dp),
 													modifier = Modifier
 														.fillMaxWidth()
-														.clip(SquircleShape(12.dp))
+														.animateItem(
+															fadeInSpec = tween(ultraDuration(200, speedScale)),
+															fadeOutSpec = tween(ultraDuration(140, speedScale)),
+															placementSpec = ultraSpring(dampingRatio = 0.80f, baseStiffness = 380f, speedScale = speedScale),
+														)
+														.then(replyModifier)
+														.clip(replyShape)
 														.background(UltraPalette.raised(isDark))
+														.border(0.75.dp, UltraPalette.hairline(isDark), replyShape)
 														.padding(12.dp)
 												) {
-													Box(
-														modifier = Modifier
-															.width(3.dp)
-															.height(32.dp)
-															.clip(RoundedCornerShape(2.dp))
-															.background(MiuixTheme.colorScheme.primary.copy(alpha = 0.65f))
-													)
-													Spacer(Modifier.width(10.dp))
-													Column(
-														verticalArrangement = Arrangement.spacedBy(4.dp),
-														modifier = Modifier.weight(1f)
+													Row(
+														horizontalArrangement = Arrangement.SpaceBetween,
+														verticalAlignment = Alignment.CenterVertically,
+														modifier = Modifier.fillMaxWidth()
 													) {
-														Row(
-															horizontalArrangement = Arrangement.SpaceBetween,
-															verticalAlignment = Alignment.CenterVertically,
-															modifier = Modifier.fillMaxWidth()
-														) {
-															val replySender = reply.sender?.name?.let { name ->
-																if (isDemoMode) DemoDataMasker.maskTeacherDisplayName(name, reply.sender?.id ?: 0L)
-																else name
-															} ?: "—"
-															Text(
-																text = replySender,
-																fontSize = 12.sp,
-																fontWeight = FontWeight.SemiBold,
-																color = UltraPalette.textPrimary(isDark),
-															)
-															reply.timestamp?.takeIf(::isValidDisplayTimestamp)?.let { ts ->
-																TabularMetricText(
-																	text = ts.toJavaLocalDateTime().format(DateTimeFormatter.ofLocalizedDateTime(FormatStyle.SHORT)),
-																	fontSize = 11.sp,
-																	color = UltraPalette.textMuted(isDark),
-																)
-															}
-														}
+														val replySender = reply.sender?.name?.let { name ->
+															if (isDemoMode) DemoDataMasker.maskTeacherDisplayName(name, reply.sender?.id ?: 0L)
+															else name
+														} ?: "—"
 														Text(
-															text = AnnotatedString.fromHtml(reply.body.orEmpty()),
-															fontSize = 13.5.sp,
-															lineHeight = 19.sp,
-															color = UltraPalette.textSecondary(isDark),
+															text = replySender,
+															fontSize = 12.sp,
+															fontWeight = FontWeight.SemiBold,
+															color = UltraPalette.textPrimary(isDark),
 														)
+														reply.timestamp?.takeIf(::isValidDisplayTimestamp)?.let { ts ->
+															TabularMetricText(
+																text = ts.toJavaLocalDateTime().format(DateTimeFormatter.ofLocalizedDateTime(FormatStyle.SHORT)),
+																fontSize = 11.sp,
+																color = UltraPalette.textMuted(isDark),
+															)
+														}
 													}
+													Text(
+														text = AnnotatedString.fromHtml(reply.body.orEmpty()),
+														fontSize = 13.5.sp,
+														lineHeight = 19.sp,
+														color = UltraPalette.textSecondary(isDark),
+													)
 												}
 											}
 										}
@@ -279,9 +296,15 @@ internal fun SharedTransitionScope.MessageDetailsCard(
 								}
 							}
 
-							if (!replyError.isNullOrBlank()) {
+							AnimatedVisibility(
+								visible = !replyError.isNullOrBlank(),
+								enter = fadeIn(tween(ultraDuration(180, speedScale))) +
+									expandVertically(ultraSpring(dampingRatio = 0.84f, baseStiffness = 420f, speedScale = speedScale)),
+								exit = fadeOut(tween(ultraDuration(140, speedScale))) +
+									shrinkVertically(ultraSpring(dampingRatio = 0.88f, baseStiffness = 460f, speedScale = speedScale)),
+							) {
 								Text(
-									text = replyError,
+									text = replyError.orEmpty(),
 									fontSize = 12.5.sp,
 									color = MiuixTheme.colorScheme.error,
 									modifier = Modifier
@@ -319,22 +342,39 @@ internal fun SharedTransitionScope.MessageDetailsCard(
 											)
 											val sendEnabled = replyDraft.isNotBlank() && !isSendingReply
 											val replyBtnShape = SquircleShape(14.dp)
+											val replyInteraction = remember { MutableInteractionSource() }
+											val replyBtnBg by animateColorAsState(
+												targetValue = if (sendEnabled) MiuixTheme.colorScheme.primary else UltraPalette.raised(isDark),
+												animationSpec = tween(ultraDuration(180, speedScale)),
+												label = "replySendBg",
+											)
+											val replyBtnScale by animateFloatAsState(
+												targetValue = if (sendEnabled) 1f else 0.94f,
+												animationSpec = ultraSpring(dampingRatio = 0.72f, baseStiffness = 440f, speedScale = speedScale),
+												label = "replySendScale",
+											)
 											Box(
 												contentAlignment = Alignment.Center,
 												modifier = Modifier
 													.height(48.dp)
+													.graphicsLayer {
+														scaleX = replyBtnScale
+														scaleY = replyBtnScale
+													}
+													.ultraPressScale(replyInteraction, pressedScale = 0.95f)
 													.clip(replyBtnShape)
-													.background(
-														if (sendEnabled) MiuixTheme.colorScheme.primary
-														else UltraPalette.raised(isDark)
-													)
+													.background(replyBtnBg)
 													.ultraButtonEdgeGlow(
 														shape = replyBtnShape,
 														glowColor = MiuixTheme.colorScheme.primary,
 														isDark = isDark,
 														enabled = sendEnabled,
 													)
-													.clickable(enabled = sendEnabled) {
+													.clickable(
+														interactionSource = replyInteraction,
+														indication = LocalIndication.current,
+														enabled = sendEnabled,
+													) {
 														performHaptic(UltraHaptic.Confirm)
 														onSendReply(directMsg.id, replyDraft) { replyDraft = "" }
 													}
@@ -356,15 +396,21 @@ internal fun SharedTransitionScope.MessageDetailsCard(
 
 									if (canDelete) {
 										val deleteShape = SquircleShape(12.dp)
-										val deleteBg = if (showDeleteConfirmation) {
-											MiuixTheme.colorScheme.error
-										} else {
-											MiuixTheme.colorScheme.error.copy(alpha = 0.14f)
-										}
+										val deleteInteraction = remember { MutableInteractionSource() }
+										val deleteBg by animateColorAsState(
+											targetValue = if (showDeleteConfirmation) {
+												MiuixTheme.colorScheme.error
+											} else {
+												MiuixTheme.colorScheme.error.copy(alpha = 0.14f)
+											},
+											animationSpec = tween(ultraDuration(180, speedScale)),
+											label = "deleteMsgBg",
+										)
 										Box(
 											contentAlignment = Alignment.Center,
 											modifier = Modifier
 												.fillMaxWidth()
+												.ultraPressScale(deleteInteraction, pressedScale = 0.97f)
 												.clip(deleteShape)
 												.background(deleteBg)
 												.ultraButtonEdgeGlow(
@@ -373,7 +419,11 @@ internal fun SharedTransitionScope.MessageDetailsCard(
 													isDark = isDark,
 													intensity = if (showDeleteConfirmation) 1.15f else 0.72f,
 												)
-												.clickable(enabled = !isSendingReply) {
+												.clickable(
+													interactionSource = deleteInteraction,
+													indication = LocalIndication.current,
+													enabled = !isSendingReply,
+												) {
 													if (showDeleteConfirmation) {
 														performHaptic(UltraHaptic.Confirm)
 														onDelete(directMsg.id)

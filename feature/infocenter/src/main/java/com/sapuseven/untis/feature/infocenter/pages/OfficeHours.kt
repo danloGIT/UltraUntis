@@ -1,6 +1,13 @@
 package com.sapuseven.untis.feature.infocenter.pages
 
-import androidx.compose.animation.Crossfade
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -13,7 +20,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -26,8 +33,12 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.sapuseven.untis.core.model.officehours.OfficeHour
 import com.sapuseven.untis.core.ui.branding.LocalIsDarkTheme
+import com.sapuseven.untis.core.ui.common.LocalAnimationSpeedScale
 import com.sapuseven.untis.core.ui.common.UltraPalette
 import com.sapuseven.untis.core.ui.common.UltraSurfaceCard
+import com.sapuseven.untis.core.ui.common.ultraDuration
+import com.sapuseven.untis.core.ui.common.ultraEntrance
+import com.sapuseven.untis.core.ui.common.ultraSpring
 import com.sapuseven.untis.core.ui.dev.DemoDataMasker
 import com.sapuseven.untis.core.ui.dev.LocalDemoMode
 import com.sapuseven.untis.feature.infocenter.LocalInfoCenterContentPadding
@@ -46,8 +57,18 @@ fun InfoCenterOfficeHours(uiState: OfficeHoursUiState) {
 	val scrollBehavior = LocalInfoCenterScrollBehavior.current
 	val scrollModifier = scrollBehavior?.let { Modifier.nestedScroll(it.nestedScrollConnection) } ?: Modifier
 	val isDark = LocalIsDarkTheme.current
+	val speedScale = LocalAnimationSpeedScale.current
 
-	Crossfade(targetState = uiState, label = "InfoCenter Office Hours Content") { state ->
+	AnimatedContent(
+		targetState = uiState,
+		transitionSpec = {
+			(fadeIn(tween(ultraDuration(220, speedScale), easing = FastOutSlowInEasing)) +
+				slideInVertically(ultraSpring(dampingRatio = 0.82f, baseStiffness = 380f, speedScale = speedScale)) { it / 24 } +
+				scaleIn(ultraSpring(dampingRatio = 0.84f, baseStiffness = 400f, speedScale = speedScale), initialScale = 0.98f)) togetherWith
+				fadeOut(tween(ultraDuration(150, speedScale)))
+		},
+		label = "InfoCenter Office Hours Content",
+	) { state ->
 		when (state) {
 			OfficeHoursUiState.Loading -> Box(Modifier.fillMaxSize().padding(infoPadding)) { InfoCenterLoading() }
 			OfficeHoursUiState.Hidden -> {}
@@ -87,9 +108,9 @@ fun InfoCenterOfficeHours(uiState: OfficeHoursUiState) {
 										modifier = Modifier
 											.fillMaxWidth()
 											.height(IntrinsicSize.Min)
+											.ultraEntrance(index = 0)
 									) {
-										EditorialRailCard(
-											railColor = MiuixTheme.colorScheme.primary,
+										InfoCenterCard(
 											modifier = Modifier
 												.weight(1.55f)
 												.fillMaxHeight()
@@ -145,8 +166,21 @@ fun InfoCenterOfficeHours(uiState: OfficeHoursUiState) {
 									}
 								}
 
-								items(officeHours) {
-									OfficeHourItem(it, isDark = isDark)
+								itemsIndexed(
+									items = officeHours,
+									key = { idx, item -> "oh-$idx-${item.teacher.id}-${item.startDateTime}" }
+								) { idx, item ->
+									OfficeHourItem(
+										item = item,
+										isDark = isDark,
+										modifier = Modifier
+											.animateItem(
+												fadeInSpec = tween(ultraDuration(200, speedScale)),
+												fadeOutSpec = tween(ultraDuration(140, speedScale)),
+												placementSpec = ultraSpring(dampingRatio = 0.80f, baseStiffness = 380f, speedScale = speedScale),
+											)
+											.then(if (idx < 6) Modifier.ultraEntrance(index = idx + 1) else Modifier),
+									)
 								}
 							}
 						}
@@ -169,6 +203,7 @@ fun InfoCenterOfficeHours(uiState: OfficeHoursUiState) {
 private fun OfficeHourItem(
 	item: OfficeHour,
 	isDark: Boolean,
+	modifier: Modifier = Modifier,
 ) {
 	val isDemoMode = LocalDemoMode.current
 	val teacherName = if (isDemoMode) {
@@ -185,9 +220,8 @@ private fun OfficeHourItem(
 		emailLabel,
 	).filter { it?.isNotEmpty() == true }.joinToString("\n")
 
-	EditorialRailCard(
-		railColor = MiuixTheme.colorScheme.primary,
-		modifier = Modifier.fillMaxWidth(),
+	InfoCenterCard(
+		modifier = modifier.fillMaxWidth(),
 	) {
 		Column(
 			verticalArrangement = Arrangement.spacedBy(4.dp),

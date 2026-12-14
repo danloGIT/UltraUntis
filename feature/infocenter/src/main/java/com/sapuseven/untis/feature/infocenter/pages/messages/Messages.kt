@@ -2,17 +2,25 @@ package com.sapuseven.untis.feature.infocenter.pages.messages
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionLayout
 import androidx.compose.animation.SharedTransitionScope
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.animateScrollBy
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -28,7 +36,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -53,12 +63,17 @@ import com.sapuseven.untis.core.model.messages.DirectMessage
 import com.sapuseven.untis.core.model.messages.MessageOfDay
 import com.sapuseven.untis.core.model.timetable.Attachment
 import com.sapuseven.untis.core.ui.branding.LocalIsDarkTheme
+import com.sapuseven.untis.core.ui.common.LocalAnimationSpeedScale
 import com.sapuseven.untis.core.ui.common.SquircleShape
 import com.sapuseven.untis.core.ui.common.UltraHaptic
 import com.sapuseven.untis.core.ui.common.UltraPalette
 import com.sapuseven.untis.core.ui.common.UltraSurfaceCard
 import com.sapuseven.untis.core.ui.common.rememberUltraHaptics
 import com.sapuseven.untis.core.ui.common.ultraButtonEdgeGlow
+import com.sapuseven.untis.core.ui.common.ultraDuration
+import com.sapuseven.untis.core.ui.common.ultraEntrance
+import com.sapuseven.untis.core.ui.common.ultraPressScale
+import com.sapuseven.untis.core.ui.common.ultraSpring
 import com.sapuseven.untis.core.ui.dev.DeveloperStressCoordinator
 import com.sapuseven.untis.core.ui.dev.StressTestTarget
 import com.sapuseven.untis.core.ui.dialogs.AttachmentsDialog
@@ -69,7 +84,7 @@ import com.sapuseven.untis.feature.infocenter.MessageFolder
 import com.sapuseven.untis.feature.infocenter.R
 import com.sapuseven.untis.feature.infocenter.pages.CardLoading
 import com.sapuseven.untis.feature.infocenter.pages.EditorialKickerText
-import com.sapuseven.untis.feature.infocenter.pages.EditorialRailCard
+import com.sapuseven.untis.feature.infocenter.pages.InfoCenterCard
 import com.sapuseven.untis.feature.infocenter.pages.InfoCenterError
 import com.sapuseven.untis.feature.infocenter.pages.TabularMetricText
 import kotlinx.coroutines.delay
@@ -101,6 +116,8 @@ fun InfoCenterMessages(viewModel: InfoCenterViewModel = hiltViewModel()) {
 	val messageListState = rememberLazyListState()
 	val isDark = LocalIsDarkTheme.current
 	val performHaptic = rememberUltraHaptics()
+	val speedScale = LocalAnimationSpeedScale.current
+	val isStressRunning = devState.activeTest == StressTestTarget.INFOCENTER
 
 	BackHandler(enabled = uiState is MessagesUiState.Details) {
 		viewModel.onMessageDismiss()
@@ -146,7 +163,20 @@ fun InfoCenterMessages(viewModel: InfoCenterViewModel = hiltViewModel()) {
 		AnimatedContent(
 			targetState = uiState,
 			label = "InfoCenter Messages Content",
-			transitionSpec = { fadeIn() togetherWith fadeOut() }
+			transitionSpec = {
+				if (targetState is MessagesUiState.Details) {
+					(fadeIn(tween(ultraDuration(220, speedScale), easing = FastOutSlowInEasing)) +
+						slideInVertically(ultraSpring(dampingRatio = 0.80f, baseStiffness = 380f, speedScale = speedScale)) { it / 16 } +
+						scaleIn(ultraSpring(dampingRatio = 0.82f, baseStiffness = 400f, speedScale = speedScale), initialScale = 0.96f)) togetherWith
+						(fadeOut(tween(ultraDuration(150, speedScale))) +
+							scaleOut(tween(ultraDuration(160, speedScale)), targetScale = 0.98f))
+				} else {
+					(fadeIn(tween(ultraDuration(220, speedScale), easing = FastOutSlowInEasing)) +
+						scaleIn(ultraSpring(dampingRatio = 0.82f, baseStiffness = 400f, speedScale = speedScale), initialScale = 0.98f)) togetherWith
+						(fadeOut(tween(ultraDuration(160, speedScale))) +
+							slideOutVertically(tween(ultraDuration(180, speedScale))) { it / 20 })
+				}
+			}
 		) { state ->
 			when (state) {
 				MessagesUiState.Loading -> {
@@ -233,6 +263,7 @@ fun InfoCenterMessages(viewModel: InfoCenterViewModel = hiltViewModel()) {
 									viewModel.loadComposerMetadata()
 									showComposeSheet = true
 								},
+								modifier = if (isStressRunning) Modifier else Modifier.ultraEntrance(index = 0),
 							)
 						}
 
@@ -253,17 +284,22 @@ fun InfoCenterMessages(viewModel: InfoCenterViewModel = hiltViewModel()) {
 								)
 							}
 						} else {
-							items(listMessages, key = { it.id }) { message ->
-								val railColor = if (message.unread) {
-									MiuixTheme.colorScheme.primary
+							itemsIndexed(listMessages, key = { _, msg -> msg.id }) { idx, message ->
+								val entranceModifier = if (!isStressRunning && idx < 6) {
+									Modifier.ultraEntrance(index = idx + 1)
 								} else {
-									UltraPalette.hairline(isDark)
+									Modifier
 								}
-								EditorialRailCard(
-									railColor = railColor,
+								InfoCenterCard(
 									onClick = { viewModel.onMessageClicked(message) },
 									modifier = Modifier
 										.fillMaxWidth()
+										.animateItem(
+											fadeInSpec = tween(ultraDuration(220, speedScale)),
+											fadeOutSpec = tween(ultraDuration(160, speedScale)),
+											placementSpec = ultraSpring(dampingRatio = 0.80f, baseStiffness = 380f, speedScale = speedScale),
+										)
+										.then(entranceModifier)
 										.sharedBounds(
 											sharedContentState = rememberSharedContentState(key = "${message.id}-bounds"),
 											animatedVisibilityScope = this@AnimatedContent,
@@ -340,15 +376,16 @@ private fun MessagesAsymmetricHeader(
 	onOpenFeatured: (Message) -> Unit,
 	onSelectFolder: (MessageFolder) -> Unit,
 	onOpenCompose: () -> Unit,
+	modifier: Modifier = Modifier,
 ) {
+	val speedScale = LocalAnimationSpeedScale.current
 	Row(
 		horizontalArrangement = Arrangement.spacedBy(8.dp),
-		modifier = Modifier
+		modifier = modifier
 			.fillMaxWidth()
 			.height(IntrinsicSize.Min)
 	) {
-		EditorialRailCard(
-			railColor = MiuixTheme.colorScheme.primary,
+		InfoCenterCard(
 			onClick = featured?.let { msg -> { onOpenFeatured(msg) } },
 			modifier = Modifier
 				.weight(1.55f)
@@ -371,13 +408,22 @@ private fun MessagesAsymmetricHeader(
 							isDark = isDark,
 							color = MiuixTheme.colorScheme.primary,
 						)
-						if (unreadCount > 0) {
-							TabularMetricText(
-								text = stringResource(id = R.string.feature_infocenter_messages_unread_count, unreadCount),
-								color = MiuixTheme.colorScheme.primary,
-								fontSize = 11.sp,
-								fontWeight = FontWeight.SemiBold,
-							)
+						AnimatedContent(
+							targetState = unreadCount,
+							transitionSpec = {
+								(fadeIn(tween(ultraDuration(180, speedScale))) + scaleIn(initialScale = 0.85f)) togetherWith
+									(fadeOut(tween(ultraDuration(120, speedScale))) + scaleOut(targetScale = 0.85f))
+							},
+							label = "unreadCountBadge",
+						) { count ->
+							if (count > 0) {
+								TabularMetricText(
+									text = stringResource(id = R.string.feature_infocenter_messages_unread_count, count),
+									color = MiuixTheme.colorScheme.primary,
+									fontSize = 11.sp,
+									fontWeight = FontWeight.SemiBold,
+								)
+							}
 						}
 					}
 
@@ -441,12 +487,14 @@ private fun MessagesAsymmetricHeader(
 			}
 
 			val composeShape = SquircleShape(16.dp)
+			val composeInteraction = remember { MutableInteractionSource() }
 			Row(
 				verticalAlignment = Alignment.CenterVertically,
 				horizontalArrangement = Arrangement.Center,
 				modifier = Modifier
 					.fillMaxWidth()
 					.weight(1f, fill = false)
+					.ultraPressScale(composeInteraction, pressedScale = 0.96f)
 					.clip(composeShape)
 					.background(MiuixTheme.colorScheme.primary)
 					.ultraButtonEdgeGlow(
@@ -455,7 +503,11 @@ private fun MessagesAsymmetricHeader(
 						isDark = isDark,
 						intensity = 1.1f,
 					)
-					.clickable(onClick = onOpenCompose)
+					.clickable(
+						interactionSource = composeInteraction,
+						indication = LocalIndication.current,
+						onClick = onOpenCompose,
+					)
 					.padding(horizontal = 12.dp, vertical = 12.dp)
 			) {
 				Icon(
@@ -485,28 +537,55 @@ private fun FolderTogglePill(
 	isDark: Boolean,
 	onClick: () -> Unit,
 ) {
+	val speedScale = LocalAnimationSpeedScale.current
 	val shape = SquircleShape(10.dp)
+	val interactionSource = remember { MutableInteractionSource() }
+	val bgColor by animateColorAsState(
+		targetValue = if (selected) MiuixTheme.colorScheme.primary.copy(alpha = 0.14f) else UltraPalette.raised(isDark),
+		animationSpec = tween(ultraDuration(180, speedScale), easing = FastOutSlowInEasing),
+		label = "folderPillBg",
+	)
+	val labelColor by animateColorAsState(
+		targetValue = if (selected) MiuixTheme.colorScheme.primary else UltraPalette.textSecondary(isDark),
+		animationSpec = tween(ultraDuration(180, speedScale), easing = FastOutSlowInEasing),
+		label = "folderPillText",
+	)
 	Row(
 		verticalAlignment = Alignment.CenterVertically,
 		horizontalArrangement = Arrangement.SpaceBetween,
 		modifier = Modifier
 			.fillMaxWidth()
+			.ultraPressScale(interactionSource, pressedScale = 0.96f)
 			.clip(shape)
-			.background(
-				if (selected) MiuixTheme.colorScheme.primary.copy(alpha = 0.14f)
-				else UltraPalette.raised(isDark)
+			.background(bgColor)
+			.clickable(
+				interactionSource = interactionSource,
+				indication = LocalIndication.current,
+				onClick = onClick,
 			)
-			.clickable(onClick = onClick)
 			.padding(horizontal = 10.dp, vertical = 7.dp)
 	) {
 		Text(
 			text = label,
 			fontSize = 12.5.sp,
 			fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
-			color = if (selected) MiuixTheme.colorScheme.primary else UltraPalette.textSecondary(isDark),
+			color = labelColor,
 			maxLines = 1,
 			overflow = TextOverflow.Ellipsis,
+			modifier = Modifier.weight(1f),
 		)
+		AnimatedVisibility(
+			visible = selected,
+			enter = scaleIn(ultraSpring(dampingRatio = 0.56f, baseStiffness = 500f, speedScale = speedScale)) + fadeIn(),
+			exit = scaleOut(targetScale = 0.5f) + fadeOut(),
+		) {
+			Box(
+				modifier = Modifier
+					.size(6.dp)
+					.clip(CircleShape)
+					.background(MiuixTheme.colorScheme.primary)
+			)
+		}
 	}
 }
 

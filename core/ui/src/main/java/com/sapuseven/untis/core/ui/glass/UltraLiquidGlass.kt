@@ -173,9 +173,9 @@ fun Modifier.ultraLiquidGlass(
 						val downPos = down.position
 						val w = sizePx.width.toFloat().coerceAtLeast(with(density) { 48.dp.toPx() })
 						val h = sizePx.height.toFloat().coerceAtLeast(with(density) { 48.dp.toPx() })
-						val resistanceX = (w * 0.34f).coerceIn(with(density) { 36.dp.toPx() }, with(density) { 110.dp.toPx() })
-						val resistanceY = (h * 0.36f).coerceIn(with(density) { 32.dp.toPx() }, with(density) { 90.dp.toPx() })
-						val pressSpec = ultraSpring<Float>(dampingRatio = 0.78f, baseStiffness = 620f, speedScale = speedScale)
+						val resistanceX = (w * 0.28f).coerceIn(with(density) { 30.dp.toPx() }, with(density) { 92.dp.toPx() })
+						val resistanceY = (h * 0.30f).coerceIn(with(density) { 26.dp.toPx() }, with(density) { 78.dp.toPx() })
+						val pressSpec = ultraSpring<Float>(dampingRatio = 0.66f, baseStiffness = 560f, speedScale = speedScale)
 						val startPress = pressAmount
 						pressJob = scope.launch {
 							animate(
@@ -202,8 +202,8 @@ fun Modifier.ultraLiquidGlass(
 							val startPullX = pullX
 							val startPullY = pullY
 							val releaseStartPress = pressAmount
-							val releaseSpec = ultraSpring<Float>(dampingRatio = 0.72f, baseStiffness = 460f, speedScale = speedScale)
-							val pressReleaseSpec = ultraSpring<Float>(dampingRatio = 0.74f, baseStiffness = 500f, speedScale = speedScale)
+							val releaseSpec = ultraSpring<Float>(dampingRatio = 0.56f, baseStiffness = 390f, speedScale = speedScale)
+							val pressReleaseSpec = ultraSpring<Float>(dampingRatio = 0.60f, baseStiffness = 430f, speedScale = speedScale)
 							releaseJob = scope.launch {
 								coroutineScope {
 									launch {
@@ -237,14 +237,14 @@ fun Modifier.ultraLiquidGlass(
 				val pr = pressAmount
 				val absX = abs(px)
 				val absY = abs(py)
-				val maxExpandPx = with(density) { 5.5.dp.toPx() }
-				val maxScaleDeltaX = if (size.width > 1f) (2f * maxExpandPx / size.width).coerceAtMost(0.055f) else 0.04f
-				val maxScaleDeltaY = if (size.height > 1f) (2f * maxExpandPx / size.height).coerceAtMost(0.055f) else 0.04f
-				val rawDeltaX = (0.012f * pr + 0.052f * absX - 0.022f * absY) * strength
-				val rawDeltaY = (0.010f * pr + 0.052f * absY - 0.022f * absX) * strength
+				val maxExpandPx = with(density) { 8.5.dp.toPx() }
+				val maxScaleDeltaX = if (size.width > 1f) (2f * maxExpandPx / size.width).coerceAtMost(0.085f) else 0.06f
+				val maxScaleDeltaY = if (size.height > 1f) (2f * maxExpandPx / size.height).coerceAtMost(0.085f) else 0.06f
+				val rawDeltaX = (0.018f * pr + 0.082f * absX - 0.036f * absY) * strength
+				val rawDeltaY = (0.014f * pr + 0.082f * absY - 0.036f * absX) * strength
 				transformOrigin = TransformOrigin.Center
-				scaleX = (1f + rawDeltaX.coerceIn(-0.028f, maxScaleDeltaX)).coerceIn(0.97f, 1.055f)
-				scaleY = (1f + rawDeltaY.coerceIn(-0.028f, maxScaleDeltaY)).coerceIn(0.97f, 1.055f)
+				scaleX = (1f + rawDeltaX.coerceIn(-0.048f, maxScaleDeltaX)).coerceIn(0.945f, 1.085f)
+				scaleY = (1f + rawDeltaY.coerceIn(-0.048f, maxScaleDeltaY)).coerceIn(0.945f, 1.085f)
 				translationX = 0f
 				translationY = 0f
 			}
@@ -296,8 +296,8 @@ fun Modifier.ultraLiquidGlass(
 						isDark = isDark,
 						surfaceTint = baseTint,
 						surfaceTintAlpha = tintAlpha,
-						pullOffsetX = if (reactive) pullX * strength * 0.65f else 0f,
-						pullOffsetY = if (reactive) pullY * strength * 0.65f else 0f,
+						pullOffsetX = if (reactive) pullX * strength * 0.85f else 0f,
+						pullOffsetY = if (reactive) pullY * strength * 0.85f else 0f,
 						pressAmount = if (reactive) pressAmount * strength else 0f,
 					)
 				}

@@ -150,7 +150,10 @@ fun <T> WeekViewContent(
 			val endTotalMins = event.end.date.toEpochDays() * 1440 + event.end.hour * 60 + event.end.minute
 			val eventDurationMinutes = endTotalMins - startTotalMins
 			val eventHeight = (eventDurationMinutes * pxPerMinute).roundToInt().coerceAtLeast(1)
-			val itemWidth = (dayWidth / event.numSimultaneous).toInt().coerceAtLeast(1)
+			val cols = event.numSimultaneous.coerceAtLeast(1)
+			val colWidth = dayWidth / cols
+			val span = event.columnSpan.coerceIn(1, cols)
+			val itemWidth = (colWidth * span).roundToInt().coerceAtLeast(1)
 			val placeable = measurable.measure(
 				constraints.copy(
 					minWidth = itemWidth,
@@ -167,7 +170,8 @@ fun <T> WeekViewContent(
 				val eventOffsetMinutes = (event.start.hour * 60 + event.start.minute) - startMinutesOfDay
 				val eventY = (topOffsetPx + eventOffsetMinutes * pxPerMinute).roundToInt()
 				val eventOffsetDays = event.start.date.toEpochDays().toLong() - startDateEpochDays
-				val eventOffset = event.offsetSteps * (dayWidth / event.numSimultaneous)
+				val colWidth = dayWidth / event.numSimultaneous.coerceAtLeast(1)
+				val eventOffset = event.offsetSteps * colWidth
 				val eventX = startXPx + eventOffsetDays * dayWidth + eventOffset
 				placeable.place(eventX.toInt(), eventY)
 			}

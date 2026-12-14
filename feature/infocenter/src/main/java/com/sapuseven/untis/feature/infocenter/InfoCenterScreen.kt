@@ -10,6 +10,8 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
@@ -242,15 +244,31 @@ fun InfoCenterScreen(
 				navController = bottomNavController,
 				startDestination = InfoCenterRoute.Messages,
 				enterTransition = {
-					fadeIn(tween(ultraDuration(220, speedScale), easing = FastOutSlowInEasing)) +
-						scaleIn(tween(ultraDuration(240, speedScale), easing = FastOutSlowInEasing), initialScale = 0.97f)
+					val forward = infoCenterRouteOrder(targetState.destination.route) >= infoCenterRouteOrder(initialState.destination.route)
+					val sign = if (forward) 1 else -1
+					fadeIn(tween(ultraDuration(230, speedScale), easing = FastOutSlowInEasing)) +
+						slideInHorizontally(tween(ultraDuration(260, speedScale), easing = FastOutSlowInEasing)) { sign * it / 6 } +
+						scaleIn(tween(ultraDuration(260, speedScale), easing = FastOutSlowInEasing), initialScale = 0.97f)
 				},
-				exitTransition = { fadeOut(tween(ultraDuration(160, speedScale))) },
+				exitTransition = {
+					val forward = infoCenterRouteOrder(targetState.destination.route) >= infoCenterRouteOrder(initialState.destination.route)
+					val sign = if (forward) -1 else 1
+					fadeOut(tween(ultraDuration(170, speedScale), easing = FastOutSlowInEasing)) +
+						slideOutHorizontally(tween(ultraDuration(200, speedScale), easing = FastOutSlowInEasing)) { sign * it / 10 }
+				},
 				popEnterTransition = {
-					fadeIn(tween(ultraDuration(220, speedScale), easing = FastOutSlowInEasing)) +
-						scaleIn(tween(ultraDuration(240, speedScale), easing = FastOutSlowInEasing), initialScale = 0.97f)
+					val forward = infoCenterRouteOrder(targetState.destination.route) >= infoCenterRouteOrder(initialState.destination.route)
+					val sign = if (forward) 1 else -1
+					fadeIn(tween(ultraDuration(230, speedScale), easing = FastOutSlowInEasing)) +
+						slideInHorizontally(tween(ultraDuration(260, speedScale), easing = FastOutSlowInEasing)) { sign * it / 6 } +
+						scaleIn(tween(ultraDuration(260, speedScale), easing = FastOutSlowInEasing), initialScale = 0.97f)
 				},
-				popExitTransition = { fadeOut(tween(ultraDuration(160, speedScale))) },
+				popExitTransition = {
+					val forward = infoCenterRouteOrder(targetState.destination.route) >= infoCenterRouteOrder(initialState.destination.route)
+					val sign = if (forward) -1 else 1
+					fadeOut(tween(ultraDuration(170, speedScale), easing = FastOutSlowInEasing)) +
+						slideOutHorizontally(tween(ultraDuration(200, speedScale), easing = FastOutSlowInEasing)) { sign * it / 10 }
+				},
 			) {
 				infoCenterPages()
 			}
@@ -264,4 +282,12 @@ fun InfoCenterScreen(
 	) {
 		// Reserved for AbsenceFilterDialog
 	}
+}
+
+private fun infoCenterRouteOrder(route: String?): Int = when (route) {
+	InfoCenterRoute.Messages::class.qualifiedName -> 0
+	InfoCenterRoute.Events::class.qualifiedName -> 1
+	InfoCenterRoute.Absences::class.qualifiedName -> 2
+	InfoCenterRoute.OfficeHours::class.qualifiedName -> 3
+	else -> 0
 }

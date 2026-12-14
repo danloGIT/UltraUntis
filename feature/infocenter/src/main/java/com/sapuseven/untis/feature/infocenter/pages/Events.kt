@@ -1,10 +1,25 @@
 package com.sapuseven.untis.feature.infocenter.pages
 
-import androidx.compose.animation.Crossfade
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.animateIntAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -20,20 +35,23 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
@@ -47,12 +65,17 @@ import com.sapuseven.untis.core.model.timetable.Element
 import com.sapuseven.untis.core.model.timetable.Exam
 import com.sapuseven.untis.core.model.timetable.Homework
 import com.sapuseven.untis.core.ui.branding.LocalIsDarkTheme
+import com.sapuseven.untis.core.ui.common.LocalAnimationSpeedScale
 import com.sapuseven.untis.core.ui.common.SquircleShape
 import com.sapuseven.untis.core.ui.common.UltraHaptic
 import com.sapuseven.untis.core.ui.common.UltraPalette
 import com.sapuseven.untis.core.ui.common.UltraSurfaceCard
 import com.sapuseven.untis.core.ui.common.rememberUltraHaptics
 import com.sapuseven.untis.core.ui.common.ultraButtonEdgeGlow
+import com.sapuseven.untis.core.ui.common.ultraDuration
+import com.sapuseven.untis.core.ui.common.ultraEntrance
+import com.sapuseven.untis.core.ui.common.ultraPressScale
+import com.sapuseven.untis.core.ui.common.ultraSpring
 import com.sapuseven.untis.core.ui.dialogs.AddCustomHomeworkDialog
 import com.sapuseven.untis.feature.infocenter.HomeworkStats
 import com.sapuseven.untis.feature.infocenter.LocalInfoCenterContentPadding
@@ -94,10 +117,20 @@ fun InfoCenterEvents(
 	val scrollModifier = scrollBehavior?.let { Modifier.nestedScroll(it.nestedScrollConnection) } ?: Modifier
 	val performHaptic = rememberUltraHaptics()
 	val isDark = LocalIsDarkTheme.current
+	val speedScale = LocalAnimationSpeedScale.current
 	val today = remember { Clock.System.todayIn(TimeZone.currentSystemDefault()) }
 	var showAddDialog by remember { mutableStateOf(false) }
 
-	Crossfade(targetState = uiState, label = "InfoCenter Events Content") { state ->
+	AnimatedContent(
+		targetState = uiState,
+		transitionSpec = {
+			(fadeIn(tween(ultraDuration(220, speedScale), easing = FastOutSlowInEasing)) +
+				slideInVertically(ultraSpring(dampingRatio = 0.82f, baseStiffness = 380f, speedScale = speedScale)) { it / 24 } +
+				scaleIn(ultraSpring(dampingRatio = 0.84f, baseStiffness = 400f, speedScale = speedScale), initialScale = 0.98f)) togetherWith
+				fadeOut(tween(ultraDuration(150, speedScale)))
+		},
+		label = "InfoCenter Events Content",
+	) { state ->
 		LazyColumn(
 			horizontalAlignment = Alignment.CenterHorizontally,
 			verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -129,6 +162,7 @@ fun InfoCenterEvents(
 							performHaptic(UltraHaptic.Tap)
 							showAddDialog = true
 						},
+						modifier = Modifier.ultraEntrance(index = 0),
 					)
 				}
 			}
@@ -159,8 +193,18 @@ fun InfoCenterEvents(
 									)
 								}
 							} else {
-								items(examsList, key = { "exam-${it.id}-${it.startDateTime}" }) { item ->
-									ExamItem(item, isDark = isDark)
+								itemsIndexed(examsList, key = { _, it -> "exam-${it.id}-${it.startDateTime}" }) { idx, item ->
+									ExamItem(
+										item = item,
+										isDark = isDark,
+										modifier = Modifier
+											.animateItem(
+												fadeInSpec = tween(ultraDuration(200, speedScale)),
+												fadeOutSpec = tween(ultraDuration(140, speedScale)),
+												placementSpec = ultraSpring(dampingRatio = 0.80f, baseStiffness = 380f, speedScale = speedScale),
+											)
+											.then(if (idx < 6) Modifier.ultraEntrance(index = idx + 1) else Modifier),
+									)
 								}
 							}
 						},
@@ -195,7 +239,7 @@ fun InfoCenterEvents(
 									)
 								}
 							} else {
-								items(hwList, key = { hw -> hw.id }) { item ->
+								itemsIndexed(hwList, key = { _, hw -> hw.id }) { idx, item ->
 									HomeworkItem(
 										item = item,
 										today = today,
@@ -205,6 +249,13 @@ fun InfoCenterEvents(
 										onDelete = {
 											onDeleteCustomHomework(item.id)
 										},
+										modifier = Modifier
+											.animateItem(
+												fadeInSpec = tween(ultraDuration(200, speedScale)),
+												fadeOutSpec = tween(ultraDuration(140, speedScale)),
+												placementSpec = ultraSpring(dampingRatio = 0.80f, baseStiffness = 380f, speedScale = speedScale),
+											)
+											.then(if (idx < 6) Modifier.ultraEntrance(index = idx + 1) else Modifier),
 									)
 								}
 							}
@@ -240,19 +291,54 @@ private fun EventsAsymmetricBento(
 	today: LocalDate,
 	isDark: Boolean,
 	onAddHomework: () -> Unit,
+	modifier: Modifier = Modifier,
 ) {
 	val primaryColor = MiuixTheme.colorScheme.primary
 	val completedBarColor = UltraPalette.textMuted(isDark).copy(alpha = 0.42f)
 	val hairlineColor = UltraPalette.hairline(isDark)
+	val speedScale = LocalAnimationSpeedScale.current
+
+	var appeared by remember { mutableStateOf(false) }
+	LaunchedEffect(Unit) { appeared = true }
+
+	val animPercent by animateIntAsState(
+		targetValue = if (appeared) (stats.completionRatio * 100f).roundToInt() else 0,
+		animationSpec = ultraSpring(dampingRatio = 0.80f, baseStiffness = 320f, speedScale = speedScale),
+		label = "hwStatsPercent",
+	)
+	val animCompleted by animateIntAsState(
+		targetValue = if (appeared) stats.completedCount else 0,
+		animationSpec = ultraSpring(dampingRatio = 0.80f, baseStiffness = 320f, speedScale = speedScale),
+		label = "hwStatsCompleted",
+	)
+	val maxBucketCount = stats.dailyBuckets.maxOfOrNull { it.totalCount }?.coerceAtLeast(1) ?: 1
+	val barSpring = ultraSpring<Float>(dampingRatio = 0.72f, baseStiffness = 320f, speedScale = speedScale)
+	val animTotalFracs = List(7) { idx ->
+		val bucket = stats.dailyBuckets.getOrNull(idx)
+		val target = if (appeared && bucket != null && bucket.totalCount > 0) {
+			bucket.totalCount.toFloat() / maxBucketCount.toFloat()
+		} else {
+			0f
+		}
+		animateFloatAsState(targetValue = target, animationSpec = barSpring, label = "hwBarTotal$idx").value
+	}
+	val animDoneFracs = List(7) { idx ->
+		val bucket = stats.dailyBuckets.getOrNull(idx)
+		val target = if (appeared && bucket != null && bucket.completedCount > 0) {
+			bucket.completedCount.toFloat() / maxBucketCount.toFloat()
+		} else {
+			0f
+		}
+		animateFloatAsState(targetValue = target, animationSpec = barSpring, label = "hwBarDone$idx").value
+	}
 
 	Row(
 		horizontalArrangement = Arrangement.spacedBy(8.dp),
-		modifier = Modifier
+		modifier = modifier
 			.fillMaxWidth()
 			.height(IntrinsicSize.Min)
 	) {
-		EditorialRailCard(
-			railColor = primaryColor,
+		InfoCenterCard(
 			modifier = Modifier
 				.weight(1.55f)
 				.fillMaxHeight()
@@ -273,7 +359,7 @@ private fun EventsAsymmetricBento(
 						isDark = isDark,
 					)
 					TabularMetricText(
-						text = "${(stats.completionRatio * 100f).roundToInt()}%",
+						text = "$animPercent%",
 						color = primaryColor,
 						fontSize = 12.sp,
 						fontWeight = FontWeight.SemiBold,
@@ -284,7 +370,7 @@ private fun EventsAsymmetricBento(
 					TabularMetricText(
 						text = stringResource(
 							id = R.string.feature_infocenter_homework_stats_fraction,
-							stats.completedCount,
+							animCompleted,
 							stats.totalCount,
 						),
 						color = UltraPalette.textPrimary(isDark),
@@ -310,13 +396,11 @@ private fun EventsAsymmetricBento(
 
 				if (stats.dailyBuckets.isNotEmpty()) {
 					Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-						val maxBucketCount = stats.dailyBuckets.maxOf { it.totalCount }.coerceAtLeast(1)
 						Canvas(
 							modifier = Modifier
 								.fillMaxWidth()
 								.height(44.dp)
 						) {
-							// Muted baseline + mid hairline
 							val baselineY = size.height - 1f
 							drawLine(
 								color = hairlineColor,
@@ -337,11 +421,10 @@ private fun EventsAsymmetricBento(
 							val maxBarH = (size.height - 6.dp.toPx()).coerceAtLeast(8f)
 							val radius = CornerRadius(3.dp.toPx(), 3.dp.toPx())
 
-							stats.dailyBuckets.forEachIndexed { idx, bucket ->
+							stats.dailyBuckets.take(7).forEachIndexed { idx, bucket ->
 								val barX = idx * slotW + (slotW - barW) * 0.5f
 								val total = bucket.totalCount
 								if (total == 0) {
-									// Subtle baseline tick for zero days
 									drawRoundRect(
 										color = hairlineColor,
 										topLeft = Offset(barX, baselineY - 2.dp.toPx()),
@@ -349,12 +432,12 @@ private fun EventsAsymmetricBento(
 										cornerRadius = radius,
 									)
 								} else {
-									val totalH = (total.toFloat() / maxBucketCount.toFloat()) * maxBarH
-									val doneH = (bucket.completedCount.toFloat() / maxBucketCount.toFloat()) * maxBarH
+									val totalH = animTotalFracs[idx] * maxBarH
+									val doneH = (animDoneFracs[idx] * maxBarH).coerceAtMost(totalH)
 									val pendingH = (totalH - doneH).coerceAtLeast(0f)
 
 									var cursorY = baselineY
-									if (doneH > 0f) {
+									if (doneH > 0.5f) {
 										cursorY -= doneH
 										drawRoundRect(
 											color = completedBarColor,
@@ -363,7 +446,7 @@ private fun EventsAsymmetricBento(
 											cornerRadius = radius,
 										)
 									}
-									if (pendingH > 0f) {
+									if (pendingH > 0.5f) {
 										val pendingTop = (cursorY - pendingH).coerceAtLeast(0f)
 										drawRoundRect(
 											color = primaryColor,
@@ -445,11 +528,13 @@ private fun EventsAsymmetricBento(
 			}
 
 			val addShape = SquircleShape(16.dp)
+			val addInteraction = remember { MutableInteractionSource() }
 			Row(
 				verticalAlignment = Alignment.CenterVertically,
 				horizontalArrangement = Arrangement.Center,
 				modifier = Modifier
 					.fillMaxWidth()
+					.ultraPressScale(addInteraction, pressedScale = 0.96f)
 					.clip(addShape)
 					.background(primaryColor)
 					.ultraButtonEdgeGlow(
@@ -458,7 +543,11 @@ private fun EventsAsymmetricBento(
 						isDark = isDark,
 						intensity = 1.1f,
 					)
-					.clickable(onClick = onAddHomework)
+					.clickable(
+						interactionSource = addInteraction,
+						indication = LocalIndication.current,
+						onClick = onAddHomework,
+					)
 					.padding(horizontal = 10.dp, vertical = 12.dp)
 			) {
 				Icon(
@@ -485,12 +574,12 @@ private fun EventsAsymmetricBento(
 private fun ExamItem(
 	item: Exam,
 	isDark: Boolean,
+	modifier: Modifier = Modifier,
 ) {
 	val subject = item.subject?.shortName.orEmpty()
-	val warningRail = if (isDark) Color(0xFFFFD60A) else Color(0xFFD97706)
-	EditorialRailCard(
-		railColor = warningRail,
-		modifier = Modifier.fillMaxWidth(),
+	val warningAccent = if (isDark) Color(0xFFFFD60A) else Color(0xFFD97706)
+	InfoCenterCard(
+		modifier = modifier.fillMaxWidth(),
 	) {
 		Column(
 			verticalArrangement = Arrangement.spacedBy(4.dp),
@@ -501,8 +590,9 @@ private fun ExamItem(
 			if (isValidDisplayTimestamp(item.startDateTime) && isValidDisplayTimestamp(item.endDateTime)) {
 				TabularMetricText(
 					text = formatExamTime(item.startDateTime, item.endDateTime),
-					color = MiuixTheme.colorScheme.primary,
+					color = warningAccent,
 					fontSize = 12.sp,
+					fontWeight = FontWeight.SemiBold,
 				)
 			}
 			Text(
@@ -526,19 +616,54 @@ private fun HomeworkItem(
 	today: LocalDate,
 	onToggleComplete: (Boolean) -> Unit,
 	onDelete: () -> Unit,
+	modifier: Modifier = Modifier,
 ) {
 	val isDark = LocalIsDarkTheme.current
+	val speedScale = LocalAnimationSpeedScale.current
 	val performHaptic = rememberUltraHaptics()
 	val isOverdue = !item.completed && isValidDisplayDate(item.endDate) && item.endDate < today
-	val railColor = when {
-		item.completed -> UltraPalette.hairline(isDark)
-		isOverdue -> MiuixTheme.colorScheme.error
-		else -> MiuixTheme.colorScheme.primary
+
+	val checkPop = remember { Animatable(1f) }
+	LaunchedEffect(item.completed) {
+		if (item.completed) {
+			checkPop.snapTo(1.20f)
+			checkPop.animateTo(
+				targetValue = 1f,
+				animationSpec = ultraSpring(dampingRatio = 0.50f, baseStiffness = 500f, speedScale = speedScale),
+			)
+		}
 	}
 
-	EditorialRailCard(
-		railColor = railColor,
-		modifier = Modifier.fillMaxWidth(),
+	val checkBg by animateColorAsState(
+		targetValue = if (item.completed) MiuixTheme.colorScheme.primary else Color.Transparent,
+		animationSpec = tween(ultraDuration(180, speedScale)),
+		label = "hwCheckBg",
+	)
+	val checkBorder by animateColorAsState(
+		targetValue = if (item.completed) MiuixTheme.colorScheme.primary else UltraPalette.textMuted(isDark),
+		animationSpec = tween(ultraDuration(180, speedScale)),
+		label = "hwCheckBorder",
+	)
+	val titleColor by animateColorAsState(
+		targetValue = if (item.completed) UltraPalette.textMuted(isDark) else UltraPalette.textPrimary(isDark),
+		animationSpec = tween(ultraDuration(200, speedScale)),
+		label = "hwTitleColor",
+	)
+	val bodyColor by animateColorAsState(
+		targetValue = if (item.completed) UltraPalette.textMuted(isDark) else UltraPalette.textSecondary(isDark),
+		animationSpec = tween(ultraDuration(200, speedScale)),
+		label = "hwBodyColor",
+	)
+	val itemAlpha by animateFloatAsState(
+		targetValue = if (item.completed) 0.78f else 1f,
+		animationSpec = tween(ultraDuration(200, speedScale)),
+		label = "hwItemAlpha",
+	)
+
+	InfoCenterCard(
+		modifier = modifier
+			.fillMaxWidth()
+			.alpha(itemAlpha),
 	) {
 		Row(
 			verticalAlignment = Alignment.CenterVertically,
@@ -550,14 +675,15 @@ private fun HomeworkItem(
 				contentAlignment = Alignment.Center,
 				modifier = Modifier
 					.size(28.dp)
+					.graphicsLayer {
+						scaleX = checkPop.value
+						scaleY = checkPop.value
+					}
 					.clip(CircleShape)
-					.background(
-						if (item.completed) MiuixTheme.colorScheme.primary
-						else Color.Transparent
-					)
+					.background(checkBg)
 					.border(
 						width = 1.6.dp,
-						color = if (item.completed) MiuixTheme.colorScheme.primary else UltraPalette.textMuted(isDark),
+						color = checkBorder,
 						shape = CircleShape,
 					)
 					.clickable {
@@ -565,7 +691,11 @@ private fun HomeworkItem(
 						onToggleComplete(!item.completed)
 					}
 			) {
-				if (item.completed) {
+				androidx.compose.animation.AnimatedVisibility(
+					visible = item.completed,
+					enter = scaleIn(ultraSpring(dampingRatio = 0.55f, baseStiffness = 520f, speedScale = speedScale)) + fadeIn(),
+					exit = scaleOut(targetScale = 0.6f) + fadeOut(),
+				) {
 					Icon(
 						imageVector = MiuixIcons.Ok,
 						contentDescription = stringResource(id = com.sapuseven.untis.core.ui.R.string.core_ui_homework_mark_done),
@@ -618,7 +748,7 @@ private fun HomeworkItem(
 						text = it.longName.ifBlank { it.shortName },
 						style = MiuixTheme.textStyles.body1,
 						fontWeight = FontWeight.SemiBold,
-						color = if (item.completed) UltraPalette.textMuted(isDark) else UltraPalette.textPrimary(isDark),
+						color = titleColor,
 					)
 				}
 				if (item.text.isNotBlank()) {
@@ -628,7 +758,7 @@ private fun HomeworkItem(
 							fontSize = MiuixTheme.textStyles.body2.fontSize,
 							textDecoration = if (item.completed) TextDecoration.LineThrough else TextDecoration.None,
 						),
-						color = if (item.completed) UltraPalette.textMuted(isDark) else UltraPalette.textSecondary(isDark),
+						color = bodyColor,
 					)
 				}
 			}
