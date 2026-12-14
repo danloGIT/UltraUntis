@@ -12,6 +12,8 @@ import com.sapuseven.untis.core.domain.repository.DirectMessageRepository
 import com.sapuseven.untis.core.model.messages.DirectMessage
 import com.sapuseven.untis.core.model.messages.MessageRecipientOption
 import com.sapuseven.untis.core.model.messages.MessagingPermissions
+import com.sapuseven.untis.core.model.messages.OutgoingAttachment
+import com.sapuseven.untis.core.model.timetable.Attachment
 import com.sapuseven.untis.core.model.user.User
 import crocodile8.universal_cache.FromCache
 import crocodile8.universal_cache.time.TimeProvider
@@ -27,40 +29,48 @@ class UntisDirectMessageRepository @Inject constructor(
 	@Named("cacheDir") cacheDir: File,
 	timeProvider: TimeProvider,
 ) : BaseCachedRepository(cacheDir, timeProvider), DirectMessageRepository {
-	override fun getMessage(user: User, id: Long, forceRefresh: Boolean): Flow<DirectMessage> =
-		cached<Long, Message>(
+	override fun getMessage(user: User, id: Long, forceRefresh: Boolean): Flow<DirectMessage> {
+		val restBase = user.school.api.rest.trimEnd('/')
+		return cached<Long, Message>(
 			segment = "messenger/message",
 			fromCache = if (forceRefresh) FromCache.NEVER else strategy,
 		) { apiFactory.create(user).getMessage(it).body() }
 			.invoke(id, user.id)
-			.map(Message::toDomain)
+			.map { it.toDomain(restBase) }
+	}
 
-	override fun getMessages(user: User, forceRefresh: Boolean): Flow<List<DirectMessage>> =
-		cached<MessagesResponse>(
+	override fun getMessages(user: User, forceRefresh: Boolean): Flow<List<DirectMessage>> {
+		val restBase = user.school.api.rest.trimEnd('/')
+		return cached<MessagesResponse>(
 			segment = "messenger/messages",
 			fromCache = if (forceRefresh) FromCache.NEVER else strategy,
 		) { apiFactory.create(user).getMessages().body() }
 			.invoke(user.id)
 			.map { result ->
-				result.incomingMessages?.map { it.toDomain() } ?: emptyList()
+				result.incomingMessages?.map { it.toDomain(restBase) } ?: emptyList()
 			}
+	}
 
-	override fun getMessagesSent(user: User, forceRefresh: Boolean): Flow<List<DirectMessage>> =
-		cached<MessagesSentResponse>(
+	override fun getMessagesSent(user: User, forceRefresh: Boolean): Flow<List<DirectMessage>> {
+		val restBase = user.school.api.rest.trimEnd('/')
+		return cached<MessagesSentResponse>(
 			segment = "messenger/messagesSent",
 			fromCache = if (forceRefresh) FromCache.NEVER else strategy,
 		) { apiFactory.create(user).getMessagesSent().body() }
 			.invoke(user.id)
 			.map { result ->
-				result.sentMessages?.map { it.toDomain() } ?: emptyList()
+				result.sentMessages?.map { it.toDomain(restBase) } ?: emptyList()
 			}
+	}
 
-	override fun getMessagesDrafts(user: User): Flow<List<DirectMessage>> =
-		cached<MessagesDraftsResponse>("messenger/messagesDrafts") { apiFactory.create(user).getMessagesDrafts().body() }
+	override fun getMessagesDrafts(user: User): Flow<List<DirectMessage>> {
+		val restBase = user.school.api.rest.trimEnd('/')
+		return cached<MessagesDraftsResponse>("messenger/messagesDrafts") { apiFactory.create(user).getMessagesDrafts().body() }
 			.invoke(user.id)
 			.map { result ->
-				result.draftMessages?.map { it.toDomain() } ?: emptyList()
+				result.draftMessages?.map { it.toDomain(restBase) } ?: emptyList()
 			}
+	}
 
 	override suspend fun getPermissions(user: User): MessagingPermissions {
 		val resp = runCatching { apiFactory.create(user).getMessagesPermissions().body() }.getOrNull()
@@ -72,6 +82,8 @@ class UntisDirectMessageRepository @Inject constructor(
 			canReply = true,
 			canDelete = true,
 			canForbidReplies = resp.canForbidReplies == true,
+			maxFileSizeBytes = resp.maxFileSize?.toLong()?.takeIf { it > 0L },
+			maxFileCount = resp.maxFileCount?.toInt()?.takeIf { it > 0 },
 		)
 	}
 
@@ -106,6 +118,7 @@ class UntisDirectMessageRepository @Inject constructor(
 		subject: String,
 		content: String,
 		allowReplies: Boolean,
+		attachments: List<OutgoingAttachment>,
 	): Result<DirectMessage?> {
 		val result = writeClient.sendMessage(
 			user = user,
@@ -113,6 +126,7 @@ class UntisDirectMessageRepository @Inject constructor(
 			subject = subject,
 			content = content,
 			allowReplies = allowReplies,
+			attachments = attachments,
 		)
 		if (result.isSuccess) {
 			invalidateSegment("messenger/messagesSent")
@@ -125,11 +139,13 @@ class UntisDirectMessageRepository @Inject constructor(
 		user: User,
 		messageId: Long,
 		content: String,
+		attachments: List<OutgoingAttachment>,
 	): Result<DirectMessage?> {
 		val result = writeClient.replyToMessage(
 			user = user,
 			messageId = messageId,
 			content = content,
+			attachments = attachments,
 		)
 		if (result.isSuccess) {
 			invalidateSegment("messenger/message")
@@ -151,6 +167,15 @@ class UntisDirectMessageRepository @Inject constructor(
 		}
 		return result
 	}
+
+	override suspend fun downloadAttachment(
+		user: User,
+		attachment: Attachment,
+	): Result<File> = writeClient.downloadAttachment(
+		user = user,
+		attachment = attachment,
+		destinationDir = File(cacheDir, "attachments"),
+	)
 
 	override suspend fun getUnreadCount(user: User): Int =
 		runCatching { apiFactory.create(user).getMessagesStatus().body().unreadMessagesCount?.toInt() ?: 0 }

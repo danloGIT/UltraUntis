@@ -1,5 +1,8 @@
 package com.sapuseven.untis.core.data.cache
 
+import com.sapuseven.untis.core.api.rest.model.Message
+import com.sapuseven.untis.core.api.rest.model.MessageAttachment
+import com.sapuseven.untis.core.api.rest.model.MessageAttachmentType
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.Serializable
@@ -158,5 +161,37 @@ internal class DiskCacheTest {
 
 		assertNull(result)
 		assertFalse(corruptFile.exists())
+	}
+
+	@Test
+	fun putAndGet_roundTripsMessageWithContextualAttachmentsViaCbor() = runTest {
+		val firstCache = DiskCache<Long, Message>(
+			cacheDir = tempDir,
+			valueSerializer = Message.serializer(),
+			maxMemoryEntries = 4,
+		)
+		val payload = Message(
+			id = 42L,
+			subject = "With attachment",
+			hasAttachments = true,
+			storageAttachments = listOf(
+				MessageAttachment(
+					id = "file-7",
+					attachmentType = MessageAttachmentType.STORAGE_ATTACHMENT,
+					fileName = "sheet.pdf",
+				)
+			),
+		)
+
+		firstCache.put(payload, params = 42L, additionalKey = 1L, time = 1_700_000_000_000L)
+
+		val freshCache = DiskCache<Long, Message>(
+			cacheDir = tempDir,
+			valueSerializer = Message.serializer(),
+			maxMemoryEntries = 4,
+		)
+		val loaded = assertNotNull(freshCache.get(42L, additionalKey = 1L))
+		assertEquals(MessageAttachmentType.STORAGE_ATTACHMENT, loaded.value.storageAttachments?.single()?.attachmentType)
+		assertEquals("sheet.pdf", loaded.value.storageAttachments?.single()?.fileName)
 	}
 }

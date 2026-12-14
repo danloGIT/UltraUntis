@@ -1,9 +1,13 @@
 package com.sapuseven.untis.feature.infocenter.pages.messages
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -22,16 +26,20 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.sapuseven.untis.core.model.messages.MessageRecipientOption
+import com.sapuseven.untis.core.model.messages.OutgoingAttachment
 import com.sapuseven.untis.core.ui.branding.LocalIsDarkTheme
 import com.sapuseven.untis.core.ui.common.SmallCircularProgressIndicator
 import com.sapuseven.untis.core.ui.common.SquircleShape
@@ -42,7 +50,9 @@ import com.sapuseven.untis.core.ui.common.UltraSurfaceCard
 import com.sapuseven.untis.core.ui.common.UltraSwitch
 import com.sapuseven.untis.core.ui.common.rememberUltraHaptics
 import com.sapuseven.untis.core.ui.common.ultraButtonEdgeGlow
+import com.sapuseven.untis.core.ui.common.ultraPressScale
 import com.sapuseven.untis.feature.infocenter.R
+import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.Text
@@ -59,9 +69,19 @@ internal fun ComposeMessageSheet(
 	isSending: Boolean,
 	errorMessage: String?,
 	allowForbidReplies: Boolean,
+	maxFileSizeBytes: Long? = null,
+	maxFileCount: Int? = null,
 	onDismiss: () -> Unit,
-	onSend: (recipientIds: List<Long>, subject: String, content: String, allowReplies: Boolean) -> Unit,
+	onSend: (
+		recipientIds: List<Long>,
+		subject: String,
+		content: String,
+		allowReplies: Boolean,
+		attachments: List<OutgoingAttachment>,
+	) -> Unit,
 ) {
+	val context = LocalContext.current
+	val coroutineScope = rememberCoroutineScope()
 	val isDark = LocalIsDarkTheme.current
 	val performHaptic = rememberUltraHaptics()
 	var searchQuery by remember(show) { mutableStateOf("") }
@@ -69,6 +89,28 @@ internal fun ComposeMessageSheet(
 	var subject by remember(show) { mutableStateOf("") }
 	var body by remember(show) { mutableStateOf("") }
 	var allowReplies by remember(show) { mutableStateOf(true) }
+	var attachedFiles by remember(show) { mutableStateOf<List<OutgoingAttachment>>(emptyList()) }
+	var pickerError by remember(show) { mutableStateOf<String?>(null) }
+
+	val effectiveMaxCount = maxFileCount ?: DEFAULT_MAX_ATTACHMENT_COUNT
+	val effectiveMaxSize = maxFileSizeBytes ?: DEFAULT_MAX_ATTACHMENT_BYTES
+
+	val documentPicker = rememberLauncherForActivityResult(
+		contract = ActivityResultContracts.OpenMultipleDocuments()
+	) { uris ->
+		if (uris.isEmpty()) return@rememberLauncherForActivityResult
+		coroutineScope.launch {
+			val (updated, err) = readOutgoingAttachments(
+				context = context,
+				uris = uris,
+				existing = attachedFiles,
+				maxFileCount = effectiveMaxCount,
+				maxFileSizeBytes = effectiveMaxSize,
+			)
+			attachedFiles = updated
+			pickerError = err
+		}
+	}
 
 	val filteredRecipients = remember(recipients, searchQuery) {
 		val q = searchQuery.trim()
@@ -79,7 +121,10 @@ internal fun ComposeMessageSheet(
 		}
 	}
 
-	val canSubmit = selectedIds.isNotEmpty() && subject.isNotBlank() && body.isNotBlank() && !isSending
+	val canSubmit = selectedIds.isNotEmpty() &&
+		subject.isNotBlank() &&
+		(body.isNotBlank() || attachedFiles.isNotEmpty()) &&
+		!isSending
 
 	UltraBottomSheet(
 		show = show,
@@ -103,7 +148,8 @@ internal fun ComposeMessageSheet(
 				.navigationBarsPadding()
 				.padding(bottom = 12.dp)
 		) {
-			if (!errorMessage.isNullOrBlank()) {
+			val displayError = errorMessage?.takeIf { it.isNotBlank() } ?: pickerError
+			if (!displayError.isNullOrBlank()) {
 				UltraSurfaceCard(
 					cornerRadius = 12.dp,
 					backgroundColor = MiuixTheme.colorScheme.error.copy(alpha = 0.14f),
@@ -111,7 +157,7 @@ internal fun ComposeMessageSheet(
 					modifier = Modifier.fillMaxWidth()
 				) {
 					Text(
-						text = errorMessage,
+						text = displayError,
 						fontSize = 13.sp,
 						color = MiuixTheme.colorScheme.error,
 					)
@@ -224,6 +270,61 @@ internal fun ComposeMessageSheet(
 				modifier = Modifier.fillMaxWidth(),
 			)
 
+			val attachInteraction = remember { MutableInteractionSource() }
+			val attachShape = remember { SquircleShape(14.dp) }
+			Row(
+				verticalAlignment = Alignment.CenterVertically,
+				horizontalArrangement = Arrangement.SpaceBetween,
+				modifier = Modifier
+					.fillMaxWidth()
+					.ultraPressScale(attachInteraction, pressedScale = 0.98f)
+					.clip(attachShape)
+					.background(UltraPalette.raised(isDark))
+					.border(0.75.dp, UltraPalette.hairline(isDark), attachShape)
+					.clickable(
+						interactionSource = attachInteraction,
+						indication = LocalIndication.current,
+						enabled = !isSending && attachedFiles.size < effectiveMaxCount,
+					) {
+						performHaptic(UltraHaptic.Tap)
+						documentPicker.launch(arrayOf("*/*"))
+					}
+					.padding(horizontal = 14.dp, vertical = 11.dp)
+			) {
+				Row(
+					verticalAlignment = Alignment.CenterVertically,
+					horizontalArrangement = Arrangement.spacedBy(8.dp),
+				) {
+					Icon(
+						painter = painterResource(id = R.drawable.feature_infocenter_attachments),
+						contentDescription = null,
+						tint = MiuixTheme.colorScheme.primary,
+						modifier = Modifier.size(18.dp),
+					)
+					Text(
+						text = stringResource(id = R.string.feature_infocenter_messages_attach_files),
+						fontSize = 14.sp,
+						fontWeight = FontWeight.Medium,
+						color = UltraPalette.textPrimary(isDark),
+					)
+				}
+				Text(
+					text = "${attachedFiles.size}/$effectiveMaxCount",
+					fontSize = 12.sp,
+					fontWeight = FontWeight.Medium,
+					color = UltraPalette.textMuted(isDark),
+				)
+			}
+
+			PickedAttachmentsRow(
+				attachments = attachedFiles,
+				isDark = isDark,
+				onRemove = { removeIdx ->
+					attachedFiles = attachedFiles.filterIndexed { i, _ -> i != removeIdx }
+					pickerError = null
+				},
+			)
+
 			if (allowForbidReplies) {
 				Row(
 					verticalAlignment = Alignment.CenterVertically,
@@ -269,7 +370,7 @@ internal fun ComposeMessageSheet(
 					)
 					.clickable(enabled = canSubmit) {
 						performHaptic(UltraHaptic.Confirm)
-						onSend(selectedIds.toList(), subject, body, allowReplies)
+						onSend(selectedIds.toList(), subject, body, allowReplies, attachedFiles)
 					}
 			) {
 				if (isSending) {

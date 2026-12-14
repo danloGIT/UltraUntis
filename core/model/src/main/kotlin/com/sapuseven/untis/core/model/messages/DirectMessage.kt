@@ -11,6 +11,7 @@ data class DirectMessage(
 	val subject: String?,
 	val body: String?,
 	val attachments: List<Attachment> = emptyList(),
+	val hasAttachments: Boolean = false,
 	val unread: Boolean,
 	val sender: MessageParticipant?,
 	val recipients: List<MessageParticipant>?,
@@ -34,4 +35,29 @@ data class MessagingPermissions(
 	val canReply: Boolean = true,
 	val canDelete: Boolean = false,
 	val canForbidReplies: Boolean = false,
+	val maxFileSizeBytes: Long? = null,
+	val maxFileCount: Int? = null,
 )
+
+data class OutgoingAttachment(
+	val fileName: String,
+	val mimeType: String,
+	val bytes: ByteArray,
+) {
+	val sizeBytes: Int get() = bytes.size
+
+	override fun equals(other: Any?): Boolean {
+		if (this === other) return true
+		if (other !is OutgoingAttachment) return false
+		return fileName == other.fileName &&
+			mimeType == other.mimeType &&
+			bytes.contentEquals(other.bytes)
+	}
+
+	override fun hashCode(): Int {
+		var result = fileName.hashCode()
+		result = 31 * result + mimeType.hashCode()
+		result = 31 * result + bytes.contentHashCode()
+		return result
+	}
+}

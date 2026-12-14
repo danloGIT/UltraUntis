@@ -447,6 +447,12 @@
 	<string name="feature_infocenter_messages_body_hint">Write your message…</string>
 	<string name="feature_infocenter_messages_allow_replies">Allow replies</string>
 	<string name="feature_infocenter_messages_confirm_delete">Confirm delete</string>
+	<string name="feature_infocenter_messages_attach_files">Attach files</string>
+	<string name="feature_infocenter_messages_attachment_downloading">Downloading…</string>
+	<string name="feature_infocenter_messages_attachment_open_error">Could not open attachment</string>
+	<string name="feature_infocenter_messages_attachment_too_large">File exceeds the maximum size (%1$s)</string>
+	<string name="feature_infocenter_messages_attachment_limit">Maximum of %1$d attachments reached</string>
+	<string name="feature_infocenter_messages_attachment_read_error">Could not read selected file</string>
 	<string name="feature_infocenter_homework_stats_title">Homework progress</string>
 	<string name="feature_infocenter_homework_stats_fraction">%1$d / %2$d done</string>
 	<string name="feature_infocenter_homework_stats_pending">%1$d open</string>

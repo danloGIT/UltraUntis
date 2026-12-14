@@ -16,6 +16,8 @@ import com.sapuseven.untis.core.domain.repository.UserRepository
 import com.sapuseven.untis.core.domain.service.HomeworkNotificationService
 import com.sapuseven.untis.core.model.messages.MessageRecipientOption
 import com.sapuseven.untis.core.model.messages.MessagingPermissions
+import com.sapuseven.untis.core.model.messages.OutgoingAttachment
+import com.sapuseven.untis.core.model.timetable.Attachment
 import com.sapuseven.untis.core.model.timetable.Element
 import com.sapuseven.untis.core.model.timetable.ElementType
 import com.sapuseven.untis.core.model.user.UserRight
@@ -42,6 +44,7 @@ import kotlinx.datetime.Clock
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.todayIn
+import java.io.File
 import javax.inject.Inject
 
 enum class MessageFolder {
@@ -89,6 +92,7 @@ class InfoCenterViewModel @Inject constructor(
 	val selectedFolder: StateFlow<MessageFolder> = _selectedFolder.asStateFlow()
 
 	private val _refreshTrigger = MutableStateFlow(0)
+	private val _detailsRefreshTrigger = MutableStateFlow(0)
 
 	private val _permissions = MutableStateFlow(MessagingPermissions(canSend = true))
 	val messagingPermissions: StateFlow<MessagingPermissions> = _permissions.asStateFlow()
@@ -104,6 +108,12 @@ class InfoCenterViewModel @Inject constructor(
 
 	private val _sendMessageError = MutableStateFlow<String?>(null)
 	val sendMessageError: StateFlow<String?> = _sendMessageError.asStateFlow()
+
+	private val _downloadingAttachmentKey = MutableStateFlow<String?>(null)
+	val downloadingAttachmentKey: StateFlow<String?> = _downloadingAttachmentKey.asStateFlow()
+
+	private val _attachmentError = MutableStateFlow<String?>(null)
+	val attachmentError: StateFlow<String?> = _attachmentError.asStateFlow()
 
 	private val _messageListState = combine(
 		currentUser.filterNotNull(),
@@ -141,7 +151,7 @@ class InfoCenterViewModel @Inject constructor(
 
 	private val _messageDetailsState = combine(
 		_selectedMessage,
-		_refreshTrigger,
+		_detailsRefreshTrigger,
 	) { message, refreshCount -> message to (refreshCount > 0) }
 		.flatMapLatest { (message, force) ->
 			if (message == null) return@flatMapLatest flowOf(null)
@@ -262,11 +272,46 @@ class InfoCenterViewModel @Inject constructor(
 		_sendMessageError.value = null
 	}
 
+	fun clearAttachmentError() {
+		_attachmentError.value = null
+	}
+
+	private fun loadPermissionsIfNeeded() = viewModelScope.launch {
+		val user = activeUser.value ?: return@launch
+		if (user.isAnonymous) return@launch
+		if (_permissions.value.maxFileSizeBytes != null && _permissions.value.maxFileCount != null) return@launch
+		runCatching { directMessageRepository.getPermissions(user) }
+			.onSuccess { perms -> _permissions.value = perms }
+	}
+
+	fun downloadAttachment(
+		attachment: Attachment,
+		attachmentKey: String,
+		onDownloaded: (File) -> Unit,
+	) = viewModelScope.launch {
+		val user = activeUser.value ?: return@launch
+		_downloadingAttachmentKey.value = attachmentKey
+		_attachmentError.value = null
+		try {
+			directMessageRepository.downloadAttachment(user, attachment).fold(
+				onSuccess = { file -> onDownloaded(file) },
+				onFailure = { error ->
+					_attachmentError.value = error.message ?: "Could not download attachment"
+				},
+			)
+		} finally {
+			if (_downloadingAttachmentKey.value == attachmentKey) {
+				_downloadingAttachmentKey.value = null
+			}
+		}
+	}
+
 	fun sendNewMessage(
 		recipientIds: List<Long>,
 		subject: String,
 		content: String,
 		allowReplies: Boolean,
+		attachments: List<OutgoingAttachment> = emptyList(),
 		onSuccess: () -> Unit = {},
 	) = viewModelScope.launch {
 		val user = activeUser.value ?: return@launch
@@ -278,6 +323,7 @@ class InfoCenterViewModel @Inject constructor(
 			subject = subject,
 			content = content,
 			allowReplies = allowReplies,
+			attachments = attachments,
 		)
 		_isSendingMessage.value = false
 		result.fold(
@@ -294,6 +340,7 @@ class InfoCenterViewModel @Inject constructor(
 	fun replyToMessage(
 		messageId: Long,
 		content: String,
+		attachments: List<OutgoingAttachment> = emptyList(),
 		onSuccess: () -> Unit = {},
 	) = viewModelScope.launch {
 		val user = activeUser.value ?: return@launch
@@ -303,10 +350,12 @@ class InfoCenterViewModel @Inject constructor(
 			user = user,
 			messageId = messageId,
 			content = content,
+			attachments = attachments,
 		)
 		_isSendingMessage.value = false
 		result.fold(
 			onSuccess = {
+				_detailsRefreshTrigger.value++
 				_refreshTrigger.value++
 				onSuccess()
 			},
@@ -334,12 +383,18 @@ class InfoCenterViewModel @Inject constructor(
 	}
 
 	fun onMessageClicked(message: Message) {
+		_detailsRefreshTrigger.value = 0
 		_sendMessageError.value = null
+		_attachmentError.value = null
 		_selectedMessage.value = message
+		if (message is Message.Direct) {
+			loadPermissionsIfNeeded()
+		}
 	}
 
 	fun onMessageDismiss() {
 		_sendMessageError.value = null
+		_attachmentError.value = null
 		_selectedMessage.value = null
 	}
 

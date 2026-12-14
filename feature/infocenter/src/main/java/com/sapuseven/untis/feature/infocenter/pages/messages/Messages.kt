@@ -1,11 +1,9 @@
 package com.sapuseven.untis.feature.infocenter.pages.messages
 
+import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.ExperimentalSharedTransitionApi
-import androidx.compose.animation.SharedTransitionLayout
-import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
@@ -49,6 +47,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
@@ -95,7 +95,6 @@ import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.glass.Edit
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
-@OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
 fun InfoCenterMessages(viewModel: InfoCenterViewModel = hiltViewModel()) {
 	val uiState by viewModel.messagesState.collectAsStateWithLifecycle()
@@ -105,10 +104,14 @@ fun InfoCenterMessages(viewModel: InfoCenterViewModel = hiltViewModel()) {
 	val isLoadingRecipients by viewModel.isLoadingRecipients.collectAsStateWithLifecycle()
 	val isSendingMessage by viewModel.isSendingMessage.collectAsStateWithLifecycle()
 	val sendMessageError by viewModel.sendMessageError.collectAsStateWithLifecycle()
+	val downloadingAttachmentKey by viewModel.downloadingAttachmentKey.collectAsStateWithLifecycle()
+	val attachmentError by viewModel.attachmentError.collectAsStateWithLifecycle()
 
 	var attachmentsDialog by remember { mutableStateOf<List<Attachment>?>(null) }
 	var showComposeSheet by remember { mutableStateOf(false) }
 
+	val context = LocalContext.current
+	val uriHandler = LocalUriHandler.current
 	val infoPadding = LocalInfoCenterContentPadding.current
 	val scrollBehavior = LocalInfoCenterScrollBehavior.current
 	val scrollModifier = scrollBehavior?.let { Modifier.nestedScroll(it.nestedScrollConnection) } ?: Modifier
@@ -118,6 +121,21 @@ fun InfoCenterMessages(viewModel: InfoCenterViewModel = hiltViewModel()) {
 	val performHaptic = rememberUltraHaptics()
 	val speedScale = LocalAnimationSpeedScale.current
 	val isStressRunning = devState.activeTest == StressTestTarget.INFOCENTER
+
+	val handleOpenAttachment: (Attachment) -> Unit = { attachment ->
+		if (!attachment.requiresAuth && attachment.url.startsWith("http", ignoreCase = true)) {
+			val opened = runCatching { uriHandler.openUri(attachment.url); true }.getOrDefault(false)
+			if (!opened) {
+				Toast.makeText(context, R.string.feature_infocenter_messages_attachment_open_error, Toast.LENGTH_SHORT).show()
+			}
+		} else {
+			viewModel.downloadAttachment(attachment, attachmentKey(attachment)) { file ->
+				if (!openDownloadedAttachment(context, file)) {
+					Toast.makeText(context, R.string.feature_infocenter_messages_attachment_open_error, Toast.LENGTH_SHORT).show()
+				}
+			}
+		}
+	}
 
 	BackHandler(enabled = uiState is MessagesUiState.Details) {
 		viewModel.onMessageDismiss()
@@ -159,24 +177,30 @@ fun InfoCenterMessages(viewModel: InfoCenterViewModel = hiltViewModel()) {
 		}
 	}
 
-	SharedTransitionLayout(modifier = Modifier.fillMaxSize()) {
+	Box(modifier = Modifier.fillMaxSize()) {
 		AnimatedContent(
 			targetState = uiState,
+			contentKey = { state ->
+				when (state) {
+					MessagesUiState.Loading -> "loading"
+					is MessagesUiState.Success -> "list-${state.folder}"
+					is MessagesUiState.Details -> "details-${state.detailsState.message.id}"
+				}
+			},
 			label = "InfoCenter Messages Content",
 			transitionSpec = {
 				if (targetState is MessagesUiState.Details) {
 					(fadeIn(tween(ultraDuration(220, speedScale), easing = FastOutSlowInEasing)) +
-						slideInVertically(ultraSpring(dampingRatio = 0.80f, baseStiffness = 380f, speedScale = speedScale)) { it / 16 } +
-						scaleIn(ultraSpring(dampingRatio = 0.82f, baseStiffness = 400f, speedScale = speedScale), initialScale = 0.96f)) togetherWith
-						(fadeOut(tween(ultraDuration(150, speedScale))) +
-							scaleOut(tween(ultraDuration(160, speedScale)), targetScale = 0.98f))
+						slideInVertically(ultraSpring(dampingRatio = 0.82f, baseStiffness = 380f, speedScale = speedScale)) { it / 18 }) togetherWith
+						fadeOut(tween(ultraDuration(150, speedScale)))
 				} else {
 					(fadeIn(tween(ultraDuration(220, speedScale), easing = FastOutSlowInEasing)) +
-						scaleIn(ultraSpring(dampingRatio = 0.82f, baseStiffness = 400f, speedScale = speedScale), initialScale = 0.98f)) togetherWith
+						scaleIn(ultraSpring(dampingRatio = 0.84f, baseStiffness = 400f, speedScale = speedScale), initialScale = 0.98f)) togetherWith
 						(fadeOut(tween(ultraDuration(160, speedScale))) +
 							slideOutVertically(tween(ultraDuration(180, speedScale))) { it / 20 })
 				}
-			}
+			},
+			modifier = Modifier.fillMaxSize(),
 		) { state ->
 			when (state) {
 				MessagesUiState.Loading -> {
@@ -300,15 +324,11 @@ fun InfoCenterMessages(viewModel: InfoCenterViewModel = hiltViewModel()) {
 											placementSpec = ultraSpring(dampingRatio = 0.80f, baseStiffness = 380f, speedScale = speedScale),
 										)
 										.then(entranceModifier)
-										.sharedBounds(
-											sharedContentState = rememberSharedContentState(key = "${message.id}-bounds"),
-											animatedVisibilityScope = this@AnimatedContent,
-											clipInOverlayDuringTransition = OverlayClip(SquircleShape(16.dp)),
-											resizeMode = SharedTransitionScope.ResizeMode.RemeasureToBounds
-										)
 								) {
 									val senderName = (message as? Message.Direct)?.sender?.name
 									val avatarUrl = (message as? Message.Direct)?.sender?.avatarUrl
+									val hasAttachments = (message as? Message.Direct)?.directMessage?.hasAttachments == true ||
+										!message.attachments.isNullOrEmpty()
 									MessagePreview(
 										subject = message.subject ?: "(no subject)",
 										body = message.content,
@@ -317,7 +337,16 @@ fun InfoCenterMessages(viewModel: InfoCenterViewModel = hiltViewModel()) {
 										time = message.dateTime,
 										unread = message.unread,
 										attachments = message.attachments,
-									) { attachmentsDialog = message.attachments }
+										hasAttachments = hasAttachments,
+										onShowAttachments = {
+											val list = message.attachments.orEmpty()
+											if (list.isNotEmpty()) {
+												attachmentsDialog = list
+											} else {
+												viewModel.onMessageClicked(message)
+											}
+										},
+									)
 								}
 							}
 						}
@@ -329,8 +358,19 @@ fun InfoCenterMessages(viewModel: InfoCenterViewModel = hiltViewModel()) {
 						messageState = state.detailsState,
 						isSendingReply = isSendingMessage,
 						replyError = sendMessageError,
-						onSendReply = { messageId, content, onSent ->
-							viewModel.replyToMessage(messageId, content, onSuccess = onSent)
+						downloadingAttachmentKey = downloadingAttachmentKey,
+						attachmentError = attachmentError,
+						maxFileSizeBytes = permissions.maxFileSizeBytes,
+						maxFileCount = permissions.maxFileCount,
+						onDismiss = viewModel::onMessageDismiss,
+						onOpenAttachment = handleOpenAttachment,
+						onSendReply = { messageId, content, attachments, onSent ->
+							viewModel.replyToMessage(
+								messageId = messageId,
+								content = content,
+								attachments = attachments,
+								onSuccess = onSent,
+							)
 						},
 						onDelete = { messageId -> viewModel.deleteMessage(messageId) },
 						modifier = Modifier.padding(infoPadding)
@@ -347,23 +387,30 @@ fun InfoCenterMessages(viewModel: InfoCenterViewModel = hiltViewModel()) {
 		isSending = isSendingMessage,
 		errorMessage = sendMessageError,
 		allowForbidReplies = permissions.canForbidReplies,
+		maxFileSizeBytes = permissions.maxFileSizeBytes,
+		maxFileCount = permissions.maxFileCount,
 		onDismiss = {
 			viewModel.clearSendMessageError()
 			showComposeSheet = false
 		},
-		onSend = { recipientIds, subject, body, allowReplies ->
+		onSend = { recipientIds, subject, body, allowReplies, outgoingAttachments ->
 			viewModel.sendNewMessage(
 				recipientIds = recipientIds,
 				subject = subject,
 				content = body,
 				allowReplies = allowReplies,
+				attachments = outgoingAttachments,
 				onSuccess = { showComposeSheet = false },
 			)
 		},
 	)
 
 	attachmentsDialog?.let { attachments ->
-		AttachmentsDialog(attachments = attachments, onDismiss = { attachmentsDialog = null })
+		AttachmentsDialog(
+			attachments = attachments,
+			onDismiss = { attachmentsDialog = null },
+			onAttachmentClick = handleOpenAttachment,
+		)
 	}
 }
 

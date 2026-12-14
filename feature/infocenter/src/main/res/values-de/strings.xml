@@ -424,6 +424,12 @@
     <string name="feature_infocenter_messages_body_hint">Nachricht schreiben…</string>
     <string name="feature_infocenter_messages_allow_replies">Antworten erlauben</string>
     <string name="feature_infocenter_messages_confirm_delete">Löschen bestätigen</string>
+    <string name="feature_infocenter_messages_attach_files">Dateien anhängen</string>
+    <string name="feature_infocenter_messages_attachment_downloading">Wird heruntergeladen…</string>
+    <string name="feature_infocenter_messages_attachment_open_error">Anhang konnte nicht geöffnet werden</string>
+    <string name="feature_infocenter_messages_attachment_too_large">Datei überschreitet die maximale Größe (%1$s)</string>
+    <string name="feature_infocenter_messages_attachment_limit">Maximal %1$d Anhänge erlaubt</string>
+    <string name="feature_infocenter_messages_attachment_read_error">Ausgewählte Datei konnte nicht gelesen werden</string>
     <string name="feature_infocenter_homework_stats_title">Hausaufgaben-Fortschritt</string>
     <string name="feature_infocenter_homework_stats_fraction">%1$d / %2$d erledigt</string>
     <string name="feature_infocenter_homework_stats_pending">%1$d offen</string>

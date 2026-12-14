@@ -57,6 +57,7 @@ internal fun MessagePreview(
 	time: LocalDateTime? = null,
 	unread: Boolean = false,
 	attachments: List<Attachment>? = null,
+	hasAttachments: Boolean = false,
 	onShowAttachments: () -> Unit = {}
 ) {
 	val isDark = LocalIsDarkTheme.current
@@ -153,7 +154,7 @@ internal fun MessagePreview(
 			}
 		}
 
-		attachments?.takeIf { it.isNotEmpty() }?.let {
+		if (hasAttachments || !attachments.isNullOrEmpty()) {
 			IconButton(
 				onClick = onShowAttachments,
 				modifier = Modifier.padding(start = 4.dp)
