@@ -64,14 +64,14 @@ import com.sapuseven.untis.core.ui.dev.LocalDemoMode
 import com.sapuseven.untis.core.ui.dialogs.ElementPickerDialogFullscreen
 import com.sapuseven.untis.feature.timetable.R
 import kotlinx.coroutines.launch
-import top.yukonga.miuix.kmp.basic.ButtonDefaults
-import top.yukonga.miuix.kmp.basic.HorizontalDivider
-import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.IconButton
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TextButton
-import top.yukonga.miuix.kmp.squircle.squircleBackground
-import top.yukonga.miuix.kmp.theme.MiuixTheme
+import com.sapuseven.untis.core.ui.common.UltraButtonDefaults
+import com.sapuseven.untis.core.ui.common.UltraHorizontalDivider
+import com.sapuseven.untis.core.ui.common.UltraIcon
+import com.sapuseven.untis.core.ui.common.UltraIconButton
+import com.sapuseven.untis.core.ui.common.UltraText
+import com.sapuseven.untis.core.ui.common.UltraTextButton
+import com.sapuseven.untis.core.ui.common.UltraTheme
+import com.sapuseven.untis.core.ui.common.ultraSquircleBackground
 
 @Stable
 class UltraDrawerState(initialOpen: Boolean = false) {
@@ -152,7 +152,7 @@ fun TimetableDrawer(
 			Box(
 				modifier = Modifier
 					.fillMaxSize()
-					.background(MiuixTheme.colorScheme.windowDimming)
+					.background(UltraTheme.colorScheme.windowDimming)
 					.clickable(
 						interactionSource = remember { MutableInteractionSource() },
 						indication = null
@@ -173,7 +173,7 @@ fun TimetableDrawer(
 						backdrop = LocalBackdrop.current,
 						shape = RoundedCornerShape(topStart = 0.dp, topEnd = 24.dp, bottomEnd = 24.dp, bottomStart = 0.dp),
 						isOverlay = true,
-						fallbackColor = MiuixTheme.colorScheme.surfaceContainer.copy(alpha = 0.94f),
+						fallbackColor = UltraTheme.colorScheme.surfaceContainer.copy(alpha = 0.94f),
 					)
 					.pointerInput(Unit) {
 						var dragX = 0f
@@ -243,11 +243,11 @@ fun TimetableDrawer(
 							},
 							selected = !personalTimetableSelected && displayedElement?.equals(bookmark) == true,
 							trailingContent = {
-								IconButton(onClick = { viewModel.showBookmarkDeleteDialog(bookmark) }) {
-									Icon(
+								UltraIconButton(onClick = { viewModel.showBookmarkDeleteDialog(bookmark) }) {
+									UltraIcon(
 										painter = painterResource(id = R.drawable.feature_timetable_bookmark_remove),
 										contentDescription = "Remove Bookmark",
-										tint = MiuixTheme.colorScheme.onSurfaceVariantSummary
+										tint = UltraTheme.colorScheme.onSurfaceVariantSummary
 									)
 								}
 							},
@@ -298,9 +298,9 @@ fun TimetableDrawer(
 	) {
 		ElementPickerDialogFullscreen(
 			title = {
-				Text(
+				UltraText(
 					text = stringResource(R.string.feature_timetable_elementpicker_timetable_select),
-					style = MiuixTheme.textStyles.title3,
+					style = UltraTheme.textStyles.title3,
 					fontWeight = FontWeight.SemiBold
 				)
 			},
@@ -318,9 +318,9 @@ fun TimetableDrawer(
 	) {
 		ElementPickerDialogFullscreen(
 			title = {
-				Text(
+				UltraText(
 					text = stringResource(R.string.feature_timetable_add_bookmark),
-					style = MiuixTheme.textStyles.title3,
+					style = UltraTheme.textStyles.title3,
 					fontWeight = FontWeight.SemiBold
 				)
 			},
@@ -346,14 +346,14 @@ fun TimetableDrawer(
 			horizontalArrangement = Arrangement.spacedBy(8.dp),
 			modifier = Modifier.fillMaxWidth()
 		) {
-			TextButton(
+			UltraTextButton(
 				text = stringResource(id = R.string.feature_timetable_cancel),
 				onClick = { viewModel.dismissBookmarkDeleteDialog() },
 				modifier = Modifier.weight(1f)
 			)
-			TextButton(
+			UltraTextButton(
 				text = stringResource(id = R.string.feature_timetable_delete),
-				colors = ButtonDefaults.textButtonColorsPrimary(),
+				colors = UltraButtonDefaults.textButtonColorsPrimary(),
 				onClick = {
 					bookmarkToDelete?.let { viewModel.onBookmarkRemove(it) }
 				},
@@ -377,26 +377,26 @@ private fun DrawerNavRow(
 			.fillMaxWidth()
 			.padding(horizontal = 12.dp, vertical = 2.dp)
 			.clip(SquircleShape(12.dp))
-			.squircleBackground(
-				color = if (selected) MiuixTheme.colorScheme.primaryContainer.copy(alpha = 0.72f)
+			.ultraSquircleBackground(
+				color = if (selected) UltraTheme.colorScheme.primaryContainer.copy(alpha = 0.72f)
 				else Color.Transparent,
 				cornerRadius = 12.dp
 			)
 			.clickable(onClick = onClick)
 			.padding(start = 12.dp, end = if (trailingContent != null) 4.dp else 12.dp, top = 12.dp, bottom = 12.dp)
 	) {
-		Icon(
+		UltraIcon(
 			painter = icon,
 			contentDescription = null,
-			tint = if (selected) MiuixTheme.colorScheme.primary else MiuixTheme.colorScheme.onSurfaceVariantSummary,
+			tint = if (selected) UltraTheme.colorScheme.primary else UltraTheme.colorScheme.onSurfaceVariantSummary,
 			modifier = Modifier.size(22.dp)
 		)
 		Spacer(Modifier.width(14.dp))
-		Text(
+		UltraText(
 			text = label,
-			style = MiuixTheme.textStyles.body1,
+			style = UltraTheme.textStyles.body1,
 			fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
-			color = if (selected) MiuixTheme.colorScheme.onPrimaryContainer else MiuixTheme.colorScheme.onSurface,
+			color = if (selected) UltraTheme.colorScheme.onPrimaryContainer else UltraTheme.colorScheme.onSurface,
 			modifier = Modifier.weight(1f)
 		)
 		trailingContent?.invoke()
@@ -452,18 +452,18 @@ fun DrawerItems(
 
 @Composable
 fun DrawerDivider() {
-	HorizontalDivider(
-		color = MiuixTheme.colorScheme.dividerLine,
+	UltraHorizontalDivider(
+		color = UltraTheme.colorScheme.dividerLine,
 		modifier = Modifier.padding(vertical = 8.dp, horizontal = 16.dp)
 	)
 }
 
 @Composable
 fun DrawerText(text: String) {
-	Text(
+	UltraText(
 		text = text,
-		style = MiuixTheme.textStyles.footnote1,
-		color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+		style = UltraTheme.textStyles.footnote1,
+		color = UltraTheme.colorScheme.onSurfaceVariantSummary,
 		modifier = Modifier.padding(start = 24.dp, top = 12.dp, bottom = 4.dp)
 	)
 }

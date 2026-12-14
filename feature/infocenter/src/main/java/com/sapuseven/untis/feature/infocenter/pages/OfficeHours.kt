@@ -46,10 +46,10 @@ import com.sapuseven.untis.feature.infocenter.LocalInfoCenterScrollBehavior
 import com.sapuseven.untis.feature.infocenter.R
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.toJavaLocalDateTime
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.theme.MiuixTheme
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
+import com.sapuseven.untis.core.ui.common.UltraText
+import com.sapuseven.untis.core.ui.common.UltraTheme
 
 @Composable
 fun InfoCenterOfficeHours(uiState: OfficeHoursUiState) {
@@ -77,10 +77,10 @@ fun InfoCenterOfficeHours(uiState: OfficeHoursUiState) {
 					onSuccess = { officeHours ->
 						if (state.isEmpty) {
 							Box(Modifier.fillMaxSize().padding(infoPadding)) {
-								Text(
+								UltraText(
 									text = stringResource(R.string.feature_infocenter_officehours_empty),
-									style = MiuixTheme.textStyles.body1,
-									color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+									style = UltraTheme.textStyles.body1,
+									color = UltraTheme.colorScheme.onSurfaceVariantSummary,
 									textAlign = TextAlign.Center,
 									modifier = Modifier
 										.fillMaxWidth()
@@ -123,7 +123,7 @@ fun InfoCenterOfficeHours(uiState: OfficeHoursUiState) {
 													text = stringResource(id = R.string.feature_infocenter_officehours_upcoming),
 													isDark = isDark,
 												)
-												Text(
+												UltraText(
 													text = firstSlot?.teacher?.longName.orEmpty().ifBlank {
 														stringResource(id = R.string.feature_infocenter_page_officehours)
 													},
@@ -137,7 +137,7 @@ fun InfoCenterOfficeHours(uiState: OfficeHoursUiState) {
 													TabularMetricText(
 														text = firstSlot.startDateTime.toJavaLocalDateTime()
 															.format(DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM, FormatStyle.SHORT)),
-														color = MiuixTheme.colorScheme.primary,
+														color = UltraTheme.colorScheme.primary,
 														fontSize = 12.sp,
 													)
 												}
@@ -157,7 +157,7 @@ fun InfoCenterOfficeHours(uiState: OfficeHoursUiState) {
 												)
 												TabularMetricText(
 													text = officeHours.size.toString(),
-													color = MiuixTheme.colorScheme.primary,
+													color = UltraTheme.colorScheme.primary,
 													fontSize = 22.sp,
 													fontWeight = FontWeight.Bold,
 												)
@@ -232,20 +232,20 @@ private fun OfficeHourItem(
 			if (isValidDisplayTimestamp(item.startDateTime) && isValidDisplayTimestamp(item.endDateTime)) {
 				TabularMetricText(
 					text = formatOfficeHourTime(item.startDateTime, item.endDateTime),
-					color = MiuixTheme.colorScheme.primary,
+					color = UltraTheme.colorScheme.primary,
 					fontSize = 12.sp,
 				)
 			}
-			Text(
+			UltraText(
 				text = teacherName,
-				style = MiuixTheme.textStyles.body1,
+				style = UltraTheme.textStyles.body1,
 				fontWeight = FontWeight.SemiBold,
 				color = UltraPalette.textPrimary(isDark),
 			)
 			if (body.isNotBlank()) {
-				Text(
+				UltraText(
 					text = body,
-					style = MiuixTheme.textStyles.body2,
+					style = UltraTheme.textStyles.body2,
 					color = UltraPalette.textSecondary(isDark),
 				)
 			}

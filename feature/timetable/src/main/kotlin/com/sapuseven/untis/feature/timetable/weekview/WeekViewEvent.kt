@@ -58,9 +58,9 @@ import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.theme.Colors
-import top.yukonga.miuix.kmp.theme.MiuixTheme
+import com.sapuseven.untis.core.ui.common.UltraColorScheme
+import com.sapuseven.untis.core.ui.common.UltraText
+import com.sapuseven.untis.core.ui.common.UltraTheme
 
 private val WatermarkLineFractions = floatArrayOf(0.28f, 0.48f, 0.68f)
 
@@ -75,10 +75,10 @@ data class ResolvedEventPalette(
 )
 
 sealed class EventStyle(
-	private val colorForScheme: (Colors, Boolean) -> Color,
-	private val accentForScheme: (Colors, Boolean) -> Color,
-	private val primaryTextForScheme: (Colors, Boolean) -> Color,
-	private val secondaryTextForScheme: (Colors, Boolean) -> Color,
+	private val colorForScheme: (UltraColorScheme, Boolean) -> Color,
+	private val accentForScheme: (UltraColorScheme, Boolean) -> Color,
+	private val primaryTextForScheme: (UltraColorScheme, Boolean) -> Color,
+	private val secondaryTextForScheme: (UltraColorScheme, Boolean) -> Color,
 	private var textStyleOverride: TextStyle? = null
 ) {
 	object Transparent : EventStyle(
@@ -175,7 +175,7 @@ sealed class EventStyle(
 
 	@Composable
 	fun resolvePalette(): ResolvedEventPalette {
-		val colors = MiuixTheme.colorScheme
+		val colors = UltraTheme.colorScheme
 		val isDark = LocalIsDarkTheme.current
 		val bg = colorForScheme(colors, isDark)
 		val accent = accentForScheme(colors, isDark)
@@ -211,14 +211,14 @@ sealed class EventStyle(
 	}
 
 	@Composable
-	fun color() = colorForScheme(MiuixTheme.colorScheme, LocalIsDarkTheme.current)
+	fun color() = colorForScheme(UltraTheme.colorScheme, LocalIsDarkTheme.current)
 
 	@Composable
 	fun pastColor() = resolvePalette().pastContainerColor
 
 	@Composable
 	fun textStyle(): TextStyle {
-		val primary = primaryTextForScheme(MiuixTheme.colorScheme, LocalIsDarkTheme.current)
+		val primary = primaryTextForScheme(UltraTheme.colorScheme, LocalIsDarkTheme.current)
 		return TextStyle(color = primary) + (textStyleOverride ?: TextStyle())
 	}
 
@@ -288,7 +288,7 @@ fun <T> WeekViewEvent(
 	val isDark = LocalIsDarkTheme.current
 	val view = LocalView.current
 
-	val holidayTextStyle = MiuixTheme.textStyles.body1 + eventStyle.lessonNameStyle
+	val holidayTextStyle = UltraTheme.textStyles.body1 + eventStyle.lessonNameStyle
 
 	val cancelledRed = eventStyle.cancelledOutlineColor ?: Color(0xFFFF3B30)
 	val examYellow = eventStyle.examOutlineColor ?: if (isDark) Color(0xFFFFD60A) else Color(0xFFEAB308)
@@ -519,7 +519,7 @@ fun <T> WeekViewEvent(
 				Layout(
 					modifier = Modifier.fillMaxSize(),
 					content = {
-						Text(
+						UltraText(
 							text = titleAnnotated,
 							style = subjectStyle,
 							maxLines = 1,
@@ -547,7 +547,7 @@ fun <T> WeekViewEvent(
 							}
 						}
 						if (showTeacherCandidate) {
-							Text(
+							UltraText(
 								text = topAnnotated,
 								style = teacherStyle,
 								maxLines = 1,
@@ -556,7 +556,7 @@ fun <T> WeekViewEvent(
 							)
 						}
 						if (showRoomCandidate) {
-							Text(
+							UltraText(
 								text = bottomAnnotated,
 								style = roomStyle,
 								maxLines = 1,

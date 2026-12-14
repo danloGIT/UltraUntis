@@ -67,15 +67,13 @@ import com.sapuseven.untis.feature.infocenter.navigation.navigateToInfoCenterAbs
 import com.sapuseven.untis.feature.infocenter.navigation.navigateToInfoCenterEvents
 import com.sapuseven.untis.feature.infocenter.navigation.navigateToInfoCenterMessages
 import com.sapuseven.untis.feature.infocenter.navigation.navigateToInfoCenterOfficeHours
-import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.ScrollBehavior
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.glass.Back
-import top.yukonga.miuix.kmp.icon.glass.Filter
-import top.yukonga.miuix.kmp.theme.MiuixTheme
+import com.sapuseven.untis.core.ui.common.UltraIcon
+import com.sapuseven.untis.core.ui.common.UltraIcons
+import com.sapuseven.untis.core.ui.common.UltraScrollBehavior
+import com.sapuseven.untis.core.ui.common.UltraTheme
 
 internal val LocalInfoCenterContentPadding = compositionLocalOf { PaddingValues(0.dp) }
-internal val LocalInfoCenterScrollBehavior = compositionLocalOf<ScrollBehavior?> { null }
+internal val LocalInfoCenterScrollBehavior = compositionLocalOf<UltraScrollBehavior?> { null }
 
 private data class InfoCenterTab(
 	val route: Any,
@@ -166,10 +164,10 @@ fun InfoCenterScreen(
 					expandable = false,
 					navigationIcon = {
 						UltraGlassIconButton(onClick = onBackClick) {
-							Icon(
-								imageVector = MiuixIcons.Glass.Back,
+							UltraIcon(
+								imageVector = UltraIcons.Back,
 								contentDescription = stringResource(id = com.sapuseven.untis.core.ui.R.string.all_back),
-								tint = MiuixTheme.colorScheme.onSurface
+								tint = UltraTheme.colorScheme.onSurface
 							)
 						}
 					},
@@ -182,10 +180,10 @@ fun InfoCenterScreen(
 								scaleOut(tween(ultraDuration(140, speedScale)), targetScale = 0.8f),
 						) {
 							UltraGlassIconButton(onClick = { absenceFilterDialog = true }) {
-								Icon(
-									imageVector = MiuixIcons.Glass.Filter,
+								UltraIcon(
+									imageVector = UltraIcons.Filter,
 									contentDescription = null,
-									tint = MiuixTheme.colorScheme.onSurface
+									tint = UltraTheme.colorScheme.onSurface
 								)
 							}
 						}
@@ -200,7 +198,7 @@ fun InfoCenterScreen(
 				UltraDockItem(
 					label = labelText,
 					icon = { tint ->
-						Icon(
+						UltraIcon(
 							painter = painterResource(id = iconRes),
 							contentDescription = labelText,
 							tint = tint,

@@ -37,12 +37,12 @@ import com.sapuseven.untis.core.ui.common.UltraHaptic
 import com.sapuseven.untis.core.ui.common.UltraPalette
 import com.sapuseven.untis.core.ui.common.rememberUltraHaptics
 import kotlinx.datetime.toJavaLocalTime
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.theme.MiuixTheme
 import java.time.Duration
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
+import com.sapuseven.untis.core.ui.common.UltraText
+import com.sapuseven.untis.core.ui.common.UltraTheme
 
 private val dayNameFormat = DateTimeFormatter.ofPattern("EEE")
 private val dayNumberFormat = DateTimeFormatter.ofPattern("d")
@@ -57,8 +57,8 @@ fun WeekViewHeaderDay(
 	onClick: ((day: LocalDate) -> Unit)? = null
 ) {
 	val isDark = LocalIsDarkTheme.current
-	val todayPillBg = MiuixTheme.colorScheme.primary
-	val todayOnPrimary = MiuixTheme.colorScheme.onPrimary
+	val todayPillBg = UltraTheme.colorScheme.primary
+	val todayOnPrimary = UltraTheme.colorScheme.onPrimary
 	val todayInk = remember(isToday, isDark, todayPillBg, todayOnPrimary) {
 		if (!isToday) {
 			Color.Unspecified
@@ -70,7 +70,7 @@ fun WeekViewHeaderDay(
 			)
 		}
 	}
-	val dayNameColor = if (isToday) MiuixTheme.colorScheme.primary else UltraPalette.textSecondary(isDark)
+	val dayNameColor = if (isToday) UltraTheme.colorScheme.primary else UltraPalette.textSecondary(isDark)
 	val dayNumberColor = if (isToday) todayInk else UltraPalette.textPrimary(isDark)
 	val clickModifier = if (onClick != null) {
 		val performHaptic = rememberUltraHaptics()
@@ -92,7 +92,7 @@ fun WeekViewHeaderDay(
 			.then(clickModifier)
 			.padding(vertical = 2.dp)
 	) {
-		Text(
+		UltraText(
 			text = dayNameFormat.format(day),
 			textAlign = TextAlign.Center,
 			fontSize = 11.sp,
@@ -115,7 +115,7 @@ fun WeekViewHeaderDay(
 				)
 				.padding(horizontal = 6.dp)
 		) {
-			Text(
+			UltraText(
 				text = dayNumberFormat.format(day),
 				textAlign = TextAlign.Center,
 				style = TextStyle(fontFeatureSettings = "tnum", fontSize = 13.sp, fontWeight = FontWeight.SemiBold),
@@ -187,7 +187,7 @@ fun WeekViewSidebarLabel(
 		val showEnd = !hideTimeStamps && slotHeight >= 48.dp
 
 		if (showStart) {
-			Text(
+			UltraText(
 				text = timeFormat.format(hour.startTime.toJavaLocalTime()),
 				style = tabularStyle,
 				maxLines = 1,
@@ -195,7 +195,7 @@ fun WeekViewSidebarLabel(
 				modifier = Modifier.align(Alignment.TopCenter)
 			)
 		}
-		Text(
+		UltraText(
 			text = hour.label,
 			style = TextStyle(fontFeatureSettings = "tnum", fontSize = 13.sp, fontWeight = FontWeight.SemiBold),
 			maxLines = 1,
@@ -203,7 +203,7 @@ fun WeekViewSidebarLabel(
 			modifier = Modifier.align(Alignment.Center)
 		)
 		if (showEnd) {
-			Text(
+			UltraText(
 				text = timeFormat.format(hour.endTime.toJavaLocalTime()),
 				style = tabularStyle,
 				maxLines = 1,
@@ -249,7 +249,7 @@ fun WeekViewSidebar(
 	},
 ) {
 	val totalMinutes = Duration.between(startTime, endTime).toMinutes().coerceAtLeast(60L)
-	val hourSeparatorColor = MiuixTheme.colorScheme.dividerLine.copy(alpha = 0.34f)
+	val hourSeparatorColor = UltraTheme.colorScheme.dividerLine.copy(alpha = 0.34f)
 	val boundaryTimes = remember(hourList) {
 		hourList.flatMap { listOf(it.startTime, it.endTime) }.toSet()
 	}

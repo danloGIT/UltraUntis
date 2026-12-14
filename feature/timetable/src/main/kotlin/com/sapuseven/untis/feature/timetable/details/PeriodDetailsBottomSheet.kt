@@ -82,19 +82,15 @@ import kotlinx.coroutines.launch
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.toJavaLocalDate
 import kotlinx.datetime.toJavaLocalDateTime
-import top.yukonga.miuix.kmp.basic.HorizontalDivider
-import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.IconButton
-import top.yukonga.miuix.kmp.basic.SmallTitle
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Ok
-import top.yukonga.miuix.kmp.icon.glass.Add
-import top.yukonga.miuix.kmp.icon.glass.Close
-import top.yukonga.miuix.kmp.icon.glass.Delete
-import top.yukonga.miuix.kmp.theme.MiuixTheme
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
+import com.sapuseven.untis.core.ui.common.UltraHorizontalDivider
+import com.sapuseven.untis.core.ui.common.UltraIcon
+import com.sapuseven.untis.core.ui.common.UltraIconButton
+import com.sapuseven.untis.core.ui.common.UltraIcons
+import com.sapuseven.untis.core.ui.common.UltraSmallTitle
+import com.sapuseven.untis.core.ui.common.UltraText
+import com.sapuseven.untis.core.ui.common.UltraTheme
 
 @Composable
 internal fun PeriodDetailsBottomSheet(
@@ -123,11 +119,11 @@ internal fun PeriodDetailsBottomSheet(
 		showEdgeBlur = false,
 		useGlass = false,
 		endAction = {
-			IconButton(onClick = onDismiss) {
-				Icon(
-					imageVector = MiuixIcons.Glass.Close,
+			UltraIconButton(onClick = onDismiss) {
+				UltraIcon(
+					imageVector = UltraIcons.Close,
 					contentDescription = stringResource(id = R.string.feature_timetable_close),
-					tint = MiuixTheme.colorScheme.onSurface
+					tint = UltraTheme.colorScheme.onSurface
 				)
 			}
 		}
@@ -173,12 +169,12 @@ internal fun PeriodDetailsBottomSheet(
 					periods.forEachIndexed { idx, candidate ->
 						val selected = idx == pagerState.currentPage
 						val chipBg by animateColorAsState(
-							targetValue = if (selected) MiuixTheme.colorScheme.primary else raisedBg,
+							targetValue = if (selected) UltraTheme.colorScheme.primary else raisedBg,
 							animationSpec = tween(durationMillis = 180, easing = FastOutSlowInEasing),
 							label = "lessonChipBg",
 						)
 						val chipTextColor by animateColorAsState(
-							targetValue = if (selected) MiuixTheme.colorScheme.onPrimary else UltraPalette.textPrimary(isDark),
+							targetValue = if (selected) UltraTheme.colorScheme.onPrimary else UltraPalette.textPrimary(isDark),
 							animationSpec = tween(durationMillis = 180, easing = FastOutSlowInEasing),
 							label = "lessonChipText",
 						)
@@ -194,7 +190,7 @@ internal fun PeriodDetailsBottomSheet(
 								}
 								.padding(horizontal = 12.dp, vertical = 7.dp)
 						) {
-							Text(
+							UltraText(
 								text = chipText,
 								fontSize = 12.sp,
 								fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
@@ -247,14 +243,14 @@ internal fun PeriodDetailsBottomSheet(
 						.fillMaxWidth()
 						.padding(start = 8.dp, end = 8.dp, top = 2.dp, bottom = 16.dp)
 				) {
-					Text(
+					UltraText(
 						text = stringResource(id = com.sapuseven.untis.core.ui.R.string.core_ui_swipe_between_lessons),
 						fontSize = 11.5.sp,
 						color = UltraPalette.textSecondary(isDark),
 					)
 					HorizontalPagerIndicator(
 						pagerState = pagerState,
-						activeColor = MiuixTheme.colorScheme.primary,
+						activeColor = UltraTheme.colorScheme.primary,
 						inactiveColor = UltraPalette.textMuted(isDark).copy(alpha = 0.35f),
 						indicatorWidth = 7.dp,
 						indicatorHeight = 7.dp,
@@ -390,7 +386,7 @@ private fun PeriodDetailsPageContent(
 									.clip(CircleShape)
 									.background(palette.accentColor)
 							)
-							Text(
+							UltraText(
 								text = statusLabel.replace("(", "").replace(")", "").replaceFirstChar { it.uppercase() },
 								fontSize = 12.sp,
 								fontWeight = FontWeight.Medium,
@@ -400,14 +396,14 @@ private fun PeriodDetailsPageContent(
 					} else {
 						Spacer(Modifier.width(1.dp))
 					}
-					Text(
+					UltraText(
 						text = "$dateText · $timeRange",
 						style = TextStyle(fontFeatureSettings = "tnum", fontSize = 12.sp),
 						color = UltraPalette.textSecondary(isDark),
 					)
 				}
 
-				Text(
+				UltraText(
 					text = subjectTitle,
 					style = TextStyle(
 						fontSize = 20.sp,
@@ -439,7 +435,7 @@ private fun PeriodDetailsPageContent(
 					}
 					if (period.teachers.isNotEmpty()) {
 						if (period.rooms.isNotEmpty()) {
-							HorizontalDivider(
+							UltraHorizontalDivider(
 								color = hairline,
 								modifier = Modifier.padding(horizontal = 16.dp)
 							)
@@ -455,7 +451,7 @@ private fun PeriodDetailsPageContent(
 					}
 					if (period.classes.isNotEmpty()) {
 						if (period.rooms.isNotEmpty() || period.teachers.isNotEmpty()) {
-							HorizontalDivider(
+							UltraHorizontalDivider(
 								color = hairline,
 								modifier = Modifier.padding(horizontal = 16.dp)
 							)
@@ -475,7 +471,7 @@ private fun PeriodDetailsPageContent(
 
 		// Substitution / Lesson Info Card
 		if (period.infoTexts.isNotEmpty()) {
-			SmallTitle(
+			UltraSmallTitle(
 				text = stringResource(id = R.string.feature_timetable_lesson_info),
 				insideMargin = PaddingValues(horizontal = 4.dp, vertical = 4.dp),
 			)
@@ -488,18 +484,18 @@ private fun PeriodDetailsPageContent(
 					Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
 						period.infoTexts.forEachIndexed { idx, info ->
 							if (idx > 0) {
-								HorizontalDivider(color = hairline)
+								UltraHorizontalDivider(color = hairline)
 							}
 							Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
 								if (info.type == InfoTextType.SUBSTITUTION_INFO) {
-									Text(
+									UltraText(
 										text = "Substitution",
 										fontSize = 12.sp,
 										fontWeight = FontWeight.Medium,
-										color = MiuixTheme.colorScheme.primary
+										color = UltraTheme.colorScheme.primary
 									)
 								}
-								Text(
+								UltraText(
 									text = info.text,
 									fontSize = 14.sp,
 									color = UltraPalette.textPrimary(isDark)
@@ -519,7 +515,7 @@ private fun PeriodDetailsPageContent(
 				.fillMaxWidth()
 				.padding(horizontal = 4.dp, vertical = 2.dp)
 		) {
-			SmallTitle(
+			UltraSmallTitle(
 				text = stringResource(id = R.string.feature_timetable_homework),
 				insideMargin = PaddingValues(0.dp),
 			)
@@ -528,24 +524,24 @@ private fun PeriodDetailsPageContent(
 				horizontalArrangement = Arrangement.spacedBy(4.dp),
 				modifier = Modifier
 					.clip(SquircleShape(10.dp))
-					.background(MiuixTheme.colorScheme.primary.copy(alpha = 0.14f))
+					.background(UltraTheme.colorScheme.primary.copy(alpha = 0.14f))
 					.clickable {
 						performHaptic(UltraHaptic.Tap)
 						onOpenAddHomework(period.subjects.firstOrNull(), periodDate)
 					}
 					.padding(horizontal = 10.dp, vertical = 5.dp)
 			) {
-				Icon(
-					imageVector = MiuixIcons.Glass.Add,
+				UltraIcon(
+					imageVector = UltraIcons.Add,
 					contentDescription = null,
-					tint = MiuixTheme.colorScheme.primary,
+					tint = UltraTheme.colorScheme.primary,
 					modifier = Modifier.size(15.dp),
 				)
-				Text(
+				UltraText(
 					text = stringResource(id = com.sapuseven.untis.core.ui.R.string.core_ui_homework_add),
 					fontSize = 12.sp,
 					fontWeight = FontWeight.SemiBold,
-					color = MiuixTheme.colorScheme.primary,
+					color = UltraTheme.colorScheme.primary,
 				)
 			}
 		}
@@ -564,7 +560,7 @@ private fun PeriodDetailsPageContent(
 			modifier = Modifier.fillMaxWidth()
 		) {
 			if (allHomeworks.isEmpty()) {
-				Text(
+				UltraText(
 					text = stringResource(id = com.sapuseven.untis.core.ui.R.string.core_ui_homework_empty_hint),
 					fontSize = 13.sp,
 					color = UltraPalette.textSecondary(isDark),
@@ -578,7 +574,7 @@ private fun PeriodDetailsPageContent(
 						val isCustom = isCustomEntry || homeWork.isCustom
 						val isCompleted = homeWork.completed || (!isCustom && homeWork.id in completedHomeworkIds)
 						if (idx > 0) {
-							HorizontalDivider(
+							UltraHorizontalDivider(
 								color = hairline,
 								modifier = Modifier.padding(horizontal = 16.dp)
 							)
@@ -600,12 +596,12 @@ private fun PeriodDetailsPageContent(
 									.size(28.dp)
 									.clip(CircleShape)
 									.background(
-										if (isCompleted) MiuixTheme.colorScheme.primary
+										if (isCompleted) UltraTheme.colorScheme.primary
 										else Color.Transparent
 									)
 									.border(
 										width = 1.6.dp,
-										color = if (isCompleted) MiuixTheme.colorScheme.primary else UltraPalette.textMuted(isDark),
+										color = if (isCompleted) UltraTheme.colorScheme.primary else UltraPalette.textMuted(isDark),
 										shape = CircleShape,
 									)
 									.clickable {
@@ -614,10 +610,10 @@ private fun PeriodDetailsPageContent(
 									}
 							) {
 								if (isCompleted) {
-									Icon(
-										imageVector = MiuixIcons.Ok,
+									UltraIcon(
+										imageVector = UltraIcons.Ok,
 										contentDescription = stringResource(id = com.sapuseven.untis.core.ui.R.string.core_ui_homework_mark_done),
-										tint = MiuixTheme.colorScheme.onPrimary,
+										tint = UltraTheme.colorScheme.onPrimary,
 										modifier = Modifier.size(16.dp),
 									)
 								}
@@ -628,7 +624,7 @@ private fun PeriodDetailsPageContent(
 								modifier = Modifier.weight(1f)
 							) {
 								if (isCompleted) {
-									Text(
+									UltraText(
 										text = homeWork.text,
 										style = TextStyle(
 											fontSize = 14.sp,
@@ -651,7 +647,7 @@ private fun PeriodDetailsPageContent(
 									verticalAlignment = Alignment.CenterVertically,
 									horizontalArrangement = Arrangement.spacedBy(8.dp),
 								) {
-									Text(
+									UltraText(
 										text = stringResource(
 											id = R.string.feature_timetable_homeworks_due_time,
 											homeWork.endDate.toJavaLocalDate().format(
@@ -664,39 +660,39 @@ private fun PeriodDetailsPageContent(
 										color = UltraPalette.textSecondary(isDark)
 									)
 									if (isCustom) {
-										Text(
+										UltraText(
 											text = stringResource(id = com.sapuseven.untis.core.ui.R.string.core_ui_homework_personal_badge),
 											fontSize = 10.5.sp,
 											fontWeight = FontWeight.Medium,
-											color = MiuixTheme.colorScheme.primary,
+											color = UltraTheme.colorScheme.primary,
 											modifier = Modifier
 												.clip(SquircleShape(6.dp))
-												.background(MiuixTheme.colorScheme.primary.copy(alpha = 0.14f))
+												.background(UltraTheme.colorScheme.primary.copy(alpha = 0.14f))
 												.padding(horizontal = 6.dp, vertical = 2.dp)
 										)
 									}
 								}
 							}
 							if (isCustom) {
-								IconButton(
+								UltraIconButton(
 									onClick = {
 										performHaptic(UltraHaptic.Tap)
 										onDeleteCustomHomework(homeWork.id)
 									}
 								) {
-									Icon(
-										imageVector = MiuixIcons.Glass.Delete,
+									UltraIcon(
+										imageVector = UltraIcons.Delete,
 										contentDescription = stringResource(id = com.sapuseven.untis.core.ui.R.string.core_ui_homework_delete),
 										tint = UltraPalette.textMuted(isDark),
 										modifier = Modifier.size(18.dp),
 									)
 								}
 							} else if (homeWork.attachments.isNotEmpty()) {
-								IconButton(onClick = { onOpenAttachments(homeWork.attachments) }) {
-									Icon(
+								UltraIconButton(onClick = { onOpenAttachments(homeWork.attachments) }) {
+									UltraIcon(
 										painter = painterResource(id = R.drawable.infocenter_attachments),
 										contentDescription = stringResource(id = R.string.feature_timetable_infocenter_messages_attachments),
-										tint = MiuixTheme.colorScheme.primary
+										tint = UltraTheme.colorScheme.primary
 									)
 								}
 							}
@@ -708,7 +704,7 @@ private fun PeriodDetailsPageContent(
 
 		// Exam Card
 		period.exam?.let { exam ->
-			SmallTitle(
+			UltraSmallTitle(
 				text = stringResource(id = R.string.feature_timetable_exam),
 				insideMargin = PaddingValues(horizontal = 4.dp, vertical = 4.dp),
 			)
@@ -723,25 +719,25 @@ private fun PeriodDetailsPageContent(
 						modifier = Modifier
 							.size(32.dp)
 							.clip(SquircleShape(8.dp))
-							.background(MiuixTheme.colorScheme.error.copy(alpha = 0.14f))
+							.background(UltraTheme.colorScheme.error.copy(alpha = 0.14f))
 					) {
-						Icon(
+						UltraIcon(
 							painter = painterResource(id = R.drawable.infocenter_exam),
 							contentDescription = null,
-							tint = MiuixTheme.colorScheme.error,
+							tint = UltraTheme.colorScheme.error,
 							modifier = Modifier.size(18.dp)
 						)
 					}
 					Spacer(Modifier.width(12.dp))
 					Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-						Text(
+						UltraText(
 							text = exam.name ?: stringResource(id = R.string.feature_timetable_exam),
 							fontSize = 15.sp,
 							fontWeight = FontWeight.Medium,
 							color = UltraPalette.textPrimary(isDark)
 						)
 						exam.text?.takeIf { it.isNotBlank() }?.let {
-							Text(
+							UltraText(
 								text = it,
 								fontSize = 13.sp,
 								color = UltraPalette.textSecondary(isDark)
@@ -775,7 +771,7 @@ private fun PeriodDetailsPageContent(
 							.clip(SquircleShape(8.dp))
 							.background(raisedBg)
 					) {
-						Icon(
+						UltraIcon(
 							painter = painterResource(id = R.drawable.feature_timetable_lesson_online),
 							contentDescription = null,
 							tint = UltraPalette.textSecondary(isDark),
@@ -783,7 +779,7 @@ private fun PeriodDetailsPageContent(
 						)
 					}
 					Spacer(Modifier.width(12.dp))
-					Text(
+					UltraText(
 						text = stringResource(R.string.feature_timetable_lesson_online),
 						fontSize = 14.sp,
 						fontWeight = FontWeight.Medium,
@@ -791,11 +787,11 @@ private fun PeriodDetailsPageContent(
 						modifier = Modifier.weight(1f)
 					)
 					period.onlinePeriodLink?.let { link ->
-						IconButton(onClick = { uriHandler.openUri(link) }) {
-							Icon(
+						UltraIconButton(onClick = { uriHandler.openUri(link) }) {
+							UltraIcon(
 								painter = painterResource(id = R.drawable.feature_timetable_open_in_new),
 								contentDescription = stringResource(R.string.feature_timetable_open_link),
-								tint = MiuixTheme.colorScheme.primary
+								tint = UltraTheme.colorScheme.primary
 							)
 						}
 					}
@@ -804,7 +800,7 @@ private fun PeriodDetailsPageContent(
 		}
 
 		// Local Lesson Controls (Hide / Cancel locally)
-		SmallTitle(
+		UltraSmallTitle(
 			text = stringResource(id = R.string.feature_timetable_lesson_actions_title),
 			insideMargin = PaddingValues(horizontal = 4.dp, vertical = 4.dp),
 		)
@@ -814,7 +810,7 @@ private fun PeriodDetailsPageContent(
 		) {
 			if (!period.isCancelled()) {
 				val cancelShape = SquircleShape(14.dp)
-				val accentColor = if (isLocallyCancelled) MiuixTheme.colorScheme.primary else MiuixTheme.colorScheme.error
+				val accentColor = if (isLocallyCancelled) UltraTheme.colorScheme.primary else UltraTheme.colorScheme.error
 				Box(
 					contentAlignment = Alignment.Center,
 					modifier = Modifier
@@ -833,7 +829,7 @@ private fun PeriodDetailsPageContent(
 						}
 						.padding(horizontal = 12.dp, vertical = 12.dp)
 				) {
-					Text(
+					UltraText(
 						text = stringResource(
 							id = if (isLocallyCancelled) {
 								R.string.feature_timetable_lesson_action_restore_cancelled
@@ -868,7 +864,7 @@ private fun PeriodDetailsPageContent(
 					}
 					.padding(horizontal = 12.dp, vertical = 12.dp)
 			) {
-				Text(
+				UltraText(
 					text = stringResource(id = R.string.feature_timetable_lesson_action_hide),
 					fontSize = 13.sp,
 					fontWeight = FontWeight.SemiBold,
@@ -910,7 +906,7 @@ private fun ElementSheetRow(
 				.clip(SquircleShape(8.dp))
 				.background(raisedBg)
 		) {
-			Icon(
+			UltraIcon(
 				painter = painterResource(id = iconRes),
 				contentDescription = label,
 				tint = UltraPalette.textSecondary(isDark),
@@ -922,7 +918,7 @@ private fun ElementSheetRow(
 			verticalArrangement = Arrangement.spacedBy(4.dp),
 			modifier = Modifier.weight(1f)
 		) {
-			Text(
+			UltraText(
 				text = label,
 				fontSize = 12.sp,
 				color = UltraPalette.textSecondary(isDark)
@@ -938,7 +934,7 @@ private fun ElementSheetRow(
 					} else {
 						element.shortName.ifBlank { element.longName }
 					}
-					Text(
+					UltraText(
 						text = text,
 						style = TextStyle(
 							fontSize = 13.sp,

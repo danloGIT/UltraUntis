@@ -44,13 +44,12 @@ import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import com.sapuseven.untis.core.ui.common.SmallCircularProgressIndicator
 import kotlinx.coroutines.launch
-import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.LinearProgressIndicator
-import top.yukonga.miuix.kmp.basic.ProgressIndicatorDefaults
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.glass.Refresh
-import top.yukonga.miuix.kmp.theme.MiuixTheme
+import com.sapuseven.untis.core.ui.common.UltraIcon
+import com.sapuseven.untis.core.ui.common.UltraIcons
+import com.sapuseven.untis.core.ui.common.UltraLinearProgressIndicator
+import com.sapuseven.untis.core.ui.common.UltraProgressIndicatorDefaults
+import com.sapuseven.untis.core.ui.common.UltraText
+import com.sapuseven.untis.core.ui.common.UltraTheme
 
 @Stable
 interface WeekViewPullToRefreshState {
@@ -167,9 +166,9 @@ fun WeekViewPullRefreshIndicator(
 	refreshing: Boolean,
 	state: WeekViewPullToRefreshState,
 	collapsing: Boolean = true,
-	backgroundColor: Color = MiuixTheme.colorScheme.primary,
-	contentColor: Color = MiuixTheme.colorScheme.onPrimary,
-	containerColor: Color = MiuixTheme.colorScheme.primaryContainer,
+	backgroundColor: Color = UltraTheme.colorScheme.primary,
+	contentColor: Color = UltraTheme.colorScheme.onPrimary,
+	containerColor: Color = UltraTheme.colorScheme.primaryContainer,
 	collapsedHeight: Int = 4,
 	triggerHeight: Int = 32,
 	modifier: Modifier = Modifier
@@ -206,8 +205,8 @@ fun WeekViewPullRefreshIndicator(
 				.requiredHeight(IntrinsicSize.Max)
 		) {
 			if (!refreshing || collapsing) {
-				Icon(
-					imageVector = MiuixIcons.Glass.Refresh,
+				UltraIcon(
+					imageVector = UltraIcons.Refresh,
 					contentDescription = "Refresh",
 					tint = contentColor,
 					modifier = Modifier.rotate(iconRotation)
@@ -216,7 +215,7 @@ fun WeekViewPullRefreshIndicator(
 				SmallCircularProgressIndicator(color = contentColor)
 			}
 
-			Text(
+			UltraText(
 				text = "Refresh",
 				color = contentColor,
 				fontWeight = FontWeight.Bold,
@@ -225,9 +224,9 @@ fun WeekViewPullRefreshIndicator(
 		}
 
 		if (refreshing && collapsing) {
-			LinearProgressIndicator(
+			UltraLinearProgressIndicator(
 				modifier = Modifier.fillMaxSize(),
-				colors = ProgressIndicatorDefaults.progressIndicatorColors(
+				colors = UltraProgressIndicatorDefaults.progressIndicatorColors(
 					foregroundColor = backgroundColor,
 					backgroundColor = containerColor
 				)
@@ -250,7 +249,7 @@ fun WeekViewPullRefreshIndicator_Refreshing_Preview() {
 	Box(
 		modifier = Modifier
 			.size(200.dp, 100.dp)
-			.background(MiuixTheme.colorScheme.surface)
+			.background(UltraTheme.colorScheme.surface)
 	) {
 		WeekViewPullRefreshIndicator(
 			refreshing = true, state = state, collapsing = false, modifier = Modifier.fillMaxWidth()

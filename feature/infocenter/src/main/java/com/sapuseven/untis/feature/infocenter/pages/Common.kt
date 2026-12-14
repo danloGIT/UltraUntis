@@ -29,8 +29,8 @@ import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toInstant
-import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.Text
+import com.sapuseven.untis.core.ui.common.UltraIcon
+import com.sapuseven.untis.core.ui.common.UltraText
 
 @Composable
 internal fun InfoCenterCard(
@@ -58,7 +58,7 @@ internal fun TabularMetricText(
 	fontWeight: FontWeight = FontWeight.Medium,
 	modifier: Modifier = Modifier,
 ) {
-	Text(
+	UltraText(
 		text = text,
 		style = TextStyle(
 			fontFeatureSettings = "tnum",
@@ -77,7 +77,7 @@ internal fun EditorialKickerText(
 	color: Color = UltraPalette.textMuted(isDark),
 	modifier: Modifier = Modifier,
 ) {
-	Text(
+	UltraText(
 		text = text,
 		fontSize = 11.5.sp,
 		fontWeight = FontWeight.Medium,
@@ -137,7 +137,7 @@ internal fun InfoCenterError(error: Throwable) {
 	MessageBubble(
 		modifier = Modifier.fillMaxWidth(),
 		icon = {
-			Icon(
+			UltraIcon(
 				painter = painterResource(id = com.sapuseven.untis.core.ui.R.drawable.core_ui_error),
 				contentDescription = stringResource(id = R.string.feature_infocenter_error)
 			)

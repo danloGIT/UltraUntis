@@ -55,13 +55,11 @@ import com.sapuseven.untis.core.ui.common.ultraPressScale
 import com.sapuseven.untis.core.ui.glass.Backdrop
 import com.sapuseven.untis.core.ui.glass.LayerBackdrop
 import com.sapuseven.untis.core.ui.glass.layerBackdrop
-import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.glass.ChevronForward
-import top.yukonga.miuix.kmp.icon.glass.Search
 import java.time.LocalDate
 import java.time.temporal.WeekFields
+import com.sapuseven.untis.core.ui.common.UltraIcon
+import com.sapuseven.untis.core.ui.common.UltraIcons
+import com.sapuseven.untis.core.ui.common.UltraText
 
 @Composable
 internal fun TimetableAnonymousPlaceholder(
@@ -94,7 +92,7 @@ internal fun TimetableAnonymousPlaceholder(
 				verticalArrangement = Arrangement.spacedBy(16.dp),
 				modifier = Modifier.fillMaxWidth()
 			) {
-				Text(
+				UltraText(
 					text = stringResource(id = R.string.feature_timetable_main_anonymous_login_info_text),
 					fontSize = 15.sp,
 					textAlign = TextAlign.Center,
@@ -109,7 +107,7 @@ internal fun TimetableAnonymousPlaceholder(
 						.background(UltraPalette.textPrimary(isDark))
 						.clickable(onClick = onSelectTimetable)
 				) {
-					Text(
+					UltraText(
 						text = stringResource(id = R.string.feature_timetable_elementpicker_timetable_select),
 						fontSize = 14.sp,
 						fontWeight = FontWeight.SemiBold,
@@ -178,7 +176,7 @@ internal fun TimetableTopChromeHeader(
 						.padding(horizontal = 12.dp, vertical = 6.dp)
 				) {
 					Column(modifier = Modifier.weight(1f, fill = false)) {
-						Text(
+						UltraText(
 							text = topBarTitle,
 							fontSize = 15.sp,
 							fontWeight = FontWeight.SemiBold,
@@ -186,7 +184,7 @@ internal fun TimetableTopChromeHeader(
 							maxLines = 1,
 							overflow = TextOverflow.Ellipsis
 						)
-						Text(
+						UltraText(
 							text = weekRangeSubtitle,
 							style = TextStyle(fontFeatureSettings = "tnum", fontSize = 11.sp),
 							color = UltraPalette.textSecondary(isDark),
@@ -194,8 +192,8 @@ internal fun TimetableTopChromeHeader(
 							overflow = TextOverflow.Ellipsis
 						)
 					}
-					Icon(
-						imageVector = MiuixIcons.Glass.ChevronForward,
+					UltraIcon(
+						imageVector = UltraIcons.ChevronForward,
 						contentDescription = null,
 						tint = UltraPalette.textSecondary(isDark),
 						modifier = Modifier
@@ -222,8 +220,8 @@ internal fun TimetableTopChromeHeader(
 							onShowElementPicker()
 						}
 				) {
-					Icon(
-						imageVector = MiuixIcons.Glass.Search,
+					UltraIcon(
+						imageVector = UltraIcons.Search,
 						contentDescription = stringResource(id = R.string.feature_timetable_elementpicker_timetable_select),
 						tint = UltraPalette.textPrimary(isDark),
 						modifier = Modifier.size(20.dp)
@@ -260,7 +258,7 @@ internal fun TimetableTopChromeHeader(
 						)
 				) {
 					if (!showPhoto) {
-						Text(
+						UltraText(
 							text = avatarInitial,
 							fontSize = 13.sp,
 							fontWeight = FontWeight.SemiBold,
@@ -319,7 +317,7 @@ internal fun TimetableTopChromeHeader(
 					}
 					.padding(vertical = 8.dp)
 			) {
-				Text(
+				UltraText(
 					text = "W$isoWeek",
 					style = TextStyle(
 						fontFeatureSettings = "tnum",

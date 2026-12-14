@@ -89,11 +89,10 @@ import com.sapuseven.untis.feature.infocenter.pages.InfoCenterError
 import com.sapuseven.untis.feature.infocenter.pages.TabularMetricText
 import kotlinx.coroutines.delay
 import kotlinx.datetime.LocalDateTime
-import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.glass.Edit
-import top.yukonga.miuix.kmp.theme.MiuixTheme
+import com.sapuseven.untis.core.ui.common.UltraIcon
+import com.sapuseven.untis.core.ui.common.UltraIcons
+import com.sapuseven.untis.core.ui.common.UltraText
+import com.sapuseven.untis.core.ui.common.UltraTheme
 
 @Composable
 fun InfoCenterMessages(viewModel: InfoCenterViewModel = hiltViewModel()) {
@@ -297,10 +296,10 @@ fun InfoCenterMessages(viewModel: InfoCenterViewModel = hiltViewModel()) {
 
 						if (displayMessages.isEmpty()) {
 							item {
-								Text(
+								UltraText(
 									text = stringResource(R.string.feature_infocenter_messages_empty),
-									style = MiuixTheme.textStyles.body1,
-									color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+									style = UltraTheme.textStyles.body1,
+									color = UltraTheme.colorScheme.onSurfaceVariantSummary,
 									textAlign = TextAlign.Center,
 									modifier = Modifier
 										.fillMaxWidth()
@@ -453,7 +452,7 @@ private fun MessagesAsymmetricHeader(
 						EditorialKickerText(
 							text = stringResource(id = R.string.feature_infocenter_messages_featured_kicker),
 							isDark = isDark,
-							color = MiuixTheme.colorScheme.primary,
+							color = UltraTheme.colorScheme.primary,
 						)
 						AnimatedContent(
 							targetState = unreadCount,
@@ -466,7 +465,7 @@ private fun MessagesAsymmetricHeader(
 							if (count > 0) {
 								TabularMetricText(
 									text = stringResource(id = R.string.feature_infocenter_messages_unread_count, count),
-									color = MiuixTheme.colorScheme.primary,
+									color = UltraTheme.colorScheme.primary,
 									fontSize = 11.sp,
 									fontWeight = FontWeight.SemiBold,
 								)
@@ -477,7 +476,7 @@ private fun MessagesAsymmetricHeader(
 					if (featured != null) {
 						val sender = (featured as? Message.Direct)?.sender?.name
 							?: stringResource(id = R.string.feature_infocenter_page_messagesofday)
-						Text(
+						UltraText(
 							text = featured.subject?.takeIf { it.isNotBlank() } ?: sender,
 							fontSize = 15.sp,
 							fontWeight = FontWeight.SemiBold,
@@ -486,7 +485,7 @@ private fun MessagesAsymmetricHeader(
 							overflow = TextOverflow.Ellipsis,
 						)
 						featured.content?.takeIf { it.isNotBlank() }?.let { raw ->
-							Text(
+							UltraText(
 								text = AnnotatedString.fromHtml(raw),
 								fontSize = 12.5.sp,
 								lineHeight = 17.sp,
@@ -496,7 +495,7 @@ private fun MessagesAsymmetricHeader(
 							)
 						}
 					} else {
-						Text(
+						UltraText(
 							text = stringResource(id = R.string.feature_infocenter_messages_empty),
 							fontSize = 14.sp,
 							color = UltraPalette.textMuted(isDark),
@@ -543,10 +542,10 @@ private fun MessagesAsymmetricHeader(
 					.weight(1f, fill = false)
 					.ultraPressScale(composeInteraction, pressedScale = 0.96f)
 					.clip(composeShape)
-					.background(MiuixTheme.colorScheme.primary)
+					.background(UltraTheme.colorScheme.primary)
 					.ultraButtonEdgeGlow(
 						shape = composeShape,
-						glowColor = MiuixTheme.colorScheme.primary,
+						glowColor = UltraTheme.colorScheme.primary,
 						isDark = isDark,
 						intensity = 1.1f,
 					)
@@ -557,18 +556,18 @@ private fun MessagesAsymmetricHeader(
 					)
 					.padding(horizontal = 12.dp, vertical = 12.dp)
 			) {
-				Icon(
-					imageVector = MiuixIcons.Glass.Edit,
+				UltraIcon(
+					imageVector = UltraIcons.Edit,
 					contentDescription = null,
-					tint = MiuixTheme.colorScheme.onPrimary,
+					tint = UltraTheme.colorScheme.onPrimary,
 					modifier = Modifier.size(16.dp),
 				)
 				Spacer(Modifier.size(6.dp))
-				Text(
+				UltraText(
 					text = stringResource(id = R.string.feature_infocenter_messages_compose),
 					fontSize = 13.sp,
 					fontWeight = FontWeight.SemiBold,
-					color = MiuixTheme.colorScheme.onPrimary,
+					color = UltraTheme.colorScheme.onPrimary,
 					maxLines = 1,
 					overflow = TextOverflow.Ellipsis,
 				)
@@ -588,12 +587,12 @@ private fun FolderTogglePill(
 	val shape = SquircleShape(10.dp)
 	val interactionSource = remember { MutableInteractionSource() }
 	val bgColor by animateColorAsState(
-		targetValue = if (selected) MiuixTheme.colorScheme.primary.copy(alpha = 0.14f) else UltraPalette.raised(isDark),
+		targetValue = if (selected) UltraTheme.colorScheme.primary.copy(alpha = 0.14f) else UltraPalette.raised(isDark),
 		animationSpec = tween(ultraDuration(180, speedScale), easing = FastOutSlowInEasing),
 		label = "folderPillBg",
 	)
 	val labelColor by animateColorAsState(
-		targetValue = if (selected) MiuixTheme.colorScheme.primary else UltraPalette.textSecondary(isDark),
+		targetValue = if (selected) UltraTheme.colorScheme.primary else UltraPalette.textSecondary(isDark),
 		animationSpec = tween(ultraDuration(180, speedScale), easing = FastOutSlowInEasing),
 		label = "folderPillText",
 	)
@@ -612,7 +611,7 @@ private fun FolderTogglePill(
 			)
 			.padding(horizontal = 10.dp, vertical = 7.dp)
 	) {
-		Text(
+		UltraText(
 			text = label,
 			fontSize = 12.5.sp,
 			fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
@@ -630,7 +629,7 @@ private fun FolderTogglePill(
 				modifier = Modifier
 					.size(6.dp)
 					.clip(CircleShape)
-					.background(MiuixTheme.colorScheme.primary)
+					.background(UltraTheme.colorScheme.primary)
 			)
 		}
 	}

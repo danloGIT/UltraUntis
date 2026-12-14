@@ -92,7 +92,6 @@ import com.sapuseven.untis.core.ui.glass.ultraFrostedBar
 import com.sapuseven.untis.core.ui.glass.ultraSurface
 import io.github.suqi8.coui.kmp.basic.FabPosition
 import io.github.suqi8.coui.kmp.basic.Scaffold
-import io.github.suqi8.coui.kmp.basic.ScrollBehavior
 import io.github.suqi8.coui.kmp.basic.Text
 import io.github.suqi8.coui.kmp.basic.ToolbarPosition
 import io.github.suqi8.coui.kmp.basic.glowScrollOffsetPx
@@ -240,20 +239,36 @@ fun UltraGlassScaffold(
 	topBar: @Composable () -> Unit = {},
 	bottomBar: @Composable () -> Unit = {},
 	floatingActionButton: @Composable () -> Unit = {},
-	floatingActionButtonPosition: FabPosition = FabPosition.End,
+	floatingActionButtonPosition: UltraFabPosition = UltraFabPosition.End,
 	floatingToolbar: @Composable () -> Unit = {},
-	floatingToolbarPosition: ToolbarPosition = ToolbarPosition.BottomCenter,
+	floatingToolbarPosition: UltraToolbarPosition = UltraToolbarPosition.BottomCenter,
 	snackbarHost: @Composable () -> Unit = {},
 	containerColor: Color = UltraPalette.canvas(LocalIsDarkTheme.current),
 	contentWindowInsets: WindowInsets = WindowInsets.systemBars.union(WindowInsets.displayCutout),
 	enableBackdrop: Boolean = true,
 	ambientBackground: Boolean = true,
+	backdropOverride: Backdrop? = null,
 	content: @Composable (PaddingValues) -> Unit,
 ) {
+	val couiFabPos = when (floatingActionButtonPosition) {
+		UltraFabPosition.Start -> FabPosition.Start
+		UltraFabPosition.Center -> FabPosition.Center
+		UltraFabPosition.End -> FabPosition.End
+		UltraFabPosition.EndOverlay -> FabPosition.EndOverlay
+	}
+	val couiToolbarPos = when (floatingToolbarPosition) {
+		UltraToolbarPosition.TopStart -> ToolbarPosition.TopStart
+		UltraToolbarPosition.TopCenter -> ToolbarPosition.TopCenter
+		UltraToolbarPosition.TopEnd -> ToolbarPosition.TopEnd
+		UltraToolbarPosition.BottomStart -> ToolbarPosition.BottomStart
+		UltraToolbarPosition.BottomCenter -> ToolbarPosition.BottomCenter
+		UltraToolbarPosition.BottomEnd -> ToolbarPosition.BottomEnd
+	}
 	val glassConfig = LocalLiquidGlassConfig.current
 	val couiBackdrop = if (enableBackdrop) rememberCouiPageBackdrop() else null
-	val backdrop = if (
+	val ownBackdrop = if (
 		enableBackdrop &&
+		backdropOverride == null &&
 		glassConfig.enabled &&
 		glassConfig.realRefractionEnabled &&
 		isRenderEffectSupported()
@@ -262,6 +277,7 @@ fun UltraGlassScaffold(
 	} else {
 		null
 	}
+	val backdrop = backdropOverride ?: ownBackdrop
 	ProvideCouiBlur(backdrop = couiBackdrop, enabled = LocalCouiBlurEnabled.current) {
 		CompositionLocalProvider(LocalBackdrop provides backdrop) {
 			UltraOverlayHost(modifier = modifier) {
@@ -270,9 +286,9 @@ fun UltraGlassScaffold(
 					topBar = { ProvideCouiSlotBlur(backdrop = couiBackdrop, content = topBar) },
 					bottomBar = { ProvideCouiSlotBlur(backdrop = couiBackdrop, content = bottomBar) },
 					floatingActionButton = { ProvideCouiSlotBlur(backdrop = couiBackdrop, content = floatingActionButton) },
-					floatingActionButtonPosition = floatingActionButtonPosition,
+					floatingActionButtonPosition = couiFabPos,
 					floatingToolbar = { ProvideCouiSlotBlur(backdrop = couiBackdrop, content = floatingToolbar) },
-					floatingToolbarPosition = floatingToolbarPosition,
+					floatingToolbarPosition = couiToolbarPos,
 					snackbarHost = snackbarHost,
 					popupHost = {},
 					containerColor = containerColor,
@@ -282,7 +298,7 @@ fun UltraGlassScaffold(
 						modifier = Modifier
 							.fillMaxSize()
 							.then(if (couiBackdrop != null) Modifier.couiLayerBackdrop(couiBackdrop) else Modifier)
-							.then(if (backdrop != null) Modifier.layerBackdrop(backdrop) else Modifier)
+							.then(if (ownBackdrop != null) Modifier.layerBackdrop(ownBackdrop) else Modifier)
 					) {
 						if (ambientBackground) {
 							AmbientGlassCanvas(modifier = Modifier.fillMaxSize())
@@ -304,7 +320,7 @@ fun UltraGlassTopAppBar(
 	isContentScrolled: Boolean? = null,
 	@Suppress("UNUSED_PARAMETER") largeTitle: String = title,
 	subtitle: String = "",
-	scrollBehavior: ScrollBehavior? = null,
+	scrollBehavior: UltraScrollBehavior? = null,
 	defaultWindowInsetsPadding: Boolean = true,
 	navigationIcon: @Composable () -> Unit = {},
 	actions: @Composable RowScope.() -> Unit = {},
@@ -322,7 +338,7 @@ fun UltraGlassTopAppBar(
 		isRenderEffectSupported()
 	val useCouiGlow = !useRealRefraction && couiBackdrop != null && couiBlurEnabled && isCouiRuntimeShaderSupported()
 	val barSurfaceColor = UltraTheme.colorScheme.backgroundWithCard
-	val glowScrollPx = scrollBehavior?.glowScrollOffsetPx() ?: if (isContentScrolled == true) 120f else 0f
+	val glowScrollPx = scrollBehavior?.coui?.glowScrollOffsetPx() ?: if (isContentScrolled == true) 120f else 0f
 
 	Box(
 		modifier = modifier

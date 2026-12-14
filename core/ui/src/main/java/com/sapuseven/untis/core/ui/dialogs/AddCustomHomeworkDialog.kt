@@ -35,11 +35,11 @@ import com.sapuseven.untis.core.ui.common.UltraHaptic
 import com.sapuseven.untis.core.ui.common.UltraIcons
 import com.sapuseven.untis.core.ui.common.UltraPalette
 import com.sapuseven.untis.core.ui.common.UltraTheme
+import com.sapuseven.untis.core.ui.common.UltraTextButton
 import com.sapuseven.untis.core.ui.common.rememberUltraHaptics
 import io.github.suqi8.coui.kmp.basic.Icon
 import io.github.suqi8.coui.kmp.basic.IconButton
 import io.github.suqi8.coui.kmp.basic.Text
-import io.github.suqi8.coui.kmp.basic.TextButton
 import io.github.suqi8.coui.kmp.basic.TextField
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
@@ -216,12 +216,12 @@ fun AddCustomHomeworkDialog(
 				horizontalArrangement = Arrangement.spacedBy(8.dp),
 				modifier = Modifier.fillMaxWidth()
 			) {
-				TextButton(
+				UltraTextButton(
 					text = stringResource(id = R.string.all_cancel),
 					onClick = onDismiss,
 					modifier = Modifier.weight(1f),
 				)
-				TextButton(
+				UltraTextButton(
 					text = stringResource(id = R.string.all_save),
 					colors = UltraButtonDefaults.textButtonColorsPrimary(),
 					enabled = text.isNotBlank(),

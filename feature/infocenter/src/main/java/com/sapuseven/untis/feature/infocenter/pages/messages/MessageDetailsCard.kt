@@ -81,16 +81,15 @@ import com.sapuseven.untis.feature.infocenter.pages.isValidDisplayTimestamp
 import kotlinx.coroutines.launch
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.toJavaLocalDateTime
-import top.yukonga.miuix.kmp.basic.HorizontalDivider
-import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.Surface
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TextField
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.glass.Back
-import top.yukonga.miuix.kmp.theme.MiuixTheme
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
+import com.sapuseven.untis.core.ui.common.UltraHorizontalDivider
+import com.sapuseven.untis.core.ui.common.UltraIcon
+import com.sapuseven.untis.core.ui.common.UltraIcons
+import com.sapuseven.untis.core.ui.common.UltraSurface
+import com.sapuseven.untis.core.ui.common.UltraText
+import com.sapuseven.untis.core.ui.common.UltraTextField
+import com.sapuseven.untis.core.ui.common.UltraTheme
 
 @Composable
 internal fun MessageDetailsCard(
@@ -161,7 +160,7 @@ internal fun MessageDetailsCard(
 		}
 	}
 
-	Surface(
+	UltraSurface(
 		color = Color.Transparent,
 		modifier = modifier.fillMaxSize()
 	) {
@@ -198,13 +197,13 @@ internal fun MessageDetailsCard(
 							}
 							.padding(horizontal = 10.dp, vertical = 6.dp)
 					) {
-						Icon(
-							imageVector = MiuixIcons.Glass.Back,
+						UltraIcon(
+							imageVector = UltraIcons.Back,
 							contentDescription = stringResource(id = R.string.feature_infocenter_back),
-							tint = MiuixTheme.colorScheme.primary,
+							tint = UltraTheme.colorScheme.primary,
 							modifier = Modifier.size(16.dp),
 						)
-						Text(
+						UltraText(
 							text = stringResource(id = R.string.feature_infocenter_back),
 							fontSize = 12.5.sp,
 							fontWeight = FontWeight.SemiBold,
@@ -228,7 +227,7 @@ internal fun MessageDetailsCard(
 					unread = state.message.unread,
 				)
 
-				HorizontalDivider(
+				UltraHorizontalDivider(
 					color = UltraPalette.hairline(isDark),
 					modifier = Modifier.padding(horizontal = 16.dp)
 				)
@@ -238,7 +237,7 @@ internal fun MessageDetailsCard(
 						.fillMaxWidth()
 						.padding(horizontal = 16.dp, vertical = 8.dp),
 					icon = {
-						Icon(
+						UltraIcon(
 							painter = painterResource(id = com.sapuseven.untis.core.ui.R.drawable.core_ui_error),
 							contentDescription = stringResource(id = com.sapuseven.untis.core.ui.R.string.all_error)
 						)
@@ -264,11 +263,11 @@ internal fun MessageDetailsCard(
 							modifier = Modifier.fillMaxWidth()
 						) {
 							item(key = "body") {
-								Text(
+								UltraText(
 									modifier = Modifier
 										.fillMaxWidth()
 										.ultraShimmer(visible = state is MessageDetailsState.Loading, cornerRadius = 8.dp),
-									style = MiuixTheme.textStyles.body2.copy(lineHeight = 20.sp),
+									style = UltraTheme.textStyles.body2.copy(lineHeight = 20.sp),
 									color = UltraPalette.textPrimary(isDark),
 									text = AnnotatedString.fromHtml((state as? MessageDetailsState.Success)?.fullContent ?: "")
 								)
@@ -276,10 +275,10 @@ internal fun MessageDetailsCard(
 
 							if (!attachmentError.isNullOrBlank()) {
 								item(key = "attachment-error") {
-									Text(
+									UltraText(
 										text = attachmentError,
 										fontSize = 12.5.sp,
-										color = MiuixTheme.colorScheme.error,
+										color = UltraTheme.colorScheme.error,
 										modifier = Modifier.fillMaxWidth()
 									)
 								}
@@ -290,7 +289,7 @@ internal fun MessageDetailsCard(
 									EditorialKickerText(
 										text = stringResource(id = R.string.feature_infocenter_messages_attachments),
 										isDark = isDark,
-										color = MiuixTheme.colorScheme.primary,
+										color = UltraTheme.colorScheme.primary,
 									)
 								}
 								items(
@@ -309,7 +308,7 @@ internal fun MessageDetailsCard(
 
 							if (replyHistory.isNotEmpty()) {
 								item(key = "thread-header") {
-									Text(
+									UltraText(
 										text = stringResource(id = R.string.feature_infocenter_messages_thread_title),
 										fontSize = 12.sp,
 										fontWeight = FontWeight.SemiBold,
@@ -345,7 +344,7 @@ internal fun MessageDetailsCard(
 												if (isDemoMode) DemoDataMasker.maskTeacherDisplayName(name, reply.sender?.id ?: 0L)
 												else name
 											} ?: "—"
-											Text(
+											UltraText(
 												text = replySender,
 												fontSize = 12.sp,
 												fontWeight = FontWeight.SemiBold,
@@ -359,7 +358,7 @@ internal fun MessageDetailsCard(
 												)
 											}
 										}
-										Text(
+										UltraText(
 											text = AnnotatedString.fromHtml(reply.body.orEmpty()),
 											fontSize = 13.5.sp,
 											lineHeight = 19.sp,
@@ -393,10 +392,10 @@ internal fun MessageDetailsCard(
 					exit = fadeOut(tween(ultraDuration(140, speedScale))) +
 						shrinkVertically(ultraSpring(dampingRatio = 0.88f, baseStiffness = 460f, speedScale = speedScale)),
 				) {
-					Text(
+					UltraText(
 						text = displayReplyError.orEmpty(),
 						fontSize = 12.5.sp,
-						color = MiuixTheme.colorScheme.error,
+						color = UltraTheme.colorScheme.error,
 						modifier = Modifier
 							.fillMaxWidth()
 							.padding(horizontal = 16.dp, vertical = 4.dp)
@@ -404,7 +403,7 @@ internal fun MessageDetailsCard(
 				}
 
 				if (directMsg != null && (canReply || canDelete)) {
-					HorizontalDivider(
+					UltraHorizontalDivider(
 						color = UltraPalette.hairline(isDark),
 						modifier = Modifier.padding(horizontal = 16.dp)
 					)
@@ -448,15 +447,15 @@ internal fun MessageDetailsCard(
 											replyDocumentPicker.launch(arrayOf("*/*"))
 										}
 								) {
-									Icon(
+									UltraIcon(
 										painter = painterResource(id = R.drawable.feature_infocenter_attachments),
 										contentDescription = stringResource(id = R.string.feature_infocenter_messages_attach_files),
-										tint = if (replyAttachments.isNotEmpty()) MiuixTheme.colorScheme.primary else UltraPalette.textSecondary(isDark),
+										tint = if (replyAttachments.isNotEmpty()) UltraTheme.colorScheme.primary else UltraPalette.textSecondary(isDark),
 										modifier = Modifier.size(20.dp),
 									)
 								}
 
-								TextField(
+								UltraTextField(
 									value = replyDraft,
 									onValueChange = { replyDraft = it },
 									label = stringResource(id = R.string.feature_infocenter_messages_reply_hint),
@@ -470,7 +469,7 @@ internal fun MessageDetailsCard(
 								val replyBtnShape = SquircleShape(14.dp)
 								val replyInteraction = remember { MutableInteractionSource() }
 								val replyBtnBg by animateColorAsState(
-									targetValue = if (sendEnabled) MiuixTheme.colorScheme.primary else UltraPalette.raised(isDark),
+									targetValue = if (sendEnabled) UltraTheme.colorScheme.primary else UltraPalette.raised(isDark),
 									animationSpec = tween(ultraDuration(180, speedScale)),
 									label = "replySendBg",
 								)
@@ -492,7 +491,7 @@ internal fun MessageDetailsCard(
 										.background(replyBtnBg)
 										.ultraButtonEdgeGlow(
 											shape = replyBtnShape,
-											glowColor = MiuixTheme.colorScheme.primary,
+											glowColor = UltraTheme.colorScheme.primary,
 											isDark = isDark,
 											enabled = sendEnabled,
 										)
@@ -513,11 +512,11 @@ internal fun MessageDetailsCard(
 									if (isSendingReply) {
 										SmallCircularProgressIndicator(modifier = Modifier.size(16.dp))
 									} else {
-										Text(
+										UltraText(
 											text = stringResource(id = R.string.feature_infocenter_messages_send),
 											fontSize = 13.5.sp,
 											fontWeight = FontWeight.SemiBold,
-											color = if (sendEnabled) MiuixTheme.colorScheme.onPrimary else UltraPalette.textMuted(isDark),
+											color = if (sendEnabled) UltraTheme.colorScheme.onPrimary else UltraPalette.textMuted(isDark),
 										)
 									}
 								}
@@ -529,9 +528,9 @@ internal fun MessageDetailsCard(
 							val deleteInteraction = remember { MutableInteractionSource() }
 							val deleteBg by animateColorAsState(
 								targetValue = if (showDeleteConfirmation) {
-									MiuixTheme.colorScheme.error
+									UltraTheme.colorScheme.error
 								} else {
-									MiuixTheme.colorScheme.error.copy(alpha = 0.14f)
+									UltraTheme.colorScheme.error.copy(alpha = 0.14f)
 								},
 								animationSpec = tween(ultraDuration(180, speedScale)),
 								label = "deleteMsgBg",
@@ -545,7 +544,7 @@ internal fun MessageDetailsCard(
 									.background(deleteBg)
 									.ultraButtonEdgeGlow(
 										shape = deleteShape,
-										glowColor = MiuixTheme.colorScheme.error,
+										glowColor = UltraTheme.colorScheme.error,
 										isDark = isDark,
 										intensity = if (showDeleteConfirmation) 1.15f else 0.72f,
 									)
@@ -564,7 +563,7 @@ internal fun MessageDetailsCard(
 									}
 									.padding(vertical = 10.dp)
 							) {
-								Text(
+								UltraText(
 									text = stringResource(
 										id = if (showDeleteConfirmation) {
 											R.string.feature_infocenter_messages_confirm_delete
@@ -574,7 +573,7 @@ internal fun MessageDetailsCard(
 									),
 									fontSize = 13.5.sp,
 									fontWeight = FontWeight.SemiBold,
-									color = if (showDeleteConfirmation) MiuixTheme.colorScheme.onError else MiuixTheme.colorScheme.error,
+									color = if (showDeleteConfirmation) UltraTheme.colorScheme.onError else UltraTheme.colorScheme.error,
 								)
 							}
 						}

@@ -53,10 +53,10 @@ import com.sapuseven.untis.feature.infocenter.LocalInfoCenterContentPadding
 import com.sapuseven.untis.feature.infocenter.LocalInfoCenterScrollBehavior
 import com.sapuseven.untis.feature.infocenter.R
 import kotlinx.datetime.toJavaLocalDateTime
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.theme.MiuixTheme
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
+import com.sapuseven.untis.core.ui.common.UltraText
+import com.sapuseven.untis.core.ui.common.UltraTheme
 
 @Composable
 fun InfoCenterAbsences(uiState: AbsencesUiState) {
@@ -84,10 +84,10 @@ fun InfoCenterAbsences(uiState: AbsencesUiState) {
 					onSuccess = { absences ->
 						if (state.isEmpty) {
 							Box(Modifier.fillMaxSize().padding(infoPadding)) {
-								Text(
+								UltraText(
 									text = stringResource(R.string.feature_infocenter_absences_empty),
-									style = MiuixTheme.textStyles.body1,
-									color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+									style = UltraTheme.textStyles.body1,
+									color = UltraTheme.colorScheme.onSurfaceVariantSummary,
 									textAlign = TextAlign.Center,
 									modifier = Modifier
 										.fillMaxWidth()
@@ -159,7 +159,7 @@ fun InfoCenterAbsences(uiState: AbsencesUiState) {
 															modifier = Modifier
 																.fillMaxWidth(animatedRatio)
 																.fillMaxHeight()
-																.background(MiuixTheme.colorScheme.primary)
+																.background(UltraTheme.colorScheme.primary)
 														)
 													}
 												}
@@ -179,7 +179,7 @@ fun InfoCenterAbsences(uiState: AbsencesUiState) {
 												)
 												TabularMetricText(
 													text = unexcusedCount.toString(),
-													color = if (unexcusedCount > 0) MiuixTheme.colorScheme.error else UltraPalette.textPrimary(isDark),
+													color = if (unexcusedCount > 0) UltraTheme.colorScheme.error else UltraPalette.textPrimary(isDark),
 													fontSize = 22.sp,
 													fontWeight = FontWeight.Bold,
 												)
@@ -228,7 +228,7 @@ private fun AbsenceItem(
 	modifier: Modifier = Modifier,
 ) {
 	val excused = item.excuse?.excused ?: false
-	val statusColor = if (excused) MiuixTheme.colorScheme.primary else MiuixTheme.colorScheme.error
+	val statusColor = if (excused) UltraTheme.colorScheme.primary else UltraTheme.colorScheme.error
 
 	InfoCenterCard(
 		modifier = modifier.fillMaxWidth(),
@@ -268,7 +268,7 @@ private fun AbsenceItem(
 				}
 			}
 
-			Text(
+			UltraText(
 				text = stringResource(
 					R.string.feature_infocenter_absence_reason,
 					if (item.absenceReason.isNotEmpty())
@@ -276,19 +276,19 @@ private fun AbsenceItem(
 					else
 						stringResource(R.string.feature_infocenter_absence_reason_unknown)
 				),
-				style = MiuixTheme.textStyles.body2,
+				style = UltraTheme.textStyles.body2,
 				color = UltraPalette.textSecondary(isDark),
 			)
 
 			if (item.text.isNotBlank()) {
-				Text(
+				UltraText(
 					text = item.text,
-					style = MiuixTheme.textStyles.body2,
+					style = UltraTheme.textStyles.body2,
 					color = UltraPalette.textPrimary(isDark),
 				)
 			}
 
-			Text(
+			UltraText(
 				text = item.excuse?.text?.let {
 					stringResource(
 						if (excused)

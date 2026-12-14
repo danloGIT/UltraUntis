@@ -28,17 +28,12 @@ import com.sapuseven.untis.core.ui.common.UltraGlassScaffold
 import com.sapuseven.untis.core.ui.common.UltraGlassTopAppBar
 import com.sapuseven.untis.core.ui.functional.None
 import com.sapuseven.untis.feature.timetable.R
-import top.yukonga.miuix.kmp.basic.Card
-import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.IconButton
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.ContactsCircle
-import top.yukonga.miuix.kmp.icon.glass.Add
-import top.yukonga.miuix.kmp.icon.glass.Close
-import top.yukonga.miuix.kmp.icon.glass.Delete
-import top.yukonga.miuix.kmp.icon.glass.Info
-import top.yukonga.miuix.kmp.theme.MiuixTheme
+import com.sapuseven.untis.core.ui.common.UltraCard
+import com.sapuseven.untis.core.ui.common.UltraIcon
+import com.sapuseven.untis.core.ui.common.UltraIconButton
+import com.sapuseven.untis.core.ui.common.UltraIcons
+import com.sapuseven.untis.core.ui.common.UltraText
+import com.sapuseven.untis.core.ui.common.UltraTheme
 
 @Composable
 fun UserListDialogContent(
@@ -56,10 +51,10 @@ fun UserListDialogContent(
 				expandable = false,
 				navigationIcon = {
 					UltraGlassIconButton(onClick = onBackClick) {
-						Icon(
-							imageVector = MiuixIcons.Glass.Close,
+						UltraIcon(
+							imageVector = UltraIcons.Close,
 							contentDescription = stringResource(id = R.string.feature_timetable_close),
-							tint = MiuixTheme.colorScheme.onSurface
+							tint = UltraTheme.colorScheme.onSurface
 						)
 					}
 				}
@@ -78,31 +73,31 @@ fun UserListDialogContent(
 			)
 		) {
 			item {
-				Card(modifier = Modifier.fillMaxWidth()) {
+				UltraCard(modifier = Modifier.fillMaxWidth()) {
 					Row(
 						verticalAlignment = Alignment.CenterVertically,
 						modifier = Modifier
 							.fillMaxWidth()
 							.padding(16.dp)
 					) {
-						Icon(
-							imageVector = MiuixIcons.Glass.Info,
+						UltraIcon(
+							imageVector = UltraIcons.Info,
 							contentDescription = null,
-							tint = MiuixTheme.colorScheme.primary,
+							tint = UltraTheme.colorScheme.primary,
 							modifier = Modifier.size(22.dp)
 						)
 						Spacer(Modifier.width(12.dp))
-						Text(
+						UltraText(
 							text = stringResource(R.string.feature_timetable_user_edit_hint),
-							style = MiuixTheme.textStyles.body2,
-							color = MiuixTheme.colorScheme.onSurfaceVariantSummary
+							style = UltraTheme.textStyles.body2,
+							color = UltraTheme.colorScheme.onSurfaceVariantSummary
 						)
 					}
 				}
 			}
 
 			items(uiState.users, key = { it.id }) { user ->
-				Card(
+				UltraCard(
 					modifier = Modifier
 						.fillMaxWidth()
 						.animateItem()
@@ -114,31 +109,31 @@ fun UserListDialogContent(
 							.clickable { onUserEdit(user.id) }
 							.padding(horizontal = 16.dp, vertical = 14.dp)
 					) {
-						Icon(
-							imageVector = MiuixIcons.ContactsCircle,
+						UltraIcon(
+							imageVector = UltraIcons.ContactsCircle,
 							contentDescription = null,
-							tint = MiuixTheme.colorScheme.primary,
+							tint = UltraTheme.colorScheme.primary,
 							modifier = Modifier.size(24.dp)
 						)
 						Spacer(Modifier.width(14.dp))
 						Column(modifier = Modifier.weight(1f)) {
-							Text(
+							UltraText(
 								text = user.displayName,
-								style = MiuixTheme.textStyles.body1,
+								style = UltraTheme.textStyles.body1,
 								fontWeight = FontWeight.Medium,
-								color = MiuixTheme.colorScheme.onSurface
+								color = UltraTheme.colorScheme.onSurface
 							)
-							Text(
+							UltraText(
 								text = user.school.displayName,
-								style = MiuixTheme.textStyles.body2,
-								color = MiuixTheme.colorScheme.onSurfaceVariantSummary
+								style = UltraTheme.textStyles.body2,
+								color = UltraTheme.colorScheme.onSurfaceVariantSummary
 							)
 						}
-						IconButton(onClick = { onUserDelete(user.id) }) {
-							Icon(
-								imageVector = MiuixIcons.Glass.Delete,
+						UltraIconButton(onClick = { onUserDelete(user.id) }) {
+							UltraIcon(
+								imageVector = UltraIcons.Delete,
 								contentDescription = stringResource(id = R.string.feature_timetable_delete),
-								tint = MiuixTheme.colorScheme.error
+								tint = UltraTheme.colorScheme.error
 							)
 						}
 					}
@@ -146,7 +141,7 @@ fun UserListDialogContent(
 			}
 
 			item(key = 0) {
-				Card(
+				UltraCard(
 					modifier = Modifier
 						.fillMaxWidth()
 						.animateItem()
@@ -158,18 +153,18 @@ fun UserListDialogContent(
 							.clickable { onUserEdit(null) }
 							.padding(horizontal = 16.dp, vertical = 16.dp)
 					) {
-						Icon(
-							imageVector = MiuixIcons.Glass.Add,
+						UltraIcon(
+							imageVector = UltraIcons.Add,
 							contentDescription = null,
-							tint = MiuixTheme.colorScheme.primary,
+							tint = UltraTheme.colorScheme.primary,
 							modifier = Modifier.size(22.dp)
 						)
 						Spacer(Modifier.width(14.dp))
-						Text(
+						UltraText(
 							text = stringResource(id = R.string.feature_timetable_user_add),
-							style = MiuixTheme.textStyles.body1,
+							style = UltraTheme.textStyles.body1,
 							fontWeight = FontWeight.SemiBold,
-							color = MiuixTheme.colorScheme.primary
+							color = UltraTheme.colorScheme.primary
 						)
 					}
 				}

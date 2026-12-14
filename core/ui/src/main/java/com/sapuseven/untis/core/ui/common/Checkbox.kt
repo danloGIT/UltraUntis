@@ -18,7 +18,6 @@ import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import io.github.suqi8.coui.kmp.basic.Checkbox
-import io.github.suqi8.coui.kmp.basic.CheckboxColors
 import io.github.suqi8.coui.kmp.basic.CheckboxDefaults
 import io.github.suqi8.coui.kmp.basic.Text
 
@@ -29,9 +28,17 @@ fun LabeledCheckbox(
 	modifier: Modifier = Modifier,
 	enabled: Boolean = true,
 	interactionSource: MutableInteractionSource = remember { MutableInteractionSource() },
-	colors: CheckboxColors = CheckboxDefaults.checkboxColors(),
+	colors: UltraCheckboxColors = UltraCheckboxDefaults.checkboxColors(),
 	label: (@Composable () -> Unit),
 ) {
+	val couiColors = CheckboxDefaults.checkboxColors(
+		checkedForegroundColor = colors.checkedForegroundColor,
+		disabledCheckedForegroundColor = colors.disabledCheckedForegroundColor,
+		checkedBackgroundColor = colors.checkedBackgroundColor,
+		uncheckedBackgroundColor = colors.uncheckedBackgroundColor,
+		disabledCheckedBackgroundColor = colors.disabledCheckedBackgroundColor,
+		disabledUncheckedBackgroundColor = colors.disabledUncheckedBackgroundColor,
+	)
 	Row(
 		horizontalArrangement = Arrangement.Start,
 		verticalAlignment = Alignment.CenterVertically,
@@ -47,7 +54,7 @@ fun LabeledCheckbox(
 			state = ToggleableState(checked),
 			onClick = onCheckedChange?.let { callback -> { callback(!checked) } },
 			enabled = enabled,
-			colors = colors
+			colors = couiColors
 		)
 
 		Box(modifier = Modifier.disabled(!enabled)) {

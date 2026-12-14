@@ -65,17 +65,16 @@ import com.sapuseven.untis.core.ui.functional.bottomInsets
 import com.sapuseven.untis.feature.timetable.R
 import kotlinx.datetime.toJavaLocalDate
 import kotlinx.datetime.toJavaLocalDateTime
-import top.yukonga.miuix.kmp.basic.Card
-import top.yukonga.miuix.kmp.basic.HorizontalDivider
-import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.IconButton
-import top.yukonga.miuix.kmp.basic.Surface
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.glass.Close
-import top.yukonga.miuix.kmp.theme.MiuixTheme
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
+import com.sapuseven.untis.core.ui.common.UltraCard
+import com.sapuseven.untis.core.ui.common.UltraHorizontalDivider
+import com.sapuseven.untis.core.ui.common.UltraIcon
+import com.sapuseven.untis.core.ui.common.UltraIconButton
+import com.sapuseven.untis.core.ui.common.UltraIcons
+import com.sapuseven.untis.core.ui.common.UltraSurface
+import com.sapuseven.untis.core.ui.common.UltraText
+import com.sapuseven.untis.core.ui.common.UltraTheme
 
 @OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
@@ -97,10 +96,10 @@ internal fun PeriodDetailsScreen(
 				expandable = false,
 				navigationIcon = {
 					UltraGlassIconButton(onClick = onBackClick) {
-						Icon(
-							imageVector = MiuixIcons.Glass.Close,
+						UltraIcon(
+							imageVector = UltraIcons.Close,
 							contentDescription = stringResource(id = com.sapuseven.untis.core.ui.R.string.core_ui_action_close),
-							tint = MiuixTheme.colorScheme.onSurface
+							tint = UltraTheme.colorScheme.onSurface
 						)
 					}
 				}
@@ -114,11 +113,11 @@ internal fun PeriodDetailsScreen(
 			animatedVisibilityScope = animatedVisibilityScope
 		)
 	) { paddingValues ->
-		Surface(
+		UltraSurface(
 			modifier = Modifier
 				.fillMaxSize()
 				.padding(paddingValues),
-			color = MiuixTheme.colorScheme.surface,
+			color = UltraTheme.colorScheme.surface,
 		) {
 			Column(
 				horizontalAlignment = Alignment.CenterHorizontally,
@@ -140,8 +139,8 @@ internal fun PeriodDetailsScreen(
 				if (uiState.periods.size > 1) {
 					HorizontalPagerIndicator(
 						pagerState = pagerState,
-						activeColor = MiuixTheme.colorScheme.primary,
-						inactiveColor = MiuixTheme.colorScheme.onSurface.copy(alpha = 0.3f),
+						activeColor = UltraTheme.colorScheme.primary,
+						inactiveColor = UltraTheme.colorScheme.onSurface.copy(alpha = 0.3f),
 						modifier = Modifier
 							.align(Alignment.CenterHorizontally)
 							.padding(16.dp)
@@ -190,37 +189,37 @@ private fun TimetableItemDetailsDialogPage(
 			.padding(horizontal = 16.dp)
 			.bottomInsets()
 	) {
-		Icon(
+		UltraIcon(
 			painter = painterResource(com.sapuseven.untis.core.ui.R.drawable.core_ui_subject),
 			contentDescription = null,
-			tint = MiuixTheme.colorScheme.primary,
+			tint = UltraTheme.colorScheme.primary,
 			modifier = Modifier
 				.padding(top = 24.dp, bottom = 10.dp)
 				.size(48.dp)
 		)
 
-		Text(
+		UltraText(
 			text = title,
-			style = MiuixTheme.textStyles.title2,
+			style = UltraTheme.textStyles.title2,
 			fontWeight = FontWeight.Bold,
 			textAlign = TextAlign.Center,
-			color = MiuixTheme.colorScheme.onBackground,
+			color = UltraTheme.colorScheme.onBackground,
 			modifier = Modifier.padding(horizontal = 8.dp)
 		)
 
-		Text(
+		UltraText(
 			text = time,
-			style = MiuixTheme.textStyles.subtitle,
-			color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+			style = UltraTheme.textStyles.subtitle,
+			color = UltraTheme.colorScheme.onSurfaceVariantSummary,
 			modifier = Modifier.padding(top = 6.dp)
 		)
 
-		HorizontalDivider(
-			color = MiuixTheme.colorScheme.dividerLine,
+		UltraHorizontalDivider(
+			color = UltraTheme.colorScheme.dividerLine,
 			modifier = Modifier.padding(vertical = 20.dp)
 		)
 
-		Card(
+		UltraCard(
 			insideMargin = PaddingValues(vertical = 4.dp),
 			modifier = Modifier.fillMaxWidth()
 		) {
@@ -230,10 +229,10 @@ private fun TimetableItemDetailsDialogPage(
 					onElementClick = { onElementClick(it) },
 					useLongName = true,
 					icon = {
-						Icon(
+						UltraIcon(
 							painter = painterResource(id = com.sapuseven.untis.core.ui.R.drawable.core_ui_teachers),
 							contentDescription = stringResource(id = R.string.feature_timetable_teachers),
-							tint = MiuixTheme.colorScheme.onSurface,
+							tint = UltraTheme.colorScheme.onSurface,
 							modifier = Modifier.size(22.dp)
 						)
 					}
@@ -243,10 +242,10 @@ private fun TimetableItemDetailsDialogPage(
 					elements = period.classes,
 					onElementClick = { onElementClick(it) },
 					icon = {
-						Icon(
+						UltraIcon(
 							painter = painterResource(id = com.sapuseven.untis.core.ui.R.drawable.core_ui_classes),
 							contentDescription = stringResource(id = R.string.feature_timetable_classes),
-							tint = MiuixTheme.colorScheme.onSurface,
+							tint = UltraTheme.colorScheme.onSurface,
 							modifier = Modifier.size(22.dp)
 						)
 					}
@@ -256,10 +255,10 @@ private fun TimetableItemDetailsDialogPage(
 					elements = period.rooms,
 					onElementClick = { onElementClick(it) },
 					icon = {
-						Icon(
+						UltraIcon(
 							painter = painterResource(id = com.sapuseven.untis.core.ui.R.drawable.core_ui_rooms),
 							contentDescription = stringResource(id = R.string.feature_timetable_rooms),
-							tint = MiuixTheme.colorScheme.onSurface,
+							tint = UltraTheme.colorScheme.onSurface,
 							modifier = Modifier.size(22.dp)
 						)
 					}
@@ -269,18 +268,18 @@ private fun TimetableItemDetailsDialogPage(
 					SelectionContainer {
 						PeriodDetailRow(
 							leadingContent = {
-								Icon(
+								UltraIcon(
 									painter = painterResource(id = R.drawable.feature_timetable_info),
 									contentDescription = stringResource(id = R.string.feature_timetable_lesson_info),
-									tint = MiuixTheme.colorScheme.onSurface,
+									tint = UltraTheme.colorScheme.onSurface,
 									modifier = Modifier.size(22.dp)
 								)
 							},
 							headlineContent = {
-								Text(
+								UltraText(
 									text = infoText.text,
-									style = MiuixTheme.textStyles.body1,
-									color = MiuixTheme.colorScheme.onSurface
+									style = UltraTheme.textStyles.body1,
+									color = UltraTheme.colorScheme.onSurface
 								)
 							}
 						)
@@ -291,25 +290,25 @@ private fun TimetableItemDetailsDialogPage(
 					val endDate = homeWork.endDate
 					PeriodDetailRow(
 						leadingContent = {
-							Icon(
+							UltraIcon(
 								painter = painterResource(id = R.drawable.infocenter_homework),
 								contentDescription = stringResource(id = R.string.feature_timetable_homework),
-								tint = MiuixTheme.colorScheme.onSurface,
+								tint = UltraTheme.colorScheme.onSurface,
 								modifier = Modifier.size(22.dp)
 							)
 						},
 						headlineContent = {
 							ClickableUrlText(
 								text = homeWork.text,
-								style = MiuixTheme.textStyles.body1.copy(
-									color = MiuixTheme.colorScheme.onSurface
+								style = UltraTheme.textStyles.body1.copy(
+									color = UltraTheme.colorScheme.onSurface
 								)
 							) {
 								uriHandler.openUri(it)
 							}
 						},
 						supportingContent = {
-							Text(
+							UltraText(
 								text = stringResource(
 									id = R.string.feature_timetable_homeworks_due_time,
 									endDate.toJavaLocalDate().format(
@@ -318,17 +317,17 @@ private fun TimetableItemDetailsDialogPage(
 										)
 									)
 								),
-								style = MiuixTheme.textStyles.body2,
-								color = MiuixTheme.colorScheme.onSurfaceVariantSummary
+								style = UltraTheme.textStyles.body2,
+								color = UltraTheme.colorScheme.onSurfaceVariantSummary
 							)
 						},
 						trailingContent = if (homeWork.attachments.isNotEmpty()) {
 							{
-								IconButton(onClick = { attachmentsDialog = homeWork.attachments }) {
-									Icon(
+								UltraIconButton(onClick = { attachmentsDialog = homeWork.attachments }) {
+									UltraIcon(
 										painter = painterResource(id = R.drawable.infocenter_attachments),
 										contentDescription = stringResource(id = R.string.feature_timetable_infocenter_messages_attachments),
-										tint = MiuixTheme.colorScheme.primary
+										tint = UltraTheme.colorScheme.primary
 									)
 								}
 							}
@@ -339,27 +338,27 @@ private fun TimetableItemDetailsDialogPage(
 				period.exam?.also { exam ->
 					PeriodDetailRow(
 						leadingContent = {
-							Icon(
+							UltraIcon(
 								painter = painterResource(id = R.drawable.infocenter_exam),
 								contentDescription = stringResource(id = R.string.feature_timetable_exam),
-								tint = MiuixTheme.colorScheme.error,
+								tint = UltraTheme.colorScheme.error,
 								modifier = Modifier.size(22.dp)
 							)
 						},
 						headlineContent = {
-							Text(
+							UltraText(
 								text = exam.name ?: stringResource(id = R.string.feature_timetable_exam),
-								style = MiuixTheme.textStyles.body1,
+								style = UltraTheme.textStyles.body1,
 								fontWeight = FontWeight.SemiBold,
-								color = MiuixTheme.colorScheme.onSurface
+								color = UltraTheme.colorScheme.onSurface
 							)
 						},
 						supportingContent = exam.text?.let {
 							{
-								Text(
+								UltraText(
 									text = it,
-									style = MiuixTheme.textStyles.body2,
-									color = MiuixTheme.colorScheme.onSurfaceVariantSummary
+									style = UltraTheme.textStyles.body2,
+									color = UltraTheme.colorScheme.onSurfaceVariantSummary
 								)
 							}
 						}
@@ -369,27 +368,27 @@ private fun TimetableItemDetailsDialogPage(
 				if (period.onlinePeriod == true) {
 					PeriodDetailRow(
 						leadingContent = {
-							Icon(
+							UltraIcon(
 								painter = painterResource(id = R.drawable.feature_timetable_lesson_online),
 								contentDescription = stringResource(id = R.string.feature_timetable_lesson_info),
-								tint = MiuixTheme.colorScheme.onSurface,
+								tint = UltraTheme.colorScheme.onSurface,
 								modifier = Modifier.size(22.dp)
 							)
 						},
 						headlineContent = {
-							Text(
+							UltraText(
 								text = stringResource(R.string.feature_timetable_lesson_online),
-								style = MiuixTheme.textStyles.body1,
-								color = MiuixTheme.colorScheme.onSurface
+								style = UltraTheme.textStyles.body1,
+								color = UltraTheme.colorScheme.onSurface
 							)
 						},
 						trailingContent = period.onlinePeriodLink?.let { link ->
 							{
-								IconButton(onClick = { uriHandler.openUri(link) }) {
-									Icon(
+								UltraIconButton(onClick = { uriHandler.openUri(link) }) {
+									UltraIcon(
 										painter = painterResource(id = R.drawable.feature_timetable_open_in_new),
 										contentDescription = stringResource(R.string.feature_timetable_open_link),
-										tint = MiuixTheme.colorScheme.primary
+										tint = UltraTheme.colorScheme.primary
 									)
 								}
 							}
@@ -456,12 +455,12 @@ private fun TimetableItemDetailsDialogElement(
 					horizontalArrangement = Arrangement.spacedBy(8.dp)
 				) {
 					elements.forEach { element ->
-						Text(
+						UltraText(
 							text = if (useLongName) element.longName else element.shortName,
-							style = MiuixTheme.textStyles.body1.let {
+							style = UltraTheme.textStyles.body1.let {
 								if (element.replaced) it.copy(textDecoration = TextDecoration.LineThrough) else it
 							},
-							color = MiuixTheme.colorScheme.onSurface,
+							color = UltraTheme.colorScheme.onSurface,
 							modifier = Modifier
 								.clip(RoundedCornerShape(50))
 								.clickable { onElementClick(element) }

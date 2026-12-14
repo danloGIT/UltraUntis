@@ -24,10 +24,10 @@ import com.sapuseven.untis.core.model.timetable.Attachment
 import com.sapuseven.untis.core.ui.R
 import com.sapuseven.untis.core.ui.common.UltraButtonDefaults
 import com.sapuseven.untis.core.ui.common.UltraDialog
+import com.sapuseven.untis.core.ui.common.UltraTextButton
 import com.sapuseven.untis.core.ui.common.UltraTheme
 import io.github.suqi8.coui.kmp.basic.Icon
 import io.github.suqi8.coui.kmp.basic.Text
-import io.github.suqi8.coui.kmp.basic.TextButton
 
 @Composable
 fun AttachmentsDialog(
@@ -79,7 +79,7 @@ fun AttachmentsDialog(
 				}
 			}
 
-			TextButton(
+			UltraTextButton(
 				text = stringResource(id = R.string.all_close),
 				onClick = onDismiss,
 				colors = UltraButtonDefaults.textButtonColorsPrimary(),

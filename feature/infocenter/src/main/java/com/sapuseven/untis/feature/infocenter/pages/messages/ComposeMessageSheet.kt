@@ -53,13 +53,12 @@ import com.sapuseven.untis.core.ui.common.ultraButtonEdgeGlow
 import com.sapuseven.untis.core.ui.common.ultraPressScale
 import com.sapuseven.untis.feature.infocenter.R
 import kotlinx.coroutines.launch
-import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.IconButton
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TextField
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.glass.Close
-import top.yukonga.miuix.kmp.theme.MiuixTheme
+import com.sapuseven.untis.core.ui.common.UltraIcon
+import com.sapuseven.untis.core.ui.common.UltraIconButton
+import com.sapuseven.untis.core.ui.common.UltraIcons
+import com.sapuseven.untis.core.ui.common.UltraText
+import com.sapuseven.untis.core.ui.common.UltraTextField
+import com.sapuseven.untis.core.ui.common.UltraTheme
 
 @Composable
 internal fun ComposeMessageSheet(
@@ -131,9 +130,9 @@ internal fun ComposeMessageSheet(
 		onDismissRequest = onDismiss,
 		title = stringResource(id = R.string.feature_infocenter_messages_compose),
 		endAction = {
-			IconButton(onClick = onDismiss) {
-				Icon(
-					imageVector = MiuixIcons.Glass.Close,
+			UltraIconButton(onClick = onDismiss) {
+				UltraIcon(
+					imageVector = UltraIcons.Close,
 					contentDescription = stringResource(id = R.string.feature_infocenter_close),
 					tint = UltraPalette.textPrimary(isDark),
 				)
@@ -152,14 +151,14 @@ internal fun ComposeMessageSheet(
 			if (!displayError.isNullOrBlank()) {
 				UltraSurfaceCard(
 					cornerRadius = 12.dp,
-					backgroundColor = MiuixTheme.colorScheme.error.copy(alpha = 0.14f),
+					backgroundColor = UltraTheme.colorScheme.error.copy(alpha = 0.14f),
 					insideMargin = PaddingValues(12.dp),
 					modifier = Modifier.fillMaxWidth()
 				) {
-					Text(
+					UltraText(
 						text = displayError,
 						fontSize = 13.sp,
-						color = MiuixTheme.colorScheme.error,
+						color = UltraTheme.colorScheme.error,
 					)
 				}
 			}
@@ -170,7 +169,7 @@ internal fun ComposeMessageSheet(
 					horizontalArrangement = Arrangement.SpaceBetween,
 					modifier = Modifier.fillMaxWidth()
 				) {
-					Text(
+					UltraText(
 						text = stringResource(id = R.string.feature_infocenter_messages_recipients),
 						fontSize = 12.sp,
 						fontWeight = FontWeight.Medium,
@@ -181,7 +180,7 @@ internal fun ComposeMessageSheet(
 					}
 				}
 
-				TextField(
+				UltraTextField(
 					value = searchQuery,
 					onValueChange = { searchQuery = it },
 					label = stringResource(id = R.string.feature_infocenter_messages_recipients_search),
@@ -192,7 +191,7 @@ internal fun ComposeMessageSheet(
 				)
 
 				if (filteredRecipients.isEmpty() && !isLoadingRecipients) {
-					Text(
+					UltraText(
 						text = stringResource(id = R.string.feature_infocenter_messages_recipients_empty),
 						fontSize = 12.5.sp,
 						color = UltraPalette.textMuted(isDark),
@@ -212,12 +211,12 @@ internal fun ComposeMessageSheet(
 								modifier = Modifier
 									.clip(chipShape)
 									.background(
-										if (selected) MiuixTheme.colorScheme.primary
+										if (selected) UltraTheme.colorScheme.primary
 										else UltraPalette.raised(isDark)
 									)
 									.border(
 										width = 1.dp,
-										color = if (selected) MiuixTheme.colorScheme.primary else UltraPalette.hairline(isDark),
+										color = if (selected) UltraTheme.colorScheme.primary else UltraPalette.hairline(isDark),
 										shape = chipShape,
 									)
 									.clickable {
@@ -226,19 +225,19 @@ internal fun ComposeMessageSheet(
 									}
 									.padding(horizontal = 12.dp, vertical = 8.dp)
 							) {
-								Text(
+								UltraText(
 									text = person.displayName,
 									fontSize = 13.sp,
 									fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
-									color = if (selected) MiuixTheme.colorScheme.onPrimary else UltraPalette.textPrimary(isDark),
+									color = if (selected) UltraTheme.colorScheme.onPrimary else UltraPalette.textPrimary(isDark),
 									maxLines = 1,
 									overflow = TextOverflow.Ellipsis,
 								)
 								person.subtitle?.let { sub ->
-									Text(
+									UltraText(
 										text = sub,
 										fontSize = 11.sp,
-										color = if (selected) MiuixTheme.colorScheme.onPrimary.copy(alpha = 0.8f) else UltraPalette.textMuted(isDark),
+										color = if (selected) UltraTheme.colorScheme.onPrimary.copy(alpha = 0.8f) else UltraPalette.textMuted(isDark),
 										maxLines = 1,
 										overflow = TextOverflow.Ellipsis,
 									)
@@ -249,7 +248,7 @@ internal fun ComposeMessageSheet(
 				}
 			}
 
-			TextField(
+			UltraTextField(
 				value = subject,
 				onValueChange = { subject = it },
 				label = stringResource(id = R.string.feature_infocenter_messages_subject_hint),
@@ -259,7 +258,7 @@ internal fun ComposeMessageSheet(
 				modifier = Modifier.fillMaxWidth(),
 			)
 
-			TextField(
+			UltraTextField(
 				value = body,
 				onValueChange = { body = it },
 				label = stringResource(id = R.string.feature_infocenter_messages_body_hint),
@@ -295,20 +294,20 @@ internal fun ComposeMessageSheet(
 					verticalAlignment = Alignment.CenterVertically,
 					horizontalArrangement = Arrangement.spacedBy(8.dp),
 				) {
-					Icon(
+					UltraIcon(
 						painter = painterResource(id = R.drawable.feature_infocenter_attachments),
 						contentDescription = null,
-						tint = MiuixTheme.colorScheme.primary,
+						tint = UltraTheme.colorScheme.primary,
 						modifier = Modifier.size(18.dp),
 					)
-					Text(
+					UltraText(
 						text = stringResource(id = R.string.feature_infocenter_messages_attach_files),
 						fontSize = 14.sp,
 						fontWeight = FontWeight.Medium,
 						color = UltraPalette.textPrimary(isDark),
 					)
 				}
-				Text(
+				UltraText(
 					text = "${attachedFiles.size}/$effectiveMaxCount",
 					fontSize = 12.sp,
 					fontWeight = FontWeight.Medium,
@@ -335,7 +334,7 @@ internal fun ComposeMessageSheet(
 						.background(UltraPalette.raised(isDark))
 						.padding(horizontal = 14.dp, vertical = 10.dp)
 				) {
-					Text(
+					UltraText(
 						text = stringResource(id = R.string.feature_infocenter_messages_allow_replies),
 						fontSize = 14.sp,
 						fontWeight = FontWeight.Medium,
@@ -358,12 +357,12 @@ internal fun ComposeMessageSheet(
 					.height(48.dp)
 					.clip(sendShape)
 					.background(
-						if (canSubmit) MiuixTheme.colorScheme.primary
+						if (canSubmit) UltraTheme.colorScheme.primary
 						else UltraPalette.raised(isDark)
 					)
 					.ultraButtonEdgeGlow(
 						shape = sendShape,
-						glowColor = MiuixTheme.colorScheme.primary,
+						glowColor = UltraTheme.colorScheme.primary,
 						isDark = isDark,
 						enabled = canSubmit,
 						intensity = if (canSubmit) 1.15f else 0.35f,
@@ -379,7 +378,7 @@ internal fun ComposeMessageSheet(
 						horizontalArrangement = Arrangement.spacedBy(8.dp),
 					) {
 						SmallCircularProgressIndicator(modifier = Modifier.size(16.dp))
-						Text(
+						UltraText(
 							text = stringResource(id = R.string.feature_infocenter_messages_send),
 							fontSize = 15.sp,
 							fontWeight = FontWeight.SemiBold,
@@ -387,11 +386,11 @@ internal fun ComposeMessageSheet(
 						)
 					}
 				} else {
-					Text(
+					UltraText(
 						text = stringResource(id = R.string.feature_infocenter_messages_send),
 						fontSize = 15.sp,
 						fontWeight = FontWeight.SemiBold,
-						color = if (canSubmit) MiuixTheme.colorScheme.onPrimary else UltraPalette.textMuted(isDark),
+						color = if (canSubmit) UltraTheme.colorScheme.onPrimary else UltraPalette.textMuted(isDark),
 					)
 				}
 			}

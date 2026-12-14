@@ -48,20 +48,15 @@ import com.sapuseven.untis.core.ui.common.UltraSurfaceCard
 import com.sapuseven.untis.core.ui.common.rememberUltraHaptics
 import com.sapuseven.untis.core.ui.dev.DemoDataMasker
 import com.sapuseven.untis.core.ui.dialogs.ElementPickerDialogFullscreen
-import top.yukonga.miuix.kmp.basic.ButtonDefaults
-import top.yukonga.miuix.kmp.basic.HorizontalDivider
-import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.IconButton
-import top.yukonga.miuix.kmp.basic.SmallTitle
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TextButton
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Ok
-import top.yukonga.miuix.kmp.icon.glass.Add
-import top.yukonga.miuix.kmp.icon.glass.Close
-import top.yukonga.miuix.kmp.icon.glass.Delete
-import top.yukonga.miuix.kmp.icon.glass.Edit
-import top.yukonga.miuix.kmp.theme.MiuixTheme
+import com.sapuseven.untis.core.ui.common.UltraButtonDefaults
+import com.sapuseven.untis.core.ui.common.UltraHorizontalDivider
+import com.sapuseven.untis.core.ui.common.UltraIcon
+import com.sapuseven.untis.core.ui.common.UltraIconButton
+import com.sapuseven.untis.core.ui.common.UltraIcons
+import com.sapuseven.untis.core.ui.common.UltraSmallTitle
+import com.sapuseven.untis.core.ui.common.UltraText
+import com.sapuseven.untis.core.ui.common.UltraTextButton
+import com.sapuseven.untis.core.ui.common.UltraTheme
 
 @Composable
 internal fun TimetableSwitcherSheet(
@@ -85,9 +80,9 @@ internal fun TimetableSwitcherSheet(
 		onDismissRequest = onDismiss,
 		title = stringResource(id = R.string.feature_timetable_navigation_timetables),
 		endAction = {
-			IconButton(onClick = onDismiss) {
-				Icon(
-					imageVector = MiuixIcons.Glass.Close,
+			UltraIconButton(onClick = onDismiss) {
+				UltraIcon(
+					imageVector = UltraIcons.Close,
 					contentDescription = stringResource(id = R.string.feature_timetable_close),
 					tint = UltraPalette.textPrimary(isDark)
 				)
@@ -102,7 +97,7 @@ internal fun TimetableSwitcherSheet(
 				.navigationBarsPadding()
 				.padding(bottom = 8.dp)
 		) {
-			SmallTitle(
+			UltraSmallTitle(
 				text = stringResource(id = R.string.feature_timetable_favourites),
 				insideMargin = PaddingValues(horizontal = 4.dp, vertical = 4.dp)
 			)
@@ -124,7 +119,7 @@ internal fun TimetableSwitcherSheet(
 				)
 
 				bookmarks.forEach { bookmark ->
-					HorizontalDivider(
+					UltraHorizontalDivider(
 						color = UltraPalette.hairline(isDark),
 						modifier = Modifier.padding(horizontal = 16.dp)
 					)
@@ -144,9 +139,9 @@ internal fun TimetableSwitcherSheet(
 						selected = !currentElementIsPersonal && currentElement?.equals(bookmark) == true,
 						isDark = isDark,
 						trailingContent = {
-							IconButton(onClick = { onDeleteBookmark(bookmark) }) {
-								Icon(
-									imageVector = MiuixIcons.Glass.Delete,
+							UltraIconButton(onClick = { onDeleteBookmark(bookmark) }) {
+								UltraIcon(
+									imageVector = UltraIcons.Delete,
 									contentDescription = stringResource(id = R.string.feature_timetable_delete),
 									tint = UltraPalette.textMuted(isDark),
 									modifier = Modifier.size(18.dp)
@@ -160,7 +155,7 @@ internal fun TimetableSwitcherSheet(
 					)
 				}
 
-				HorizontalDivider(
+				UltraHorizontalDivider(
 					color = UltraPalette.hairline(isDark),
 					modifier = Modifier.padding(horizontal = 16.dp)
 				)
@@ -181,24 +176,24 @@ internal fun TimetableSwitcherSheet(
 							.clip(SquircleShape(8.dp))
 							.background(UltraPalette.raised(isDark))
 					) {
-						Icon(
-							imageVector = MiuixIcons.Glass.Add,
+						UltraIcon(
+							imageVector = UltraIcons.Add,
 							contentDescription = null,
-							tint = MiuixTheme.colorScheme.primary,
+							tint = UltraTheme.colorScheme.primary,
 							modifier = Modifier.size(18.dp)
 						)
 					}
 					Spacer(Modifier.width(12.dp))
-					Text(
+					UltraText(
 						text = stringResource(id = R.string.feature_timetable_add_bookmark),
 						fontSize = 14.sp,
 						fontWeight = FontWeight.Medium,
-						color = MiuixTheme.colorScheme.primary
+						color = UltraTheme.colorScheme.primary
 					)
 				}
 			}
 
-			SmallTitle(
+			UltraSmallTitle(
 				text = stringResource(id = R.string.feature_timetable_navigation_timetables),
 				insideMargin = PaddingValues(horizontal = 4.dp, vertical = 4.dp)
 			)
@@ -239,7 +234,7 @@ internal fun TimetableSwitcherSheet(
 				)
 			}
 
-			Text(
+			UltraText(
 				text = lastSyncLabel,
 				style = TextStyle(fontFeatureSettings = "tnum", fontSize = 12.sp),
 				color = UltraPalette.textMuted(isDark),
@@ -268,9 +263,9 @@ internal fun TimetableProfileSheet(
 		onDismissRequest = onDismiss,
 		title = stringResource(id = com.sapuseven.untis.core.ui.R.string.core_ui_profiles_show),
 		endAction = {
-			IconButton(onClick = onDismiss) {
-				Icon(
-					imageVector = MiuixIcons.Glass.Close,
+			UltraIconButton(onClick = onDismiss) {
+				UltraIcon(
+					imageVector = UltraIcons.Close,
 					contentDescription = stringResource(id = R.string.feature_timetable_close),
 					tint = UltraPalette.textPrimary(isDark)
 				)
@@ -292,7 +287,7 @@ internal fun TimetableProfileSheet(
 			) {
 				userList.forEachIndexed { idx, user ->
 					if (idx > 0) {
-						HorizontalDivider(
+						UltraHorizontalDivider(
 							color = UltraPalette.hairline(isDark),
 							modifier = Modifier.padding(horizontal = 16.dp)
 						)
@@ -318,19 +313,19 @@ internal fun TimetableProfileSheet(
 								.size(32.dp)
 								.clip(CircleShape)
 								.background(
-									if (isSelected) MiuixTheme.colorScheme.primary
+									if (isSelected) UltraTheme.colorScheme.primary
 									else UltraPalette.raised(isDark)
 								)
 						) {
-							Text(
+							UltraText(
 								text = initial,
 								fontSize = 13.sp,
 								fontWeight = FontWeight.SemiBold,
-								color = if (isSelected) MiuixTheme.colorScheme.onPrimary else UltraPalette.textPrimary(isDark)
+								color = if (isSelected) UltraTheme.colorScheme.onPrimary else UltraPalette.textPrimary(isDark)
 							)
 						}
 						Spacer(Modifier.width(12.dp))
-						Text(
+						UltraText(
 							text = rowDisplayName,
 							fontSize = 15.sp,
 							fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
@@ -338,10 +333,10 @@ internal fun TimetableProfileSheet(
 							modifier = Modifier.weight(1f)
 						)
 						if (isSelected) {
-							Icon(
-								imageVector = MiuixIcons.Ok,
+							UltraIcon(
+								imageVector = UltraIcons.Ok,
 								contentDescription = null,
-								tint = MiuixTheme.colorScheme.primary,
+								tint = UltraTheme.colorScheme.primary,
 								modifier = Modifier.size(18.dp)
 							)
 						}
@@ -370,14 +365,14 @@ internal fun TimetableProfileSheet(
 							.clip(SquircleShape(8.dp))
 							.background(UltraPalette.raised(isDark))
 					) {
-						Icon(
-							imageVector = MiuixIcons.Glass.Edit,
+						UltraIcon(
+							imageVector = UltraIcons.Edit,
 							contentDescription = null,
 							tint = UltraPalette.textSecondary(isDark),
 							modifier = Modifier.size(18.dp)
 						)
 					}
-					Text(
+					UltraText(
 						text = stringResource(id = com.sapuseven.untis.core.ui.R.string.core_ui_userlist),
 						fontSize = 15.sp,
 						fontWeight = FontWeight.Medium,
@@ -410,9 +405,9 @@ internal fun TimetablePickerOverlays(
 	) {
 		ElementPickerDialogFullscreen(
 			title = {
-				Text(
+				UltraText(
 					text = stringResource(R.string.feature_timetable_elementpicker_timetable_select),
-					style = MiuixTheme.textStyles.title3,
+					style = UltraTheme.textStyles.title3,
 					fontWeight = FontWeight.SemiBold
 				)
 			},
@@ -431,9 +426,9 @@ internal fun TimetablePickerOverlays(
 	) {
 		ElementPickerDialogFullscreen(
 			title = {
-				Text(
+				UltraText(
 					text = stringResource(R.string.feature_timetable_add_bookmark),
-					style = MiuixTheme.textStyles.title3,
+					style = UltraTheme.textStyles.title3,
 					fontWeight = FontWeight.SemiBold
 				)
 			},
@@ -456,14 +451,14 @@ internal fun TimetablePickerOverlays(
 			horizontalArrangement = Arrangement.spacedBy(8.dp),
 			modifier = Modifier.fillMaxWidth()
 		) {
-			TextButton(
+			UltraTextButton(
 				text = stringResource(id = R.string.feature_timetable_cancel),
 				onClick = onDismissBookmarkDelete,
 				modifier = Modifier.weight(1f)
 			)
-			TextButton(
+			UltraTextButton(
 				text = stringResource(id = R.string.feature_timetable_delete),
-				colors = ButtonDefaults.textButtonColorsPrimary(),
+				colors = UltraButtonDefaults.textButtonColorsPrimary(),
 				onClick = {
 					bookmarkToDelete?.let(onConfirmBookmarkDelete)
 				},
@@ -494,12 +489,12 @@ private fun SwitcherSheetRow(
 			.padding(start = 16.dp, end = if (trailingContent != null) 6.dp else 16.dp, top = 12.dp, bottom = 12.dp)
 	) {
 		val labelColor by animateColorAsState(
-			targetValue = if (selected) MiuixTheme.colorScheme.primary else UltraPalette.textPrimary(isDark),
+			targetValue = if (selected) UltraTheme.colorScheme.primary else UltraPalette.textPrimary(isDark),
 			animationSpec = tween(220, easing = FastOutSlowInEasing),
 			label = "switcherItemColor",
 		)
 		val iconTint by animateColorAsState(
-			targetValue = if (selected) MiuixTheme.colorScheme.primary else UltraPalette.textSecondary(isDark),
+			targetValue = if (selected) UltraTheme.colorScheme.primary else UltraPalette.textSecondary(isDark),
 			animationSpec = tween(220, easing = FastOutSlowInEasing),
 			label = "switcherIconTint",
 		)
@@ -509,11 +504,11 @@ private fun SwitcherSheetRow(
 				.size(32.dp)
 				.clip(SquircleShape(8.dp))
 				.background(
-					if (selected) MiuixTheme.colorScheme.primary.copy(alpha = 0.16f)
+					if (selected) UltraTheme.colorScheme.primary.copy(alpha = 0.16f)
 					else UltraPalette.raised(isDark)
 				)
 		) {
-			Icon(
+			UltraIcon(
 				painter = painterResource(id = iconRes),
 				contentDescription = null,
 				tint = iconTint,
@@ -521,7 +516,7 @@ private fun SwitcherSheetRow(
 			)
 		}
 		Spacer(Modifier.width(12.dp))
-		Text(
+		UltraText(
 			text = label,
 			fontSize = 15.sp,
 			fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
@@ -530,10 +525,10 @@ private fun SwitcherSheetRow(
 		)
 		trailingContent?.invoke()
 		if (selected && trailingContent == null) {
-			Icon(
-				imageVector = MiuixIcons.Ok,
+			UltraIcon(
+				imageVector = UltraIcons.Ok,
 				contentDescription = null,
-				tint = MiuixTheme.colorScheme.primary,
+				tint = UltraTheme.colorScheme.primary,
 				modifier = Modifier.size(18.dp)
 			)
 		}
@@ -559,13 +554,13 @@ private fun DirectoryQuickCard(
 			verticalArrangement = Arrangement.spacedBy(6.dp),
 			modifier = Modifier.fillMaxWidth()
 		) {
-			Icon(
+			UltraIcon(
 				painter = painterResource(id = iconRes),
 				contentDescription = label,
 				tint = UltraPalette.textSecondary(isDark),
 				modifier = Modifier.size(20.dp)
 			)
-			Text(
+			UltraText(
 				text = label,
 				fontSize = 12.sp,
 				fontWeight = FontWeight.Medium,

@@ -22,10 +22,10 @@ import com.sapuseven.untis.core.ui.branding.LocalIsDarkTheme
 import kotlinx.datetime.Clock
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
-import top.yukonga.miuix.kmp.theme.MiuixTheme
 import java.time.LocalDate
 import java.time.LocalTime
 import kotlin.math.roundToInt
+import com.sapuseven.untis.core.ui.common.UltraTheme
 
 private class EventDataModifier(
 	val event: WeekViewEvent<*>,
@@ -51,7 +51,7 @@ fun <T> WeekViewContent(
 	indicatorColor: Color,
 	pastBackgroundColor: Color,
 	futureBackgroundColor: Color,
-	dividerColor: Color = MiuixTheme.colorScheme.dividerLine.copy(alpha = 0.42f),
+	dividerColor: Color = UltraTheme.colorScheme.dividerLine.copy(alpha = 0.42f),
 	dividerWidth: Float = 1f,
 	currentTime: kotlinx.datetime.LocalDateTime = Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault()),
 	sharedTransitionScope: SharedTransitionScope,
@@ -71,7 +71,7 @@ fun <T> WeekViewContent(
 	val isDark = LocalIsDarkTheme.current
 	val startXPx = with(density) { startPadding.toPx() }
 	val topOffsetPx = with(density) { topPadding.toPx() }
-	val todayColumnWash = MiuixTheme.colorScheme.primary.copy(alpha = if (isDark) 0.045f else 0.035f)
+	val todayColumnWash = UltraTheme.colorScheme.primary.copy(alpha = if (isDark) 0.045f else 0.035f)
 	val startMinutesOfDay = remember(startTime) { startTime.hour * 60 + startTime.minute }
 	val totalMinutes = remember(startMinutesOfDay, endTime) {
 		((endTime.hour * 60 + endTime.minute) - startMinutesOfDay).coerceAtLeast(60)

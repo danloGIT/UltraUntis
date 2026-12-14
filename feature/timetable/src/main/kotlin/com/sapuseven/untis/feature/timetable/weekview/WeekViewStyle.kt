@@ -7,8 +7,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
-import top.yukonga.miuix.kmp.theme.MiuixTheme
-import top.yukonga.miuix.kmp.theme.TextStyles
+import com.sapuseven.untis.core.ui.common.UltraTextStyles
+import com.sapuseven.untis.core.ui.common.UltraTheme
 
 data class WeekViewEventStyle(
 	val padding: Int,
@@ -35,7 +35,7 @@ data class WeekViewEventStyle(
 			lessonInfoCentered = false,
 		)
 
-		fun default(textStyles: TextStyles): WeekViewEventStyle = WeekViewEventStyle(
+		fun default(textStyles: UltraTextStyles): WeekViewEventStyle = WeekViewEventStyle(
 			padding = 2,
 			cornerRadius = 9,
 			lessonNameStyle = textStyles.body1.copy(fontSize = 13.sp, fontWeight = FontWeight.Bold),
@@ -51,7 +51,7 @@ val LocalWeekViewEventStyle = staticCompositionLocalOf<WeekViewEventStyle> {
 
 @Composable
 fun WeekViewStyle(
-	weekViewEventStyle: WeekViewEventStyle = WeekViewEventStyle.default(MiuixTheme.textStyles),
+	weekViewEventStyle: WeekViewEventStyle = WeekViewEventStyle.default(UltraTheme.textStyles),
 	content: @Composable () -> Unit
 ) {
 	CompositionLocalProvider(LocalWeekViewEventStyle provides weekViewEventStyle, content = content)

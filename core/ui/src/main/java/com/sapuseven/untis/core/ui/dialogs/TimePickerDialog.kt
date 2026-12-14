@@ -27,11 +27,11 @@ import com.sapuseven.untis.core.ui.R
 import com.sapuseven.untis.core.ui.common.UltraButtonDefaults
 import com.sapuseven.untis.core.ui.common.UltraDialog
 import com.sapuseven.untis.core.ui.common.UltraIcons
+import com.sapuseven.untis.core.ui.common.UltraTextButton
 import com.sapuseven.untis.core.ui.common.UltraTheme
 import io.github.suqi8.coui.kmp.basic.Icon
 import io.github.suqi8.coui.kmp.basic.IconButton
 import io.github.suqi8.coui.kmp.basic.Text
-import io.github.suqi8.coui.kmp.basic.TextButton
 import java.time.LocalTime
 import java.util.Locale
 
@@ -86,13 +86,13 @@ fun TimePickerDialog(
 				horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
 				modifier = Modifier.fillMaxWidth()
 			) {
-				TextButton(
+				UltraTextButton(
 					text = stringResource(id = R.string.all_cancel),
 					onClick = onDismiss,
 					modifier = Modifier.weight(1f)
 				)
 
-				TextButton(
+				UltraTextButton(
 					text = stringResource(id = R.string.all_ok),
 					colors = UltraButtonDefaults.textButtonColorsPrimary(),
 					onClick = { onTimeSelected(LocalTime.of(hour, minute)) },

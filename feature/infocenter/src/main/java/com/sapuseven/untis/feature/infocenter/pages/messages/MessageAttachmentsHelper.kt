@@ -44,13 +44,12 @@ import com.sapuseven.untis.core.ui.common.ultraPressScale
 import com.sapuseven.untis.feature.infocenter.R
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.glass.Close
-import top.yukonga.miuix.kmp.theme.MiuixTheme
 import java.io.File
 import java.util.Locale
+import com.sapuseven.untis.core.ui.common.UltraIcon
+import com.sapuseven.untis.core.ui.common.UltraIcons
+import com.sapuseven.untis.core.ui.common.UltraText
+import com.sapuseven.untis.core.ui.common.UltraTheme
 
 internal const val DEFAULT_MAX_ATTACHMENT_COUNT = 5
 internal const val DEFAULT_MAX_ATTACHMENT_BYTES = 15L * 1024L * 1024L
@@ -208,20 +207,20 @@ internal fun MessageAttachmentRow(
 			modifier = Modifier
 				.size(32.dp)
 				.clip(badgeShape)
-				.background(MiuixTheme.colorScheme.primary.copy(alpha = 0.14f))
+				.background(UltraTheme.colorScheme.primary.copy(alpha = 0.14f))
 		) {
 			if (ext.isNotEmpty()) {
-				Text(
+				UltraText(
 					text = ext,
 					fontSize = 10.sp,
 					fontWeight = FontWeight.Bold,
-					color = MiuixTheme.colorScheme.primary,
+					color = UltraTheme.colorScheme.primary,
 					maxLines = 1,
 				)
 			} else {
-				Icon(
+				UltraIcon(
 					painter = painterResource(id = com.sapuseven.untis.core.ui.R.drawable.core_ui_document),
-					tint = MiuixTheme.colorScheme.primary,
+					tint = UltraTheme.colorScheme.primary,
 					contentDescription = null,
 					modifier = Modifier.size(16.dp),
 				)
@@ -231,7 +230,7 @@ internal fun MessageAttachmentRow(
 		Spacer(Modifier.width(10.dp))
 
 		Column(modifier = Modifier.weight(1f)) {
-			Text(
+			UltraText(
 				text = attachment.name,
 				fontSize = 13.5.sp,
 				fontWeight = FontWeight.Medium,
@@ -240,10 +239,10 @@ internal fun MessageAttachmentRow(
 				overflow = TextOverflow.Ellipsis,
 			)
 			if (isDownloading) {
-				Text(
+				UltraText(
 					text = stringResource(id = R.string.feature_infocenter_messages_attachment_downloading),
 					fontSize = 11.sp,
-					color = MiuixTheme.colorScheme.primary,
+					color = UltraTheme.colorScheme.primary,
 				)
 			}
 		}
@@ -283,7 +282,7 @@ internal fun PickedAttachmentsRow(
 					.padding(start = 10.dp, end = 6.dp, top = 6.dp, bottom = 6.dp)
 			) {
 				Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
-					Text(
+					UltraText(
 						text = item.fileName,
 						fontSize = 12.sp,
 						fontWeight = FontWeight.Medium,
@@ -291,7 +290,7 @@ internal fun PickedAttachmentsRow(
 						maxLines = 1,
 						overflow = TextOverflow.Ellipsis,
 					)
-					Text(
+					UltraText(
 						text = formatFileSize(item.sizeBytes.toLong()),
 						fontSize = 10.5.sp,
 						color = UltraPalette.textMuted(isDark),
@@ -307,8 +306,8 @@ internal fun PickedAttachmentsRow(
 							onRemove(index)
 						}
 				) {
-					Icon(
-						imageVector = MiuixIcons.Glass.Close,
+					UltraIcon(
+						imageVector = UltraIcons.Close,
 						contentDescription = stringResource(id = R.string.feature_infocenter_delete),
 						tint = UltraPalette.textSecondary(isDark),
 						modifier = Modifier.size(14.dp),

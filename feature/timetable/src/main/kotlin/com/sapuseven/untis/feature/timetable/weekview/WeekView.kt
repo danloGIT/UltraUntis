@@ -79,10 +79,10 @@ import kotlinx.datetime.toJavaLocalDateTime
 import kotlinx.datetime.toJavaLocalTime
 import kotlinx.datetime.toKotlinLocalDate
 import kotlinx.datetime.toLocalDateTime
-import top.yukonga.miuix.kmp.theme.MiuixTheme
 import java.time.Duration
 import java.time.LocalDate
 import kotlin.math.roundToInt
+import com.sapuseven.untis.core.ui.common.UltraTheme
 
 internal val GlassGutterWidth = 52.dp
 
@@ -228,7 +228,7 @@ fun <T> WeekView(
 	}
 
 	val resolvedIndicatorColor = if (colorScheme.indicatorColor == Color.Unspecified) {
-		MiuixTheme.colorScheme.primary
+		UltraTheme.colorScheme.primary
 	} else {
 		colorScheme.indicatorColor
 	}

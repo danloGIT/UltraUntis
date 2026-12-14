@@ -42,14 +42,13 @@ import com.sapuseven.untis.core.ui.common.ultraButtonEdgeGlow
 import com.sapuseven.untis.core.ui.common.ultraPressScale
 import com.sapuseven.untis.core.ui.functional.bottomInsets
 import com.sapuseven.untis.core.ui.glass.Backdrop
-import com.sapuseven.untis.core.ui.glass.ultraLiquidGlass
-import top.yukonga.miuix.kmp.basic.ButtonDefaults
-import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TextButton
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.glass.Date
-import top.yukonga.miuix.kmp.theme.MiuixTheme
+import com.sapuseven.untis.core.ui.glass.ultraSurface
+import com.sapuseven.untis.core.ui.common.UltraButtonDefaults
+import com.sapuseven.untis.core.ui.common.UltraIcon
+import com.sapuseven.untis.core.ui.common.UltraIcons
+import com.sapuseven.untis.core.ui.common.UltraText
+import com.sapuseven.untis.core.ui.common.UltraTextButton
+import com.sapuseven.untis.core.ui.common.UltraTheme
 
 @Composable
 internal fun BoxScope.TimetableErrorCard(
@@ -66,7 +65,7 @@ internal fun BoxScope.TimetableErrorCard(
 		modifier = Modifier
 			.align(Alignment.Center)
 			.padding(start = startPadding + 12.dp, end = 12.dp)
-			.ultraLiquidGlass(
+			.ultraSurface(
 				backdrop = backdrop,
 				shape = RoundedCornerShape(22.dp),
 				blurRadius = 20.dp,
@@ -83,33 +82,33 @@ internal fun BoxScope.TimetableErrorCard(
 			verticalArrangement = Arrangement.spacedBy(10.dp),
 			modifier = Modifier.fillMaxWidth()
 		) {
-			Text(
+			UltraText(
 				text = stringResource(id = R.string.feature_timetable_loading_failed),
 				fontSize = 16.sp,
 				fontWeight = FontWeight.SemiBold,
-				color = MiuixTheme.colorScheme.error
+				color = UltraTheme.colorScheme.error
 			)
-			Text(
+			UltraText(
 				text = pageError,
 				fontSize = 13.sp,
 				textAlign = TextAlign.Center,
 				color = UltraPalette.textSecondary(isDark)
 			)
-			TextButton(
+			UltraTextButton(
 				text = stringResource(id = R.string.feature_timetable_reload),
-				colors = ButtonDefaults.textButtonColorsPrimary(),
+				colors = UltraButtonDefaults.textButtonColorsPrimary(),
 				onClick = onRetry,
 				modifier = Modifier
 					.fillMaxWidth()
 					.ultraButtonEdgeGlow(shape = RoundedCornerShape(14.dp), isDark = isDark)
 			)
-			TextButton(
+			UltraTextButton(
 				text = stringResource(id = R.string.feature_timetable_elementpicker_timetable_select),
 				onClick = onSelectTimetable,
 				modifier = Modifier.fillMaxWidth()
 			)
 			if (showPersonalTimetableButton) {
-				TextButton(
+				UltraTextButton(
 					text = stringResource(id = R.string.feature_timetable_personal_timetable),
 					onClick = onOpenPersonalTimetable,
 					modifier = Modifier.fillMaxWidth()
@@ -148,13 +147,14 @@ internal fun BoxScope.TimetableJumpToTodayPill(
 				// Keep shadow padding inside AnimatedVisibility's layer so its halo never clips into a box while fading in
 				.padding(16.dp)
 				.ultraPressScale(todayInteraction, pressedScale = 0.94f)
-				.ultraLiquidGlass(
+				.ultraSurface(
 					backdrop = backdrop,
 					shape = todayShape,
 					blurRadius = 5.dp,
 					refractionHeight = 16.dp,
 					refractionAmount = 26.dp,
 					chromaticAberration = true,
+					isOverlay = true,
 					fallbackColor = UltraPalette.raised(isDark).copy(alpha = 0.94f),
 				)
 				.clip(todayShape)
@@ -168,17 +168,17 @@ internal fun BoxScope.TimetableJumpToTodayPill(
 				)
 				.padding(horizontal = 16.dp, vertical = 8.dp)
 		) {
-			Icon(
-				imageVector = MiuixIcons.Glass.Date,
+			UltraIcon(
+				imageVector = UltraIcons.Date,
 				contentDescription = stringResource(id = R.string.feature_timetable_dialog_datepicker_button_today),
-				tint = MiuixTheme.colorScheme.primary,
+				tint = UltraTheme.colorScheme.primary,
 				modifier = Modifier.size(14.dp)
 			)
-			Text(
+			UltraText(
 				text = stringResource(id = R.string.feature_timetable_dialog_datepicker_button_today),
 				fontSize = 12.sp,
 				fontWeight = FontWeight.SemiBold,
-				color = MiuixTheme.colorScheme.primary
+				color = UltraTheme.colorScheme.primary
 			)
 		}
 	}
@@ -199,8 +199,8 @@ internal fun BoxScope.TimetableFloatingDock(
 			UltraDockItem(
 				label = scheduleLabel,
 				icon = { tint ->
-					Icon(
-						imageVector = MiuixIcons.Glass.Date,
+					UltraIcon(
+						imageVector = UltraIcons.Date,
 						contentDescription = scheduleLabel,
 						tint = tint,
 						modifier = Modifier.size(20.dp)
@@ -214,7 +214,7 @@ internal fun BoxScope.TimetableFloatingDock(
 				UltraDockItem(
 					label = labelText,
 					icon = { tint ->
-						Icon(
+						UltraIcon(
 							painter = painterResource(routeItem.icon),
 							contentDescription = labelText,
 							tint = tint,

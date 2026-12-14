@@ -36,6 +36,7 @@ import com.sapuseven.untis.core.ui.dev.LocalDemoMode
 import com.sapuseven.untis.core.ui.functional.None
 import com.sapuseven.untis.core.ui.functional.insetsPaddingValues
 import com.sapuseven.untis.core.ui.glass.rememberLayerBackdrop
+import com.sapuseven.untis.core.ui.common.UltraScaffold
 import com.sapuseven.untis.feature.timetable.details.PeriodDetailsBottomSheet
 import com.sapuseven.untis.feature.timetable.drawer.TimetableDrawerViewModel
 import com.sapuseven.untis.feature.timetable.weekview.WeekView
@@ -47,7 +48,6 @@ import kotlinx.datetime.TimeZone
 import kotlinx.datetime.minus
 import kotlinx.datetime.toJavaLocalDate
 import kotlinx.datetime.toLocalDateTime
-import top.yukonga.miuix.kmp.basic.Scaffold
 import java.time.format.DateTimeFormatter
 
 @OptIn(ExperimentalSharedTransitionApi::class)
@@ -151,13 +151,13 @@ internal fun TimetableScreen(
 		})
 	)
 
-	CompositionLocalProvider(LocalBackdrop provides timetableBackdrop) {
-		UltraOverlayHost {
-			Scaffold(
-				popupHost = {},
-				containerColor = UltraPalette.canvas(isDark),
-				contentWindowInsets = WindowInsets.None
-			) { innerPadding ->
+	UltraScaffold(
+		containerColor = UltraPalette.canvas(isDark),
+		contentWindowInsets = WindowInsets.None,
+		enableBackdrop = true,
+		ambientBackground = false,
+		backdropOverride = timetableBackdrop,
+	) { innerPadding ->
 				val insets = insetsPaddingValues()
 				val dockClearance = remember(insets) { insets.calculateBottomPadding() + 92.dp }
 
@@ -349,8 +349,6 @@ internal fun TimetableScreen(
 						onUserListClick()
 					},
 				)
-			}
-		}
 	}
 
 	TimetablePickerOverlays(

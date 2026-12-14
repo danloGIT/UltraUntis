@@ -90,18 +90,15 @@ import kotlinx.datetime.daysUntil
 import kotlinx.datetime.toJavaLocalDate
 import kotlinx.datetime.toJavaLocalDateTime
 import kotlinx.datetime.todayIn
-import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.IconButton
-import top.yukonga.miuix.kmp.basic.SmallTitle
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Ok
-import top.yukonga.miuix.kmp.icon.glass.Add
-import top.yukonga.miuix.kmp.icon.glass.Delete
-import top.yukonga.miuix.kmp.theme.MiuixTheme
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import kotlin.math.roundToInt
+import com.sapuseven.untis.core.ui.common.UltraIcon
+import com.sapuseven.untis.core.ui.common.UltraIconButton
+import com.sapuseven.untis.core.ui.common.UltraIcons
+import com.sapuseven.untis.core.ui.common.UltraSmallTitle
+import com.sapuseven.untis.core.ui.common.UltraText
+import com.sapuseven.untis.core.ui.common.UltraTheme
 
 @Composable
 fun InfoCenterEvents(
@@ -168,7 +165,7 @@ fun InfoCenterEvents(
 			}
 
 			item {
-				SmallTitle(
+				UltraSmallTitle(
 					text = stringResource(R.string.feature_infocenter_exam),
 					insideMargin = PaddingValues(horizontal = 8.dp, vertical = 6.dp),
 					modifier = Modifier.fillMaxWidth()
@@ -182,10 +179,10 @@ fun InfoCenterEvents(
 						onSuccess = { examsList ->
 							if (state.isExamsEmpty) {
 								item {
-									Text(
+									UltraText(
 										text = stringResource(R.string.feature_infocenter_exams_empty),
-										style = MiuixTheme.textStyles.body1,
-										color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+										style = UltraTheme.textStyles.body1,
+										color = UltraTheme.colorScheme.onSurfaceVariantSummary,
 										textAlign = TextAlign.Center,
 										modifier = Modifier
 											.fillMaxWidth()
@@ -214,7 +211,7 @@ fun InfoCenterEvents(
 			}
 
 			item {
-				SmallTitle(
+				UltraSmallTitle(
 					text = stringResource(R.string.feature_infocenter_homework),
 					insideMargin = PaddingValues(horizontal = 8.dp, vertical = 6.dp),
 					modifier = Modifier.fillMaxWidth()
@@ -228,10 +225,10 @@ fun InfoCenterEvents(
 						onSuccess = { hwList ->
 							if (state.isHomeworkEmpty) {
 								item {
-									Text(
+									UltraText(
 										text = stringResource(R.string.feature_infocenter_homework_empty),
-										style = MiuixTheme.textStyles.body1,
-										color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+										style = UltraTheme.textStyles.body1,
+										color = UltraTheme.colorScheme.onSurfaceVariantSummary,
 										textAlign = TextAlign.Center,
 										modifier = Modifier
 											.fillMaxWidth()
@@ -293,7 +290,7 @@ private fun EventsAsymmetricBento(
 	onAddHomework: () -> Unit,
 	modifier: Modifier = Modifier,
 ) {
-	val primaryColor = MiuixTheme.colorScheme.primary
+	val primaryColor = UltraTheme.colorScheme.primary
 	val completedBarColor = UltraPalette.textMuted(isDark).copy(alpha = 0.42f)
 	val hairlineColor = UltraPalette.hairline(isDark)
 	val speedScale = LocalAnimationSpeedScale.current
@@ -386,7 +383,7 @@ private fun EventsAsymmetricBento(
 						if (stats.overdueCount > 0) {
 							TabularMetricText(
 								text = stringResource(id = R.string.feature_infocenter_homework_stats_overdue, stats.overdueCount),
-								color = MiuixTheme.colorScheme.error,
+								color = UltraTheme.colorScheme.error,
 								fontSize = 11.5.sp,
 								fontWeight = FontWeight.SemiBold,
 							)
@@ -502,11 +499,11 @@ private fun EventsAsymmetricBento(
 							} else {
 								stringResource(id = R.string.feature_infocenter_events_days_left, daysUntilExam)
 							},
-							color = MiuixTheme.colorScheme.error,
+							color = UltraTheme.colorScheme.error,
 							fontSize = 17.sp,
 							fontWeight = FontWeight.Bold,
 						)
-						Text(
+						UltraText(
 							text = nextExam.subject?.shortName?.takeIf { it.isNotBlank() }
 								?: nextExam.name.orEmpty(),
 							fontSize = 12.5.sp,
@@ -516,7 +513,7 @@ private fun EventsAsymmetricBento(
 							overflow = TextOverflow.Ellipsis,
 						)
 					} else {
-						Text(
+						UltraText(
 							text = stringResource(id = R.string.feature_infocenter_events_next_exam_none),
 							fontSize = 12.5.sp,
 							color = UltraPalette.textMuted(isDark),
@@ -550,18 +547,18 @@ private fun EventsAsymmetricBento(
 					)
 					.padding(horizontal = 10.dp, vertical = 12.dp)
 			) {
-				Icon(
-					imageVector = MiuixIcons.Glass.Add,
+				UltraIcon(
+					imageVector = UltraIcons.Add,
 					contentDescription = null,
-					tint = MiuixTheme.colorScheme.onPrimary,
+					tint = UltraTheme.colorScheme.onPrimary,
 					modifier = Modifier.size(16.dp),
 				)
 				Spacer(Modifier.width(4.dp))
-				Text(
+				UltraText(
 					text = stringResource(id = com.sapuseven.untis.core.ui.R.string.core_ui_homework_add),
 					fontSize = 12.5.sp,
 					fontWeight = FontWeight.SemiBold,
-					color = MiuixTheme.colorScheme.onPrimary,
+					color = UltraTheme.colorScheme.onPrimary,
 					maxLines = 1,
 					overflow = TextOverflow.Ellipsis,
 				)
@@ -595,14 +592,14 @@ private fun ExamItem(
 					fontWeight = FontWeight.SemiBold,
 				)
 			}
-			Text(
+			UltraText(
 				text = item.name?.takeIf { subject.isEmpty() || it.contains(subject) }
 					?: stringResource(
 						R.string.feature_infocenter_events_exam_name_long,
 						subject,
 						item.name ?: subject
 					),
-				style = MiuixTheme.textStyles.body1,
+				style = UltraTheme.textStyles.body1,
 				fontWeight = FontWeight.SemiBold,
 				color = UltraPalette.textPrimary(isDark),
 			)
@@ -635,12 +632,12 @@ private fun HomeworkItem(
 	}
 
 	val checkBg by animateColorAsState(
-		targetValue = if (item.completed) MiuixTheme.colorScheme.primary else Color.Transparent,
+		targetValue = if (item.completed) UltraTheme.colorScheme.primary else Color.Transparent,
 		animationSpec = tween(ultraDuration(180, speedScale)),
 		label = "hwCheckBg",
 	)
 	val checkBorder by animateColorAsState(
-		targetValue = if (item.completed) MiuixTheme.colorScheme.primary else UltraPalette.textMuted(isDark),
+		targetValue = if (item.completed) UltraTheme.colorScheme.primary else UltraPalette.textMuted(isDark),
 		animationSpec = tween(ultraDuration(180, speedScale)),
 		label = "hwCheckBorder",
 	)
@@ -696,10 +693,10 @@ private fun HomeworkItem(
 					enter = scaleIn(ultraSpring(dampingRatio = 0.55f, baseStiffness = 520f, speedScale = speedScale)) + fadeIn(),
 					exit = scaleOut(targetScale = 0.6f) + fadeOut(),
 				) {
-					Icon(
-						imageVector = MiuixIcons.Ok,
+					UltraIcon(
+						imageVector = UltraIcons.Ok,
 						contentDescription = stringResource(id = com.sapuseven.untis.core.ui.R.string.core_ui_homework_mark_done),
-						tint = MiuixTheme.colorScheme.onPrimary,
+						tint = UltraTheme.colorScheme.onPrimary,
 						modifier = Modifier.size(15.dp),
 					)
 				}
@@ -724,38 +721,38 @@ private fun HomeworkItem(
 								fontWeight = FontWeight.Medium,
 								color = when {
 									item.completed -> UltraPalette.textMuted(isDark)
-									isOverdue -> MiuixTheme.colorScheme.error
-									else -> MiuixTheme.colorScheme.primary
+									isOverdue -> UltraTheme.colorScheme.error
+									else -> UltraTheme.colorScheme.primary
 								},
 							)
 						}
 						if (item.isCustom) {
-							Text(
+							UltraText(
 								text = stringResource(id = com.sapuseven.untis.core.ui.R.string.core_ui_homework_personal_badge),
 								fontSize = 10.5.sp,
 								fontWeight = FontWeight.Medium,
-								color = MiuixTheme.colorScheme.primary,
+								color = UltraTheme.colorScheme.primary,
 								modifier = Modifier
 									.clip(SquircleShape(6.dp))
-									.background(MiuixTheme.colorScheme.primary.copy(alpha = 0.14f))
+									.background(UltraTheme.colorScheme.primary.copy(alpha = 0.14f))
 									.padding(horizontal = 6.dp, vertical = 2.dp)
 							)
 						}
 					}
 				}
 				item.subject?.let {
-					Text(
+					UltraText(
 						text = it.longName.ifBlank { it.shortName },
-						style = MiuixTheme.textStyles.body1,
+						style = UltraTheme.textStyles.body1,
 						fontWeight = FontWeight.SemiBold,
 						color = titleColor,
 					)
 				}
 				if (item.text.isNotBlank()) {
-					Text(
+					UltraText(
 						text = item.text,
 						style = TextStyle(
-							fontSize = MiuixTheme.textStyles.body2.fontSize,
+							fontSize = UltraTheme.textStyles.body2.fontSize,
 							textDecoration = if (item.completed) TextDecoration.LineThrough else TextDecoration.None,
 						),
 						color = bodyColor,
@@ -764,14 +761,14 @@ private fun HomeworkItem(
 			}
 
 			if (item.isCustom) {
-				IconButton(
+				UltraIconButton(
 					onClick = {
 						performHaptic(UltraHaptic.Tap)
 						onDelete()
 					}
 				) {
-					Icon(
-						imageVector = MiuixIcons.Glass.Delete,
+					UltraIcon(
+						imageVector = UltraIcons.Delete,
 						contentDescription = stringResource(id = com.sapuseven.untis.core.ui.R.string.core_ui_homework_delete),
 						tint = UltraPalette.textMuted(isDark),
 						modifier = Modifier.size(18.dp),

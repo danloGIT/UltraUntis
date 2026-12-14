@@ -40,12 +40,12 @@ import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toJavaLocalDateTime
 import kotlinx.datetime.todayIn
-import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.IconButton
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.theme.MiuixTheme
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
+import com.sapuseven.untis.core.ui.common.UltraIcon
+import com.sapuseven.untis.core.ui.common.UltraIconButton
+import com.sapuseven.untis.core.ui.common.UltraText
+import com.sapuseven.untis.core.ui.common.UltraTheme
 
 @Composable
 internal fun MessagePreview(
@@ -100,18 +100,18 @@ internal fun MessagePreview(
 							modifier = Modifier
 								.size(7.dp)
 								.clip(CircleShape)
-								.background(MiuixTheme.colorScheme.primary)
+								.background(UltraTheme.colorScheme.primary)
 						)
 					}
 					val headerLabel = sender?.takeIf { it.isNotBlank() }
 						?: stringResource(id = R.string.feature_infocenter_page_messagesofday)
-					Text(
+					UltraText(
 						text = headerLabel,
 						maxLines = 1,
 						overflow = TextOverflow.Ellipsis,
 						fontSize = 12.5.sp,
 						fontWeight = if (unread) FontWeight.SemiBold else FontWeight.Medium,
-						color = if (unread) MiuixTheme.colorScheme.primary else UltraPalette.textSecondary(isDark),
+						color = if (unread) UltraTheme.colorScheme.primary else UltraPalette.textSecondary(isDark),
 					)
 				}
 
@@ -126,13 +126,13 @@ internal fun MessagePreview(
 						text = timeText,
 						fontSize = 11.5.sp,
 						fontWeight = if (unread) FontWeight.SemiBold else FontWeight.Normal,
-						color = if (unread) MiuixTheme.colorScheme.primary else UltraPalette.textMuted(isDark),
+						color = if (unread) UltraTheme.colorScheme.primary else UltraPalette.textMuted(isDark),
 					)
 				}
 			}
 
 			subject.takeIf { it.isNotBlank() }?.let {
-				Text(
+				UltraText(
 					text = it,
 					maxLines = 1,
 					overflow = TextOverflow.Ellipsis,
@@ -143,7 +143,7 @@ internal fun MessagePreview(
 			}
 
 			body?.takeIf { it.isNotBlank() }?.let {
-				Text(
+				UltraText(
 					text = AnnotatedString.fromHtml(it),
 					maxLines = 2,
 					overflow = TextOverflow.Ellipsis,
@@ -155,14 +155,14 @@ internal fun MessagePreview(
 		}
 
 		if (hasAttachments || !attachments.isNullOrEmpty()) {
-			IconButton(
+			UltraIconButton(
 				onClick = onShowAttachments,
 				modifier = Modifier.padding(start = 4.dp)
 			) {
-				Icon(
+				UltraIcon(
 					painter = painterResource(id = R.drawable.feature_infocenter_attachments),
 					contentDescription = stringResource(id = R.string.feature_infocenter_messages_attachments),
-					tint = MiuixTheme.colorScheme.primary,
+					tint = UltraTheme.colorScheme.primary,
 				)
 			}
 		}

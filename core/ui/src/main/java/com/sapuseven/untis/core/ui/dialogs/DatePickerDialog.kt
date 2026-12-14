@@ -20,10 +20,10 @@ import com.google.accompanist.flowlayout.MainAxisAlignment
 import com.sapuseven.untis.core.ui.R
 import com.sapuseven.untis.core.ui.common.UltraButtonDefaults
 import com.sapuseven.untis.core.ui.common.UltraDialog
+import com.sapuseven.untis.core.ui.common.UltraTextButton
 import com.sapuseven.untis.core.ui.common.UltraTheme
 import com.sapuseven.untis.core.ui.datepicker.DatePicker
 import io.github.suqi8.coui.kmp.basic.Text
-import io.github.suqi8.coui.kmp.basic.TextButton
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 
@@ -72,18 +72,18 @@ fun DatePickerDialog(
 					.fillMaxWidth()
 					.padding(top = 8.dp)
 			) {
-				TextButton(
+				UltraTextButton(
 					text = stringResource(id = R.string.all_dialog_datepicker_button_today),
 					onClick = { onDateSelected(LocalDate.now()) }
 				)
 
 				Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-					TextButton(
+					UltraTextButton(
 						text = stringResource(id = R.string.all_cancel),
 						onClick = onDismiss
 					)
 
-					TextButton(
+					UltraTextButton(
 						text = stringResource(id = R.string.all_ok),
 						colors = UltraButtonDefaults.textButtonColorsPrimary(),
 						onClick = { onDateSelected(selectedDay.value) }

@@ -4,27 +4,29 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.Stable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.AnnotatedString
@@ -43,7 +45,6 @@ import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.sapuseven.untis.core.ui.coui.LocalCouiBackdrop
 import com.sapuseven.untis.core.ui.coui.LocalCouiBlurEnabled
 import com.sapuseven.untis.core.ui.coui.ProvideCouiBlur
 import com.sapuseven.untis.core.ui.coui.ProvideCouiSlotBlur
@@ -52,26 +53,18 @@ import com.sapuseven.untis.core.ui.glass.Backdrop
 import io.github.suqi8.coui.kmp.basic.BasicComponent
 import io.github.suqi8.coui.kmp.basic.BasicComponentDefaults
 import io.github.suqi8.coui.kmp.basic.Button
-import io.github.suqi8.coui.kmp.basic.ButtonColors
 import io.github.suqi8.coui.kmp.basic.ButtonDefaults
 import io.github.suqi8.coui.kmp.basic.COUIScrollBehavior
 import io.github.suqi8.coui.kmp.basic.Card
-import io.github.suqi8.coui.kmp.basic.CardColors
 import io.github.suqi8.coui.kmp.basic.CardDefaults
-import io.github.suqi8.coui.kmp.basic.CardListGroup
-import io.github.suqi8.coui.kmp.basic.CardListGroupScope
-import io.github.suqi8.coui.kmp.basic.CardListPosition
 import io.github.suqi8.coui.kmp.basic.Checkbox
-import io.github.suqi8.coui.kmp.basic.CheckboxColors
 import io.github.suqi8.coui.kmp.basic.CheckboxDefaults
 import io.github.suqi8.coui.kmp.basic.ColorPicker
-import io.github.suqi8.coui.kmp.basic.FabPosition
 import io.github.suqi8.coui.kmp.basic.HorizontalDivider
 import io.github.suqi8.coui.kmp.basic.Icon
 import io.github.suqi8.coui.kmp.basic.IconButton
 import io.github.suqi8.coui.kmp.basic.InfiniteProgressIndicator
 import io.github.suqi8.coui.kmp.basic.LinearProgressIndicator
-import io.github.suqi8.coui.kmp.basic.ProgressIndicatorColors
 import io.github.suqi8.coui.kmp.basic.ProgressIndicatorDefaults
 import io.github.suqi8.coui.kmp.basic.Scaffold
 import io.github.suqi8.coui.kmp.basic.ScrollBehavior
@@ -80,10 +73,8 @@ import io.github.suqi8.coui.kmp.basic.SmallTitle
 import io.github.suqi8.coui.kmp.basic.Surface
 import io.github.suqi8.coui.kmp.basic.Text
 import io.github.suqi8.coui.kmp.basic.TextButton
-import io.github.suqi8.coui.kmp.basic.TextButtonColors
 import io.github.suqi8.coui.kmp.basic.TextField
 import io.github.suqi8.coui.kmp.basic.TextFieldDefaults
-import io.github.suqi8.coui.kmp.basic.ToolbarPosition
 import io.github.suqi8.coui.kmp.basic.TopAppBar
 import io.github.suqi8.coui.kmp.basic.TopAppBarSearchBar
 import io.github.suqi8.coui.kmp.basic.TopAppBarSearchState
@@ -100,22 +91,81 @@ import io.github.suqi8.coui.kmp.preference.PreferenceCategory
 import io.github.suqi8.coui.kmp.preference.SliderPreference
 import io.github.suqi8.coui.kmp.theme.COUITheme
 
-typealias UltraScrollBehavior = ScrollBehavior
-typealias UltraFabPosition = FabPosition
-typealias UltraToolbarPosition = ToolbarPosition
-typealias UltraCardColors = CardColors
-typealias UltraButtonColors = ButtonColors
-typealias UltraTextButtonColors = TextButtonColors
-typealias UltraProgressIndicatorColors = ProgressIndicatorColors
-typealias UltraCheckboxColors = CheckboxColors
-typealias UltraTopAppBarSearchState = TopAppBarSearchState
+enum class UltraFabPosition {
+	Start, Center, End, EndOverlay
+}
+
+enum class UltraToolbarPosition {
+	TopStart, TopCenter, TopEnd, BottomStart, BottomCenter, BottomEnd
+}
+
+@Stable
+class UltraScrollBehavior internal constructor(
+	internal val coui: ScrollBehavior,
+) {
+	val nestedScrollConnection: NestedScrollConnection
+		get() = coui.nestedScrollConnection
+}
+
+@Stable
+class UltraTopAppBarSearchState internal constructor(
+	internal val coui: TopAppBarSearchState,
+) {
+	val isActive: Boolean get() = coui.isActive
+	val isContentVisible: Boolean get() = coui.isContentVisible
+	val isResultsVisible: Boolean get() = coui.isResultsVisible
+}
+
+@Immutable
+data class UltraCardColors(
+	val containerColor: Color,
+	val contentColor: Color,
+	val pressedColor: Color,
+)
+
+@Immutable
+data class UltraButtonColors(
+	val color: Color,
+	val disabledColor: Color,
+	val contentColor: Color,
+	val disabledContentColor: Color,
+)
+
+@Immutable
+data class UltraTextButtonColors(
+	val color: Color,
+	val disabledColor: Color,
+	val textColor: Color,
+	val disabledTextColor: Color,
+)
+
+@Immutable
+data class UltraProgressIndicatorColors(
+	val foregroundColor: Color,
+	val disabledForegroundColor: Color,
+	val backgroundColor: Color,
+	val disabledBackgroundColor: Color,
+)
+
+@Immutable
+data class UltraCheckboxColors(
+	val checkedForegroundColor: Color,
+	val disabledCheckedForegroundColor: Color,
+	val checkedBackgroundColor: Color,
+	val uncheckedBackgroundColor: Color,
+	val disabledCheckedBackgroundColor: Color,
+	val disabledUncheckedBackgroundColor: Color,
+)
 
 @Composable
-fun rememberUltraScrollBehavior(): UltraScrollBehavior = COUIScrollBehavior()
+fun rememberUltraScrollBehavior(): UltraScrollBehavior {
+	val sb = COUIScrollBehavior()
+	return remember(sb) { UltraScrollBehavior(sb) }
+}
 
 /**
  * Root host wrapping the entire application in a COUI [Scaffold] + [ProvideCouiBlur] +
- * [UltraOverlayHost] so root dialogs (like [UltraUpdateDialog]) and feature overlays render cleanly.
+ * [UltraOverlayHost] so root dialogs and feature overlays render cleanly.
  */
 @Composable
 fun UltraRootOverlayHost(
@@ -142,56 +192,21 @@ fun UltraRootOverlayHost(
 	}
 }
 
-/**
- * Backdrop-aware skin-agnostic scaffold container preserving explicit [backdrop] recording
- * for callers that manage their own internal floating bars/docks (such as TimetableScreen),
- * while wiring COUI 17 [ProvideCouiBlur] + root overlay rendering.
- */
-@Composable
-fun UltraBackdropScaffold(
-	backdrop: Backdrop?,
-	modifier: Modifier = Modifier,
-	containerColor: Color = UltraTheme.colorScheme.background,
-	contentWindowInsets: WindowInsets = WindowInsets.systemBars.union(WindowInsets.displayCutout),
-	content: @Composable (PaddingValues) -> Unit,
-) {
-	val couiBackdrop = rememberCouiPageBackdrop()
-	ProvideCouiBlur(backdrop = couiBackdrop, enabled = LocalCouiBlurEnabled.current) {
-		CompositionLocalProvider(LocalBackdrop provides backdrop) {
-			UltraOverlayHost(modifier = modifier) {
-				Scaffold(
-					modifier = Modifier.fillMaxSize(),
-					popupHost = {},
-					containerColor = containerColor,
-					contentWindowInsets = contentWindowInsets,
-				) { innerPadding ->
-					Box(
-						modifier = Modifier
-							.fillMaxSize()
-							.then(if (couiBackdrop != null) Modifier.layerBackdrop(couiBackdrop) else Modifier)
-					) {
-						content(innerPadding)
-					}
-				}
-			}
-		}
-	}
-}
-
 @Composable
 fun UltraScaffold(
 	modifier: Modifier = Modifier,
 	topBar: @Composable () -> Unit = {},
 	bottomBar: @Composable () -> Unit = {},
 	floatingActionButton: @Composable () -> Unit = {},
-	floatingActionButtonPosition: UltraFabPosition = FabPosition.End,
+	floatingActionButtonPosition: UltraFabPosition = UltraFabPosition.End,
 	floatingToolbar: @Composable () -> Unit = {},
-	floatingToolbarPosition: UltraToolbarPosition = ToolbarPosition.BottomCenter,
+	floatingToolbarPosition: UltraToolbarPosition = UltraToolbarPosition.BottomCenter,
 	snackbarHost: @Composable () -> Unit = {},
 	containerColor: Color = UltraTheme.colorScheme.background,
 	contentWindowInsets: WindowInsets = WindowInsets.systemBars.union(WindowInsets.displayCutout),
 	enableBackdrop: Boolean = true,
 	ambientBackground: Boolean = true,
+	backdropOverride: Backdrop? = null,
 	content: @Composable (PaddingValues) -> Unit,
 ) = UltraGlassScaffold(
 	modifier = modifier,
@@ -206,6 +221,7 @@ fun UltraScaffold(
 	contentWindowInsets = contentWindowInsets,
 	enableBackdrop = enableBackdrop,
 	ambientBackground = ambientBackground,
+	backdropOverride = backdropOverride,
 	content = content,
 )
 
@@ -271,8 +287,10 @@ fun UltraSettingsSearchScaffold(
 	) -> Unit,
 ) {
 	val couiBackdrop = rememberCouiPageBackdrop()
-	val scrollBehavior = COUIScrollBehavior()
-	val searchState = rememberTopAppBarSearchState(active = searching)
+	val couiScrollBehavior = COUIScrollBehavior()
+	val couiSearchState = rememberTopAppBarSearchState(active = searching)
+	val ultraScrollBehavior = remember(couiScrollBehavior) { UltraScrollBehavior(couiScrollBehavior) }
+	val ultraSearchState = remember(couiSearchState) { UltraTopAppBarSearchState(couiSearchState) }
 	val colors = COUITheme.colorScheme
 	val hasBlur = couiBackdrop != null && LocalCouiBlurEnabled.current && isRuntimeShaderSupported()
 	val barColor = if (hasBlur) Color.Transparent else colors.backgroundWithCard
@@ -280,7 +298,7 @@ fun UltraSettingsSearchScaffold(
 		{
 			TopAppBarGlow(
 				backdrop = couiBackdrop,
-				scrollOffsetPx = scrollBehavior.glowScrollOffsetPx(),
+				scrollOffsetPx = couiScrollBehavior.glowScrollOffsetPx(),
 				isDark = colors.isDark,
 				baseColor = colors.backgroundWithCard,
 				enabled = true,
@@ -299,14 +317,14 @@ fun UltraSettingsSearchScaffold(
 					TopAppBar(
 						title = title,
 						color = barColor,
-						scrollBehavior = scrollBehavior,
+						scrollBehavior = couiScrollBehavior,
 						expandedHeight = 116.dp,
 						largeTitleFontSize = 40.sp,
 						titlePadding = 24.dp,
 						largeTitleBottomMargin = 18.dp,
 						glow = glow,
 						navigationIcon = navigationIcon,
-						searchState = searchState,
+						searchState = couiSearchState,
 						bottomContent = {
 							TopAppBarSearchBar(
 								query = query,
@@ -325,14 +343,14 @@ fun UltraSettingsSearchScaffold(
 				modifier = Modifier
 					.fillMaxSize()
 					.then(if (couiBackdrop != null) Modifier.layerBackdrop(couiBackdrop) else Modifier)
-					.nestedScroll(scrollBehavior.nestedScrollConnection)
+					.nestedScroll(couiScrollBehavior.nestedScrollConnection)
 			) {
 				content(
 					innerPadding,
-					scrollBehavior,
-					searchState,
-					Modifier.topAppBarSearchContent(searchState),
-					Modifier.topAppBarSearchResults(searchState),
+					ultraScrollBehavior,
+					ultraSearchState,
+					Modifier.topAppBarSearchContent(couiSearchState),
+					Modifier.topAppBarSearchResults(couiSearchState),
 				)
 			}
 		}
@@ -507,7 +525,7 @@ object UltraButtonDefaults {
 		disabledColor: Color = COUITheme.colorScheme.disabledSecondaryButton,
 		contentColor: Color = COUITheme.colorScheme.labelPrimary,
 		disabledContentColor: Color = COUITheme.colorScheme.disabledOnSecondaryButton,
-	): UltraButtonColors = ButtonDefaults.buttonColors(
+	): UltraButtonColors = UltraButtonColors(
 		color = color,
 		disabledColor = disabledColor,
 		contentColor = contentColor,
@@ -520,7 +538,7 @@ object UltraButtonDefaults {
 		disabledColor: Color = COUITheme.colorScheme.disable,
 		contentColor: Color = COUITheme.colorScheme.onPrimary,
 		disabledContentColor: Color = COUITheme.colorScheme.disabledOnPrimaryButton,
-	): UltraButtonColors = ButtonDefaults.buttonColorsPrimary(
+	): UltraButtonColors = UltraButtonColors(
 		color = color,
 		disabledColor = disabledColor,
 		contentColor = contentColor,
@@ -533,7 +551,7 @@ object UltraButtonDefaults {
 		disabledColor: Color = COUITheme.colorScheme.disabledSecondaryButton,
 		textColor: Color = COUITheme.colorScheme.labelPrimary,
 		disabledTextColor: Color = COUITheme.colorScheme.disabledOnSecondaryButton,
-	): UltraTextButtonColors = ButtonDefaults.textButtonColors(
+	): UltraTextButtonColors = UltraTextButtonColors(
 		color = color,
 		disabledColor = disabledColor,
 		textColor = textColor,
@@ -546,7 +564,7 @@ object UltraButtonDefaults {
 		disabledColor: Color = COUITheme.colorScheme.disable,
 		textColor: Color = COUITheme.colorScheme.onPrimary,
 		disabledTextColor: Color = COUITheme.colorScheme.disabledOnPrimaryButton,
-	): UltraTextButtonColors = ButtonDefaults.textButtonColorsPrimary(
+	): UltraTextButtonColors = UltraTextButtonColors(
 		color = color,
 		disabledColor = disabledColor,
 		textColor = textColor,
@@ -572,7 +590,12 @@ fun UltraButton(
 	cornerRadius = cornerRadius,
 	minWidth = minWidth,
 	minHeight = minHeight,
-	colors = colors,
+	colors = ButtonDefaults.buttonColors(
+		color = colors.color,
+		disabledColor = colors.disabledColor,
+		contentColor = colors.contentColor,
+		disabledContentColor = colors.disabledContentColor,
+	),
 	insideMargin = insideMargin,
 	content = content,
 )
@@ -596,7 +619,12 @@ fun UltraTextButton(
 	cornerRadius = cornerRadius,
 	minWidth = minWidth,
 	minHeight = minHeight,
-	colors = colors,
+	colors = ButtonDefaults.textButtonColors(
+		color = colors.color,
+		disabledColor = colors.disabledColor,
+		textColor = colors.textColor,
+		disabledTextColor = colors.disabledTextColor,
+	),
 	insideMargin = insideMargin,
 )
 
@@ -725,7 +753,7 @@ fun UltraSmallTitle(
 @Composable
 fun UltraSurface(
 	modifier: Modifier = Modifier,
-	shape: Shape = androidx.compose.ui.graphics.RectangleShape,
+	shape: Shape = RectangleShape,
 	color: Color = COUITheme.colorScheme.surface,
 	contentColor: Color = COUITheme.colorScheme.labelPrimary,
 	border: BorderStroke? = null,
@@ -746,7 +774,7 @@ fun UltraSurface(
 	onClick: () -> Unit,
 	modifier: Modifier = Modifier,
 	enabled: Boolean = true,
-	shape: Shape = androidx.compose.ui.graphics.RectangleShape,
+	shape: Shape = RectangleShape,
 	color: Color = COUITheme.colorScheme.surface,
 	contentColor: Color = COUITheme.colorScheme.labelPrimary,
 	border: BorderStroke? = null,
@@ -770,8 +798,8 @@ object UltraCardDefaults {
 		containerColor: Color = UltraTheme.colorScheme.cardBackground,
 		contentColor: Color = UltraTheme.colorScheme.onSurface,
 		pressedColor: Color = UltraTheme.colorScheme.surfaceContainerHighest,
-	): UltraCardColors = CardDefaults.defaultColors(
-		color = containerColor,
+	): UltraCardColors = UltraCardColors(
+		containerColor = containerColor,
 		contentColor = contentColor,
 		pressedColor = pressedColor,
 	)
@@ -788,31 +816,13 @@ fun UltraCard(
 	modifier = modifier,
 	cornerRadius = cornerRadius,
 	insideMargin = insideMargin,
-	colors = colors,
+	colors = CardDefaults.defaultColors(
+		color = colors.containerColor,
+		contentColor = colors.contentColor,
+		pressedColor = colors.pressedColor,
+	),
 	content = content,
 )
-
-@Composable
-fun UltraCardListGroup(
-	modifier: Modifier = Modifier,
-	cornerRadius: Dp = CardDefaults.CornerRadius,
-	colors: UltraCardColors = UltraCardDefaults.defaultColors(),
-	showDividers: Boolean = true,
-	content: CardListGroupScope.() -> Unit,
-) {
-	Card(
-		modifier = modifier
-			.padding(horizontal = 16.dp)
-			.padding(bottom = 16.dp),
-		cornerRadius = cornerRadius,
-		colors = colors,
-	) {
-		CardListGroup(
-			showDividers = showDividers,
-			content = content,
-		)
-	}
-}
 
 object UltraCheckboxDefaults {
 	@Composable
@@ -823,7 +833,7 @@ object UltraCheckboxDefaults {
 		uncheckedBackgroundColor: Color = COUITheme.colorScheme.secondaryContainer,
 		disabledCheckedBackgroundColor: Color = COUITheme.colorScheme.disable,
 		disabledUncheckedBackgroundColor: Color = COUITheme.colorScheme.disabledSecondaryVariant,
-	): UltraCheckboxColors = CheckboxDefaults.checkboxColors(
+	): UltraCheckboxColors = UltraCheckboxColors(
 		checkedForegroundColor = checkedForegroundColor,
 		disabledCheckedForegroundColor = disabledCheckedForegroundColor,
 		checkedBackgroundColor = checkedBackgroundColor,
@@ -844,7 +854,14 @@ fun UltraCheckbox(
 	state = if (checked) ToggleableState.On else ToggleableState.Off,
 	onClick = { onCheckedChange?.invoke(!checked) },
 	modifier = modifier,
-	colors = colors,
+	colors = CheckboxDefaults.checkboxColors(
+		checkedForegroundColor = colors.checkedForegroundColor,
+		disabledCheckedForegroundColor = colors.disabledCheckedForegroundColor,
+		checkedBackgroundColor = colors.checkedBackgroundColor,
+		uncheckedBackgroundColor = colors.uncheckedBackgroundColor,
+		disabledCheckedBackgroundColor = colors.disabledCheckedBackgroundColor,
+		disabledUncheckedBackgroundColor = colors.disabledUncheckedBackgroundColor,
+	),
 	enabled = enabled,
 )
 
@@ -874,7 +891,7 @@ object UltraProgressIndicatorDefaults {
 		disabledForegroundColor: Color = COUITheme.colorScheme.disable,
 		backgroundColor: Color = COUITheme.colorScheme.secondaryContainer,
 		disabledBackgroundColor: Color = COUITheme.colorScheme.disabledSecondaryVariant,
-	): UltraProgressIndicatorColors = ProgressIndicatorDefaults.progressIndicatorColors(
+	): UltraProgressIndicatorColors = UltraProgressIndicatorColors(
 		foregroundColor = foregroundColor,
 		disabledForegroundColor = disabledForegroundColor,
 		backgroundColor = backgroundColor,
@@ -892,7 +909,12 @@ fun UltraLinearProgressIndicator(
 	modifier = modifier,
 	progress = progress,
 	enabled = enabled,
-	colors = colors,
+	colors = ProgressIndicatorDefaults.progressIndicatorColors(
+		foregroundColor = colors.foregroundColor,
+		disabledForegroundColor = colors.disabledForegroundColor,
+		backgroundColor = colors.backgroundColor,
+		disabledBackgroundColor = colors.disabledBackgroundColor,
+	),
 )
 
 @Composable
@@ -939,7 +961,6 @@ fun UltraBasicComponent(
 	endActions: @Composable RowScope.() -> Unit = {},
 	bottomAction: (@Composable () -> Unit)? = null,
 	insideMargin: PaddingValues = BasicComponentDefaults.InsideMargin,
-	cardListPosition: CardListPosition = CardListPosition.None,
 	onClick: (() -> Unit)? = null,
 	holdDownState: Boolean = false,
 	enabled: Boolean = true,
@@ -951,7 +972,6 @@ fun UltraBasicComponent(
 	endActions = endActions,
 	bottomAction = bottomAction,
 	insideMargin = insideMargin,
-	cardListPosition = cardListPosition,
 	onClick = onClick,
 	holdDownState = holdDownState,
 	enabled = enabled,
@@ -984,7 +1004,6 @@ fun UltraArrowPreference(
 	startAction: @Composable (() -> Unit)? = null,
 	endActions: @Composable RowScope.() -> Unit = {},
 	insideMargin: PaddingValues = BasicComponentDefaults.InsideMargin,
-	cardListPosition: CardListPosition = CardListPosition.None,
 	onClick: (() -> Unit)? = null,
 	holdDownState: Boolean = false,
 	enabled: Boolean = true,
@@ -995,7 +1014,6 @@ fun UltraArrowPreference(
 	startAction = startAction,
 	endActions = endActions,
 	insideMargin = insideMargin,
-	cardListPosition = cardListPosition,
 	onClick = onClick,
 	holdDownState = holdDownState,
 	enabled = enabled,
@@ -1011,7 +1029,6 @@ fun UltraCheckboxPreference(
 	startAction: @Composable (() -> Unit)? = null,
 	endActions: @Composable RowScope.() -> Unit = {},
 	insideMargin: PaddingValues = BasicComponentDefaults.InsideMargin,
-	cardListPosition: CardListPosition = CardListPosition.None,
 	holdDownState: Boolean = false,
 	enabled: Boolean = true,
 ) = CheckboxPreference(
@@ -1023,7 +1040,6 @@ fun UltraCheckboxPreference(
 	startAction = startAction,
 	endActions = endActions,
 	insideMargin = insideMargin,
-	cardListPosition = cardListPosition,
 	holdDownState = holdDownState,
 	enabled = enabled,
 )

@@ -58,6 +58,7 @@ import com.sapuseven.untis.core.ui.common.UltraIcons
 import com.sapuseven.untis.core.ui.common.UltraPalette
 import com.sapuseven.untis.core.ui.common.UltraSurfaceCard
 import com.sapuseven.untis.core.ui.common.UltraSwitchPreference
+import com.sapuseven.untis.core.ui.common.UltraTextButton
 import com.sapuseven.untis.core.ui.common.UltraTheme
 import com.sapuseven.untis.core.ui.common.rememberUltraHaptics
 import com.sapuseven.untis.core.ui.common.ultraSpring
@@ -67,7 +68,6 @@ import io.github.suqi8.coui.kmp.basic.ColorPicker
 import io.github.suqi8.coui.kmp.basic.HorizontalDivider
 import io.github.suqi8.coui.kmp.basic.Icon
 import io.github.suqi8.coui.kmp.basic.Text
-import io.github.suqi8.coui.kmp.basic.TextButton
 import io.github.suqi8.coui.kmp.basic.TextField
 import io.github.suqi8.coui.kmp.preference.ArrowPreference
 import io.github.suqi8.coui.kmp.preference.CheckboxPreference
@@ -378,7 +378,7 @@ fun <Model : MessageLite, ModelBuilder : MessageLite.Builder> ListPreference(
 					}
 				}
 
-				TextButton(
+				UltraTextButton(
 					text = stringResource(id = R.string.all_cancel),
 					onClick = { showDialog = false },
 					modifier = Modifier.fillMaxWidth(),
@@ -465,12 +465,12 @@ fun <Model : MessageLite, ModelBuilder : MessageLite.Builder> MultiSelectListPre
 					horizontalArrangement = Arrangement.spacedBy(8.dp),
 					modifier = Modifier.fillMaxWidth()
 				) {
-					TextButton(
+					UltraTextButton(
 						text = stringResource(id = R.string.all_cancel),
 						onClick = { showDialog = false },
 						modifier = Modifier.weight(1f)
 					)
-					TextButton(
+					UltraTextButton(
 						text = stringResource(id = R.string.all_ok),
 						colors = UltraButtonDefaults.textButtonColorsPrimary(),
 						onClick = {
@@ -576,7 +576,7 @@ fun <Model : MessageLite, ModelBuilder : MessageLite.Builder> ColorPreference(
 					modifier = Modifier.fillMaxWidth()
 				)
 
-				TextButton(
+				UltraTextButton(
 					text = defaultColorLabel,
 					onClick = {
 						performHaptic(UltraHaptic.Confirm)
@@ -594,12 +594,12 @@ fun <Model : MessageLite, ModelBuilder : MessageLite.Builder> ColorPreference(
 					horizontalArrangement = Arrangement.spacedBy(8.dp),
 					modifier = Modifier.fillMaxWidth()
 				) {
-					TextButton(
+					UltraTextButton(
 						text = stringResource(id = R.string.all_cancel),
 						onClick = { showDialog = false },
 						modifier = Modifier.weight(1f)
 					)
-					TextButton(
+					UltraTextButton(
 						text = stringResource(id = R.string.all_ok),
 						colors = UltraButtonDefaults.textButtonColorsPrimary(),
 						onClick = {
@@ -679,12 +679,12 @@ fun <Model : MessageLite, ModelBuilder : MessageLite.Builder> NumericInputPrefer
 					horizontalArrangement = Arrangement.spacedBy(8.dp),
 					modifier = Modifier.fillMaxWidth()
 				) {
-					TextButton(
+					UltraTextButton(
 						text = stringResource(id = R.string.all_cancel),
 						onClick = { showDialog = false },
 						modifier = Modifier.weight(1f)
 					)
-					TextButton(
+					UltraTextButton(
 						text = stringResource(id = R.string.all_ok),
 						colors = UltraButtonDefaults.textButtonColorsPrimary(),
 						onClick = {
@@ -779,7 +779,7 @@ fun <Model : MessageLite, ModelBuilder : MessageLite.Builder> RangeInputPreferen
 					horizontalArrangement = Arrangement.spacedBy(8.dp),
 					modifier = Modifier.fillMaxWidth()
 				) {
-					TextButton(
+					UltraTextButton(
 						text = "Reset",
 						onClick = {
 							performHaptic(UltraHaptic.Confirm)
@@ -792,12 +792,12 @@ fun <Model : MessageLite, ModelBuilder : MessageLite.Builder> RangeInputPreferen
 						},
 						modifier = Modifier.weight(1f)
 					)
-					TextButton(
+					UltraTextButton(
 						text = stringResource(id = R.string.all_cancel),
 						onClick = { showDialog = false },
 						modifier = Modifier.weight(1f)
 					)
-					TextButton(
+					UltraTextButton(
 						text = stringResource(id = R.string.all_ok),
 						colors = UltraButtonDefaults.textButtonColorsPrimary(),
 						onClick = {
@@ -912,12 +912,12 @@ fun ConfirmDialogPreference(
 			horizontalArrangement = Arrangement.spacedBy(8.dp),
 			modifier = Modifier.fillMaxWidth()
 		) {
-			TextButton(
+			UltraTextButton(
 				text = stringResource(id = R.string.all_cancel),
 				onClick = { showDialog = false },
 				modifier = Modifier.weight(1f)
 			)
-			TextButton(
+			UltraTextButton(
 				text = stringResource(id = R.string.all_ok),
 				colors = UltraButtonDefaults.textButtonColorsPrimary(),
 				onClick = {
