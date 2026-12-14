@@ -10,6 +10,7 @@ import androidx.work.Configuration
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
 import com.sapuseven.untis.core.datastore.GlobalSettingsDataSource
+import com.sapuseven.untis.core.domain.service.AutoAlarmService
 import com.sapuseven.untis.worker.DailyWorker
 import com.sapuseven.untis.worker.DailyWorker.Companion.TAG_DAILY_WORK
 import dagger.hilt.android.HiltAndroidApp
@@ -28,6 +29,9 @@ class MainApplication : Application(), Configuration.Provider {
 	@Inject
 	lateinit var workerFactory: HiltWorkerFactory;
 
+	@Inject
+	lateinit var autoAlarmService: AutoAlarmService
+
 	@OptIn(DelicateCoroutinesApi::class)
 	override fun onCreate() {
 		super.onCreate()
@@ -39,6 +43,7 @@ class MainApplication : Application(), Configuration.Provider {
 				cancelAllWorkByTag(TAG_DAILY_WORK)
 				enqueue(OneTimeWorkRequestBuilder<DailyWorker>().build())
 			}
+			autoAlarmService.ensurePeriodicSyncScheduled()
 		}
 	}
 

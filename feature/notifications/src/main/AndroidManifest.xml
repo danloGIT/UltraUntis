@@ -3,7 +3,6 @@
 	<uses-permission android:name="android.permission.ACCESS_NOTIFICATION_POLICY" />
 	<uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 	<uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
-	<uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
 	<uses-permission android:name="android.permission.VIBRATE" />
 	<uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 	<uses-permission android:name="com.android.alarm.permission.SET_ALARM" />
@@ -17,9 +16,6 @@
 			android:name=".events.EventNotificationReceiver"
 			android:exported="false" />
 		<receiver
-			android:name=".alarm.AutoAlarmReceiver"
-			android:exported="false" />
-		<receiver
 			android:name=".alarm.AutoAlarmBootReceiver"
 			android:exported="true">
 			<intent-filter>
@@ -28,13 +24,5 @@
 				<action android:name="android.intent.action.TIMEZONE_CHANGED" />
 			</intent-filter>
 		</receiver>
-		<activity
-			android:name=".alarm.AutoAlarmActivity"
-			android:excludeFromRecents="true"
-			android:exported="false"
-			android:launchMode="singleTop"
-			android:showWhenLocked="true"
-			android:theme="@android:style/Theme.DeviceDefault.NoActionBar"
-			android:turnScreenOn="true" />
 	</application>
 </manifest>

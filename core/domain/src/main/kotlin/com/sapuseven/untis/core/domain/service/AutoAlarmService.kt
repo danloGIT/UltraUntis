@@ -4,6 +4,7 @@ import com.sapuseven.untis.core.model.user.User
 
 data class ScheduledAlarmInfo(
 	val triggerEpochMillis: Long,
+	val calendarDayOfWeek: Int,
 	val hour: Int,
 	val minute: Int,
 	val dayLabel: String,
@@ -12,7 +13,14 @@ data class ScheduledAlarmInfo(
 )
 
 interface AutoAlarmService {
-	suspend fun syncAlarmForUser(user: User): ScheduledAlarmInfo?
+	suspend fun syncAlarmForUser(
+		user: User,
+		forceSystemClockSync: Boolean = false,
+	): List<ScheduledAlarmInfo>
+
 	suspend fun cancelAlarmForUser(userId: Long)
-	fun openSystemClockWithAlarm(info: ScheduledAlarmInfo): Boolean
+
+	suspend fun updateCheckIntervalHours(intervalHours: Int)
+
+	suspend fun ensurePeriodicSyncScheduled()
 }

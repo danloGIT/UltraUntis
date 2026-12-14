@@ -275,15 +275,13 @@ class SettingsViewModel @Inject constructor(
 		}
 	}
 
-	suspend fun refreshAutoAlarm(): Boolean {
+	suspend fun refreshAutoAlarm(forceSystemClockSync: Boolean = false): Boolean {
 		val user = userRepository.observeActiveUser().firstOrNull() ?: return false
-		return autoAlarmService.syncAlarmForUser(user) != null
+		return autoAlarmService.syncAlarmForUser(user, forceSystemClockSync = forceSystemClockSync).isNotEmpty()
 	}
 
-	suspend fun syncToSystemClock(): Boolean {
-		val user = userRepository.observeActiveUser().firstOrNull() ?: return false
-		val info = autoAlarmService.syncAlarmForUser(user) ?: return false
-		return autoAlarmService.openSystemClockWithAlarm(info)
+	suspend fun updateAutoAlarmCheckInterval(intervalHours: Int) {
+		autoAlarmService.updateCheckIntervalHours(intervalHours)
 	}
 
 	suspend fun toggleNotifications(enabled: Boolean) {

@@ -70,10 +70,12 @@
 	<string name="feature_settings_preferences_theme_color_untis_default">Untis Aubergine (Default)</string>
 	<string name="feature_settings_preference_category_autoalarm">Automatic Wake-Up Alarms</string>
 	<string name="feature_settings_preference_autoalarm_enable">Smart school wake-up alarm</string>
-	<string name="feature_settings_preference_autoalarm_enable_desc">Automatically sets an alarm before your first scheduled lesson each school day</string>
-	<string name="feature_settings_preference_autoalarm_next">Next scheduled alarm</string>
-	<string name="feature_settings_preference_autoalarm_next_none">No upcoming alarm scheduled (tap to refresh)</string>
-	<string name="feature_settings_preference_autoalarm_synced">Alarm synced</string>
+	<string name="feature_settings_preference_autoalarm_enable_desc">Automatically creates system Clock alarms before your first lesson on every school day of the week</string>
+	<string name="feature_settings_preference_autoalarm_next">Weekly Clock alarms</string>
+	<string name="feature_settings_preference_autoalarm_next_none">No upcoming alarms scheduled (tap to sync with Clock)</string>
+	<string name="feature_settings_preference_autoalarm_synced">Alarms synced with Clock app</string>
+	<string name="feature_settings_preference_autoalarm_check_interval">Timetable check interval</string>
+	<string name="feature_settings_preference_autoalarm_check_interval_desc">How often to re-check your timetable and update system Clock alarms</string>
 	<string name="feature_settings_preference_autoalarm_minutes_before">Wake up before first lesson</string>
 	<string name="feature_settings_preference_autoalarm_minutes_before_desc">How many minutes before your first lesson the alarm rings</string>
 	<string name="feature_settings_preference_autoalarm_skip_cancelled">Skip cancelled lessons</string>

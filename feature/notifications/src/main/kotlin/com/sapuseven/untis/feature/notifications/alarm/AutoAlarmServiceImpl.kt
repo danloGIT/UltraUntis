@@ -11,6 +11,7 @@ import com.sapuseven.untis.core.domain.timetable.isCancelled
 import com.sapuseven.untis.core.domain.timetable.rooms
 import com.sapuseven.untis.core.domain.timetable.subjects
 import com.sapuseven.untis.core.domain.timetable.toShortString
+import com.sapuseven.untis.core.domain.util.runSuspendCatching
 import com.sapuseven.untis.core.model.timetable.ElementKey
 import com.sapuseven.untis.core.model.timetable.ElementType
 import com.sapuseven.untis.core.model.user.User
@@ -27,9 +28,11 @@ import kotlinx.datetime.toJavaLocalDate
 import kotlinx.datetime.toJavaLocalDateTime
 import kotlinx.datetime.toLocalDateTime
 import kotlinx.datetime.todayIn
+import java.time.DayOfWeek
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import java.time.format.TextStyle
+import java.util.Calendar
 import java.util.Locale
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -46,14 +49,18 @@ class AutoAlarmServiceImpl @Inject constructor(
 ) : AutoAlarmService {
 	companion object {
 		private const val LOG_TAG = "AutoAlarmService"
+		private const val DEFAULT_CHECK_INTERVAL_HOURS = 2
 	}
 
-	override suspend fun syncAlarmForUser(user: User): ScheduledAlarmInfo? {
+	override suspend fun syncAlarmForUser(
+		user: User,
+		forceSystemClockSync: Boolean,
+	): List<ScheduledAlarmInfo> {
 		val settings = userSettingsDataSource.getSettings(user.id).first()
 		val isActiveUser = userRepository.observeActiveUser().firstOrNull()?.id == user.id
 
 		if (!settings.autoAlarmEnable) {
-			autoAlarmRepository.cancelAlarm(user.id)
+			autoAlarmRepository.clearSyncedState(user.id)
 			eventNotificationRepository.cancelNextAlarmNotification(user.id)
 			if (isActiveUser && settings.hasAutoAlarmScheduledEpochMillis()) {
 				userSettingsDataSource.updateSettings {
@@ -61,18 +68,25 @@ class AutoAlarmServiceImpl @Inject constructor(
 					clearAutoAlarmScheduledSummary()
 				}
 			}
-			return null
+			syncPeriodicWorkAcrossUsers()
+			return emptyList()
 		}
 
+		val intervalHours = (
+			if (settings.hasAutoAlarmCheckIntervalHours()) settings.autoAlarmCheckIntervalHours
+			else DEFAULT_CHECK_INTERVAL_HOURS
+			).coerceIn(1, 12)
+		autoAlarmRepository.schedulePeriodicSync(intervalHours)
+
 		val targetKey = resolveTargetElement(user, settings) ?: run {
-			autoAlarmRepository.cancelAlarm(user.id)
+			autoAlarmRepository.clearSyncedState(user.id)
 			eventNotificationRepository.cancelNextAlarmNotification(user.id)
-			return null
+			return emptyList()
 		}
 
 		val now = clock.now()
 		val today = clock.todayIn(zone)
-		val endDate = today.plus(7, DateTimeUnit.DAY)
+		val endDate = today.plus(6, DateTimeUnit.DAY)
 		val params = TimetableRepository.TimetableParams(
 			elementId = targetKey.id,
 			elementType = targetKey.type,
@@ -80,31 +94,56 @@ class AutoAlarmServiceImpl @Inject constructor(
 			endDate = endDate,
 		)
 
-		val timetable = runCatching {
-			timetableRepository.getTimetable(user, params, FromCache.CACHED_THEN_LOAD).firstOrNull()
-		}.getOrNull() ?: runCatching {
+		val timetable = runSuspendCatching {
+			timetableRepository.getTimetable(user, params, FromCache.NEVER).firstOrNull()
+		}.getOrNull() ?: runSuspendCatching {
 			timetableRepository.getTimetable(user, params, FromCache.ONLY).firstOrNull()
 		}.getOrNull() ?: run {
-			Log.d(LOG_TAG, "No timetable available to schedule alarm for user#${user.id}")
-			return null
+			Log.d(LOG_TAG, "No timetable available to schedule alarms for user#${user.id}")
+			return emptyList()
 		}
 
 		val leadMinutes = settings.autoAlarmMinutesBefore.coerceIn(5, 240)
 		val skipCancelled = settings.autoAlarmSkipCancelled
+		val timeFormatter = DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT)
+		val seenDays = HashSet<Int>()
 
-		val nextFirstPeriod = timetable.periods
+		val weeklyAlarms = timetable.periods
+			.asSequence()
 			.filter { !skipCancelled || !it.isCancelled() }
 			.groupBy { it.startDateTime.date }
 			.toSortedMap()
 			.values
-			.mapNotNull { dayPeriods -> dayPeriods.minByOrNull { it.startDateTime } }
-			.firstOrNull { period ->
-				val candidateTrigger = period.startDateTime.toInstant(zone).minus(leadMinutes, DateTimeUnit.MINUTE)
-				candidateTrigger > now
-			}
+			.mapNotNull { dayPeriods ->
+				val firstPeriod = dayPeriods.minByOrNull { it.startDateTime } ?: return@mapNotNull null
+				val alarmInstant = firstPeriod.startDateTime
+					.toInstant(zone)
+					.minus(leadMinutes, DateTimeUnit.MINUTE)
+				val alarmLocal = alarmInstant.toLocalDateTime(zone)
+				val calendarDay = alarmLocal.date.toJavaLocalDate().dayOfWeek.toCalendarDayOfWeek()
+				if (!seenDays.add(calendarDay)) return@mapNotNull null
 
-		if (nextFirstPeriod == null) {
-			autoAlarmRepository.cancelAlarm(user.id)
+				val lessonStartText = firstPeriod.startDateTime.toJavaLocalDateTime().format(timeFormatter)
+				val dayShort = alarmLocal.date.toJavaLocalDate()
+					.dayOfWeek
+					.getDisplayName(TextStyle.SHORT, Locale.getDefault())
+				val subjectText = firstPeriod.subjects.toShortString().ifBlank { "First lesson" }
+				val roomText = firstPeriod.rooms.toShortString()
+
+				ScheduledAlarmInfo(
+					triggerEpochMillis = alarmInstant.toEpochMilliseconds(),
+					calendarDayOfWeek = calendarDay,
+					hour = alarmLocal.hour,
+					minute = alarmLocal.minute,
+					dayLabel = dayShort,
+					lessonSummary = if (roomText.isBlank()) "$subjectText ($lessonStartText)" else "$subjectText · $roomText ($lessonStartText)",
+					formattedTime = "$dayShort %02d:%02d".format(alarmLocal.hour, alarmLocal.minute),
+				)
+			}
+			.toList()
+
+		if (weeklyAlarms.isEmpty()) {
+			autoAlarmRepository.clearSyncedState(user.id)
 			eventNotificationRepository.cancelNextAlarmNotification(user.id)
 			if (isActiveUser) {
 				userSettingsDataSource.updateSettings {
@@ -112,58 +151,33 @@ class AutoAlarmServiceImpl @Inject constructor(
 					clearAutoAlarmScheduledSummary()
 				}
 			}
-			return null
+			return emptyList()
 		}
 
-		val alarmInstant = nextFirstPeriod.startDateTime
-			.toInstant(zone)
-			.minus(leadMinutes, DateTimeUnit.MINUTE)
-		val alarmLocal = alarmInstant.toLocalDateTime(zone)
+		autoAlarmRepository.syncSystemClockAlarms(user.id, weeklyAlarms, force = forceSystemClockSync)
 
-		val timeFormatter = DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT)
-		val alarmTimeText = alarmLocal.toJavaLocalDateTime().format(timeFormatter)
-		val lessonStartText = nextFirstPeriod.startDateTime.toJavaLocalDateTime().format(timeFormatter)
-		val dayShort = alarmLocal.date.toJavaLocalDate()
-			.dayOfWeek
-			.getDisplayName(TextStyle.SHORT, Locale.getDefault())
-
-		val subjectText = nextFirstPeriod.subjects.toShortString().ifBlank { "First lesson" }
-		val roomText = nextFirstPeriod.rooms.toShortString()
-		val summaryText = "$dayShort, $alarmTimeText · $subjectText ($lessonStartText)"
-
-		autoAlarmRepository.scheduleAlarm(
-			userId = user.id,
-			triggerEpochMillis = alarmInstant.toEpochMilliseconds(),
-			subject = subjectText,
-			room = roomText,
-			lessonStartText = lessonStartText,
-		)
+		val nowMillis = now.toEpochMilliseconds()
+		val nextUpcoming = weeklyAlarms.firstOrNull { it.triggerEpochMillis > nowMillis } ?: weeklyAlarms.first()
+		val weeklySummaryText = weeklyAlarms.joinToString(" · ") { it.formattedTime }
 
 		if (isActiveUser) {
 			userSettingsDataSource.updateSettings {
-				autoAlarmScheduledEpochMillis = alarmInstant.toEpochMilliseconds()
-				autoAlarmScheduledSummary = summaryText
+				autoAlarmScheduledEpochMillis = nextUpcoming.triggerEpochMillis
+				autoAlarmScheduledSummary = weeklySummaryText
 			}
 		}
 
-		val info = ScheduledAlarmInfo(
-			triggerEpochMillis = alarmInstant.toEpochMilliseconds(),
-			hour = alarmLocal.hour,
-			minute = alarmLocal.minute,
-			dayLabel = dayShort,
-			lessonSummary = if (roomText.isBlank()) "$subjectText ($lessonStartText)" else "$subjectText · $roomText ($lessonStartText)",
-			formattedTime = summaryText,
-		)
 		if (settings.autoAlarmNextNotificationEnable) {
-			eventNotificationRepository.showOrUpdateNextAlarmNotification(user.id, info)
+			eventNotificationRepository.showOrUpdateNextAlarmNotification(user.id, nextUpcoming)
 		} else {
 			eventNotificationRepository.cancelNextAlarmNotification(user.id)
 		}
-		return info
+
+		return weeklyAlarms
 	}
 
 	override suspend fun cancelAlarmForUser(userId: Long) {
-		autoAlarmRepository.cancelAlarm(userId)
+		autoAlarmRepository.clearSyncedState(userId)
 		eventNotificationRepository.cancelNextAlarmNotification(userId)
 		val isActiveUser = userRepository.observeActiveUser().firstOrNull()?.id == userId
 		if (isActiveUser) {
@@ -172,10 +186,60 @@ class AutoAlarmServiceImpl @Inject constructor(
 				clearAutoAlarmScheduledSummary()
 			}
 		}
+		syncPeriodicWorkAcrossUsers()
 	}
 
-	override fun openSystemClockWithAlarm(info: ScheduledAlarmInfo): Boolean =
-		autoAlarmRepository.openSystemClockWithAlarm(info)
+	override suspend fun updateCheckIntervalHours(intervalHours: Int) {
+		val clamped = intervalHours.coerceIn(1, 12)
+		userSettingsDataSource.updateSettings {
+			autoAlarmCheckIntervalHours = clamped
+		}
+		val user = userRepository.observeActiveUser().firstOrNull()
+		val isEnabledForActive = user != null && userSettingsDataSource.getSettings(user.id).first().autoAlarmEnable
+		if (isEnabledForActive) {
+			autoAlarmRepository.schedulePeriodicSync(clamped)
+		} else {
+			syncPeriodicWorkAcrossUsers()
+		}
+	}
+
+	override suspend fun ensurePeriodicSyncScheduled() {
+		syncPeriodicWorkAcrossUsers()
+	}
+
+	private suspend fun syncPeriodicWorkAcrossUsers() {
+		val users = runSuspendCatching { userRepository.observeAllUsers().first() }.getOrDefault(emptyList())
+		val activeUserId = runSuspendCatching { userRepository.observeActiveUser().firstOrNull()?.id }.getOrNull()
+		var resolvedInterval: Int? = null
+		for (user in users) {
+			val userSettings = runSuspendCatching { userSettingsDataSource.getSettings(user.id).first() }.getOrNull()
+				?: continue
+			if (userSettings.autoAlarmEnable) {
+				val interval = (
+					if (userSettings.hasAutoAlarmCheckIntervalHours()) userSettings.autoAlarmCheckIntervalHours
+					else DEFAULT_CHECK_INTERVAL_HOURS
+					).coerceIn(1, 12)
+				if (user.id == activeUserId || resolvedInterval == null) {
+					resolvedInterval = interval
+				}
+			}
+		}
+		if (resolvedInterval != null) {
+			autoAlarmRepository.schedulePeriodicSync(resolvedInterval)
+		} else {
+			autoAlarmRepository.cancelPeriodicSync()
+		}
+	}
+
+	private fun DayOfWeek.toCalendarDayOfWeek(): Int = when (this) {
+		DayOfWeek.MONDAY -> Calendar.MONDAY
+		DayOfWeek.TUESDAY -> Calendar.TUESDAY
+		DayOfWeek.WEDNESDAY -> Calendar.WEDNESDAY
+		DayOfWeek.THURSDAY -> Calendar.THURSDAY
+		DayOfWeek.FRIDAY -> Calendar.FRIDAY
+		DayOfWeek.SATURDAY -> Calendar.SATURDAY
+		DayOfWeek.SUNDAY -> Calendar.SUNDAY
+	}
 
 	private fun resolveTargetElement(
 		user: User,

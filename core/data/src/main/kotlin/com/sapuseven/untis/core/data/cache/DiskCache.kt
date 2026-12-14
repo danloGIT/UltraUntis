@@ -66,6 +66,8 @@ class DiskCache<KeyType : Any, ValueType : Any>(
 					val entry = CachedData(decoded, cacheFile.lastModified())
 					synchronized(memoryLock) { memoryCache[key] = entry }
 					entry
+				}.onFailure {
+					runCatching { cacheFile.delete() }
 				}.getOrNull()
 			}
 		}

@@ -13,8 +13,8 @@ plugins {
 	alias(libs.plugins.kotlin.serialization)
 }
 
-val appVersionName = "1.0.3"
-val defaultVersionCode = 31_010_003 // 31_000_000 + major * 10_000 + minor * 100 + patch (strictly > legacy epoch-minute codes)
+val appVersionName = "1.0.4"
+val defaultVersionCode = 31_010_004 // 31_000_000 + major * 10_000 + minor * 100 + patch (strictly > legacy epoch-minute codes)
 
 android {
 	namespace = "com.sapuseven.untis"
@@ -132,4 +132,13 @@ dependencies {
 
 	// TODO: Move to relevant modules
 	implementation(libs.andrew0000.cache)
+
+	testImplementation(libs.kotlin.test)
+	testImplementation(libs.junit)
+	testImplementation(libs.junit.jupiter.api)
+	testRuntimeOnly(libs.junit.jupiter.engine)
+	testRuntimeOnly(libs.junit.vintage.engine)
+	testImplementation(libs.kotlinx.coroutines.test)
+	testImplementation(libs.ktor.client.mock)
+	testImplementation(libs.mock)
 }

@@ -77,7 +77,7 @@ fun SettingsCategoryNotifications(viewModel: SettingsViewModel) {
 	if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
 		val notificationsEnabled by viewModel.notificationsEnabled.collectAsState()
 		ScheduleExactAlarmInfoMessage(
-			visible = notificationsEnabled || autoAlarmEnabled || homeworkNotificationsEnabled || examNotificationsEnabled,
+			visible = notificationsEnabled || homeworkNotificationsEnabled || examNotificationsEnabled,
 			primaryText = R.string.feature_settings_preference_notifications_exact_alarms_unavailable,
 			secondaryText = stringResource(
 				R.string.feature_settings_preference_notifications_exact_alarms_unavailable_desc,
@@ -121,13 +121,33 @@ fun SettingsCategoryNotifications(viewModel: SettingsViewModel) {
 			enabled = autoAlarmEnabled,
 			onClick = {
 				scope.launch {
-					viewModel.refreshAutoAlarm()
+					viewModel.refreshAutoAlarm(forceSystemClockSync = true)
 					Toast.makeText(
 						context,
 						context.getString(R.string.feature_settings_preference_autoalarm_synced),
 						Toast.LENGTH_SHORT
 					).show()
 				}
+			}
+		)
+
+		SliderPreference(
+			valueRange = 1f..12f,
+			steps = 10,
+			title = stringResource(R.string.feature_settings_preference_autoalarm_check_interval),
+			summary = stringResource(R.string.feature_settings_preference_autoalarm_check_interval_desc),
+			showSeekBarValue = true,
+			unit = " h",
+			enabledCondition = { it.autoAlarmEnable },
+			settingsDataSource = viewModel.userSettingsDataSource,
+			value = {
+				val hours = if (it.hasAutoAlarmCheckIntervalHours()) it.autoAlarmCheckIntervalHours else 2
+				hours.coerceIn(1, 12).toFloat()
+			},
+			onValueChange = { hours ->
+				val clamped = hours.toInt().coerceIn(1, 12)
+				autoAlarmCheckIntervalHours = clamped
+				scope.launch { viewModel.updateAutoAlarmCheckInterval(clamped) }
 			}
 		)
 
@@ -171,23 +191,6 @@ fun SettingsCategoryNotifications(viewModel: SettingsViewModel) {
 				}
 				autoAlarmNextNotificationEnable = enabled
 				scope.launch { viewModel.toggleAutoAlarmNextNotification(enabled) }
-			}
-		)
-
-		Preference(
-			title = stringResource(R.string.feature_settings_preference_autoalarm_system_clock),
-			summary = stringResource(R.string.feature_settings_preference_autoalarm_system_clock_desc),
-			enabled = autoAlarmEnabled,
-			onClick = {
-				scope.launch {
-					if (!viewModel.syncToSystemClock()) {
-						Toast.makeText(
-							context,
-							context.getString(R.string.feature_settings_toast_autoalarm_no_clock),
-							Toast.LENGTH_SHORT
-						).show()
-					}
-				}
 			}
 		)
 	}

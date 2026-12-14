@@ -67,10 +67,12 @@
     <string name="feature_settings_preferences_theme_color_untis_default">Untis Баклажановий (стандарт)</string>
     <string name="feature_settings_preference_category_autoalarm">Автоматичні будильники</string>
     <string name="feature_settings_preference_autoalarm_enable">Розумний шкільний будильник</string>
-    <string name="feature_settings_preference_autoalarm_enable_desc">Автоматично встановлює будильник перед першим уроком кожного навчального дня</string>
-    <string name="feature_settings_preference_autoalarm_next">Наступний запланований будильник</string>
-    <string name="feature_settings_preference_autoalarm_next_none">Немає запланованих будильників (натисніть для оновлення)</string>
-    <string name="feature_settings_preference_autoalarm_synced">Будильник синхронізовано</string>
+    <string name="feature_settings_preference_autoalarm_enable_desc">Автоматично додає будильники в системний «Годинник» перед першим уроком на кожен навчальний день тижня</string>
+    <string name="feature_settings_preference_autoalarm_next">Тижневі будильники у «Годиннику»</string>
+    <string name="feature_settings_preference_autoalarm_next_none">Немає запланованих будильників (натисніть для синхронізації)</string>
+    <string name="feature_settings_preference_autoalarm_synced">Будильники синхронізовано з «Годинником»</string>
+    <string name="feature_settings_preference_autoalarm_check_interval">Інтервал перевірки розкладу</string>
+    <string name="feature_settings_preference_autoalarm_check_interval_desc">Як часто перевіряти розклад і оновлювати будильники в «Годиннику»</string>
     <string name="feature_settings_preference_autoalarm_minutes_before">Розбудити до першого уроку</string>
     <string name="feature_settings_preference_autoalarm_minutes_before_desc">За скільки хвилин до першого уроку має задзвонити будильник</string>
     <string name="feature_settings_preference_autoalarm_skip_cancelled">Пропускати скасовані уроки</string>

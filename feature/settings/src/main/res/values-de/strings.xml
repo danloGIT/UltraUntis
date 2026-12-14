@@ -15,10 +15,12 @@
     <string name="feature_settings_preferences_theme_color_untis_default">Untis-Aubergine (Standard)</string>
     <string name="feature_settings_preference_category_autoalarm">Automatischer Wecker</string>
     <string name="feature_settings_preference_autoalarm_enable">Intelligenter Schulwecker</string>
-    <string name="feature_settings_preference_autoalarm_enable_desc">Stellt automatisch einen Wecker vor der ersten geplanten Stunde jedes Schultags</string>
-    <string name="feature_settings_preference_autoalarm_next">Nächster geplanter Wecker</string>
-    <string name="feature_settings_preference_autoalarm_next_none">Kein kommender Wecker geplant (tippen zum Aktualisieren)</string>
-    <string name="feature_settings_preference_autoalarm_synced">Wecker synchronisiert</string>
+    <string name="feature_settings_preference_autoalarm_enable_desc">Erstellt automatisch Wecker in der Uhr-App vor der ersten Stunde für jeden Schultag der Woche</string>
+    <string name="feature_settings_preference_autoalarm_next">Wöchentliche Uhr-Wecker</string>
+    <string name="feature_settings_preference_autoalarm_next_none">Keine kommenden Wecker geplant (tippen zum Synchronisieren)</string>
+    <string name="feature_settings_preference_autoalarm_synced">Wecker mit Uhr-App synchronisiert</string>
+    <string name="feature_settings_preference_autoalarm_check_interval">Prüfintervall für Stundenplan</string>
+    <string name="feature_settings_preference_autoalarm_check_interval_desc">Wie oft der Stundenplan geprüft und Wecker aktualisiert werden</string>
     <string name="feature_settings_preference_autoalarm_minutes_before">Vorlaufzeit vor der 1. Stunde</string>
     <string name="feature_settings_preference_autoalarm_minutes_before_desc">Wie viele Minuten vor der ersten Stunde der Wecker klingelt</string>
     <string name="feature_settings_preference_autoalarm_skip_cancelled">Entfallene Stunden überspringen</string>

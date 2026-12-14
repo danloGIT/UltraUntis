@@ -1,153 +1,122 @@
 package com.sapuseven.untis.feature.notifications.alarm
 
-import android.app.AlarmManager
-import android.app.NotificationChannel
-import android.app.NotificationManager
-import android.app.PendingIntent
-import android.app.PendingIntent.FLAG_IMMUTABLE
-import android.app.PendingIntent.FLAG_UPDATE_CURRENT
 import android.content.Context
 import android.content.Intent
-import android.media.AudioAttributes
-import android.media.RingtoneManager
-import android.os.Build
 import android.provider.AlarmClock
 import android.util.Log
 import androidx.core.app.NotificationManagerCompat
+import androidx.core.content.edit
+import androidx.work.ExistingPeriodicWorkPolicy
+import androidx.work.PeriodicWorkRequestBuilder
+import androidx.work.WorkManager
 import com.sapuseven.untis.core.domain.service.ScheduledAlarmInfo
-import com.sapuseven.untis.feature.notifications.R
 import dagger.hilt.android.qualifiers.ApplicationContext
-import kotlinx.datetime.Instant
-import kotlinx.datetime.TimeZone
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.delay
+import java.util.concurrent.TimeUnit
 import javax.inject.Inject
 import javax.inject.Singleton
 
 @Singleton
 class AutoAlarmRepository @Inject constructor(
 	@param:ApplicationContext private val context: Context,
-	private val zone: TimeZone = TimeZone.currentSystemDefault(),
 ) {
 	companion object {
 		private const val LOG_TAG = "AutoAlarmRepository"
-		const val CHANNEL_ID_WAKEUP_ALARM = "alarms.wakeup"
-		private const val REQUEST_CODE_OFFSET = 7701
-		private const val NOTIFICATION_ID_OFFSET = 8801
+		private const val PREFS_NAME = "auto_alarm_sync_state"
+		private const val KEY_DAY_PREFIX = "alarm_"
+		private const val UNIQUE_WORK_NAME = "AutoAlarmPeriodicSync"
+		private const val LEGACY_NOTIFICATION_ID_OFFSET = 8801
+		private const val DISPATCH_DELAY_MS = 300L
 	}
 
-	fun notificationIdForUser(userId: Long): Int =
-		(userId.hashCode() * 31) + NOTIFICATION_ID_OFFSET
-
-	private fun requestCodeForUser(userId: Long): Int =
-		(userId.hashCode() * 31) + REQUEST_CODE_OFFSET
-
-	fun ensureAlarmChannel() {
-		if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
-		val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-		val alarmAudio = AudioAttributes.Builder()
-			.setUsage(AudioAttributes.USAGE_ALARM)
-			.setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
-			.build()
-
-		val channel = NotificationChannel(
-			CHANNEL_ID_WAKEUP_ALARM,
-			context.getString(R.string.feature_notifications_channel_wakeup_alarm),
-			NotificationManager.IMPORTANCE_HIGH,
-		).apply {
-			description = context.getString(R.string.feature_notifications_channel_wakeup_alarm_desc)
-			setSound(RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM), alarmAudio)
-			enableVibration(true)
-			setBypassDnd(true)
-		}
-		nm.createNotificationChannel(channel)
+	private val prefs by lazy {
+		context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
 	}
 
-	fun scheduleAlarm(
+	private fun dayKey(userId: Long, calendarDayOfWeek: Int): String =
+		"$KEY_DAY_PREFIX${userId}_$calendarDayOfWeek"
+
+	suspend fun syncSystemClockAlarms(
 		userId: Long,
-		triggerEpochMillis: Long,
-		subject: String,
-		room: String,
-		lessonStartText: String,
-	) {
-		ensureAlarmChannel()
-		val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
-		val requestCode = requestCodeForUser(userId)
-
-		val triggerIntent = Intent(context, AutoAlarmReceiver::class.java).apply {
-			action = AutoAlarmReceiver.ACTION_TRIGGER
-			putExtra(AutoAlarmReceiver.EXTRA_LONG_USER_ID, userId)
-			putExtra(AutoAlarmReceiver.EXTRA_STRING_SUBJECT, subject)
-			putExtra(AutoAlarmReceiver.EXTRA_STRING_ROOM, room)
-			putExtra(AutoAlarmReceiver.EXTRA_STRING_LESSON_START, lessonStartText)
+		alarms: List<ScheduledAlarmInfo>,
+		force: Boolean = false,
+	): Int {
+		val activeKeys = alarms.mapTo(HashSet()) { dayKey(userId, it.calendarDayOfWeek) }
+		val userPrefix = "$KEY_DAY_PREFIX${userId}_"
+		val staleKeys = prefs.all.keys.filter { it.startsWith(userPrefix) && it !in activeKeys }
+		if (staleKeys.isNotEmpty()) {
+			prefs.edit {
+				staleKeys.forEach { remove(it) }
+			}
 		}
 
-		val triggerPendingIntent = PendingIntent.getBroadcast(
-			context,
-			requestCode,
-			triggerIntent,
-			FLAG_IMMUTABLE or FLAG_UPDATE_CURRENT,
-		)
+		var syncedCount = 0
+		var dispatchedAny = false
 
-		val showActivityIntent = Intent(context, AutoAlarmActivity::class.java).apply {
-			putExtra(AutoAlarmReceiver.EXTRA_LONG_USER_ID, userId)
-			putExtra(AutoAlarmReceiver.EXTRA_STRING_SUBJECT, subject)
-			putExtra(AutoAlarmReceiver.EXTRA_STRING_ROOM, room)
-			putExtra(AutoAlarmReceiver.EXTRA_STRING_LESSON_START, lessonStartText)
-			flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
-		}
-		val showPendingIntent = PendingIntent.getActivity(
-			context,
-			requestCode,
-			showActivityIntent,
-			FLAG_IMMUTABLE or FLAG_UPDATE_CURRENT,
-		)
+		for (info in alarms) {
+			val key = dayKey(userId, info.calendarDayOfWeek)
+			val fingerprint = "${info.hour}:${info.minute}"
+			val previous = prefs.getString(key, null)
+			if (!force && previous == fingerprint) continue
 
-		try {
-			val clockInfo = AlarmManager.AlarmClockInfo(triggerEpochMillis, showPendingIntent)
-			alarmManager.setAlarmClock(clockInfo, triggerPendingIntent)
-			Log.d(LOG_TAG, "Scheduled alarm clock for user#$userId at ${Instant.fromEpochMilliseconds(triggerEpochMillis)} ($subject @ $lessonStartText)")
-		} catch (se: SecurityException) {
-			Log.w(LOG_TAG, "Exact alarm permission missing, using inexact fallback for user#$userId", se)
-			alarmManager.setWindow(
-				AlarmManager.RTC_WAKEUP,
-				triggerEpochMillis,
-				300_000L,
-				triggerPendingIntent,
-			)
+			if (dispatchedAny) {
+				delay(DISPATCH_DELAY_MS)
+			}
+
+			val clockIntent = Intent(AlarmClock.ACTION_SET_ALARM).apply {
+				putExtra(AlarmClock.EXTRA_HOUR, info.hour)
+				putExtra(AlarmClock.EXTRA_MINUTES, info.minute)
+				putExtra(AlarmClock.EXTRA_DAYS, arrayListOf(info.calendarDayOfWeek))
+				putExtra(AlarmClock.EXTRA_MESSAGE, "UltraUntis · ${info.dayLabel}")
+				putExtra(AlarmClock.EXTRA_SKIP_UI, true)
+				flags = Intent.FLAG_ACTIVITY_NEW_TASK
+			}
+
+			try {
+				context.startActivity(clockIntent)
+				prefs.edit { putString(key, fingerprint) }
+				syncedCount++
+				dispatchedAny = true
+				Log.d(
+					LOG_TAG,
+					"Synced system Clock alarm for user#$userId (${info.dayLabel} at ${"%02d:%02d".format(info.hour, info.minute)})",
+				)
+			} catch (e: CancellationException) {
+				throw e
+			} catch (t: Throwable) {
+				// Leave key unsaved so the next foreground sync retries cleanly.
+				Log.w(LOG_TAG, "Unable to sync Clock alarm for ${info.dayLabel} (user#$userId)", t)
+			}
 		}
+
+		return syncedCount
 	}
 
-	fun cancelAlarm(userId: Long) {
-		val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
-		val intent = Intent(context, AutoAlarmReceiver::class.java).apply {
-			action = AutoAlarmReceiver.ACTION_TRIGGER
+	fun clearSyncedState(userId: Long) {
+		val userPrefix = "$KEY_DAY_PREFIX${userId}_"
+		val keysToRemove = prefs.all.keys.filter { it.startsWith(userPrefix) }
+		if (keysToRemove.isNotEmpty()) {
+			prefs.edit {
+				keysToRemove.forEach { remove(it) }
+			}
 		}
-		val existing = PendingIntent.getBroadcast(
-			context,
-			requestCodeForUser(userId),
-			intent,
-			FLAG_IMMUTABLE or PendingIntent.FLAG_NO_CREATE,
-		)
-		if (existing != null) {
-			alarmManager.cancel(existing)
-			existing.cancel()
-		}
-		NotificationManagerCompat.from(context).cancel(notificationIdForUser(userId))
+		val legacyNotificationId = (userId.hashCode() * 31) + LEGACY_NOTIFICATION_ID_OFFSET
+		NotificationManagerCompat.from(context).cancel(legacyNotificationId)
 	}
 
-	fun openSystemClockWithAlarm(info: ScheduledAlarmInfo): Boolean {
-		val clockIntent = Intent(AlarmClock.ACTION_SET_ALARM).apply {
-			putExtra(AlarmClock.EXTRA_HOUR, info.hour)
-			putExtra(AlarmClock.EXTRA_MINUTES, info.minute)
-			putExtra(AlarmClock.EXTRA_MESSAGE, "UltraUntis · ${info.lessonSummary}")
-			putExtra(AlarmClock.EXTRA_SKIP_UI, false)
-			flags = Intent.FLAG_ACTIVITY_NEW_TASK
-		}
-		return runCatching {
-			context.startActivity(clockIntent)
-			true
-		}.getOrElse {
-			Log.w(LOG_TAG, "Failed to open system Clock app", it)
-			false
-		}
+	fun schedulePeriodicSync(intervalHours: Int) {
+		val clampedHours = intervalHours.coerceIn(1, 12).toLong()
+		val request = PeriodicWorkRequestBuilder<AutoAlarmSyncWorker>(clampedHours, TimeUnit.HOURS)
+			.build()
+		WorkManager.getInstance(context).enqueueUniquePeriodicWork(
+			UNIQUE_WORK_NAME,
+			ExistingPeriodicWorkPolicy.UPDATE,
+			request,
+		)
+	}
+
+	fun cancelPeriodicSync() {
+		WorkManager.getInstance(context).cancelUniqueWork(UNIQUE_WORK_NAME)
 	}
 }
