@@ -269,7 +269,6 @@ internal fun UltraGlassBenchmarkOverlay(
 		var simVelY by remember { mutableFloatStateOf(0f) }
 		var envScale by remember { mutableFloatStateOf(0.36f) }
 		var envAlpha by remember { mutableFloatStateOf(0f) }
-		var liquidRefractionDp by remember { mutableFloatStateOf(14f) }
 		var liquidPhase by remember { mutableFloatStateOf(0f) }
 		var liquidWobble by remember { mutableFloatStateOf(0f) }
 
@@ -307,10 +306,17 @@ internal fun UltraGlassBenchmarkOverlay(
 				suiteButtonPressed = step % 2 == 1
 				if (step % 2 == 0) {
 					suiteDockIndex = (suiteDockIndex + 1) % 3
-					suitePagerState.animateScrollToPage(
-						page = step / 2 % 4,
-						animationSpec = ultraSmoothSpring(speedScale = speedScale),
-					)
+					if (suitePagerState.layoutInfo.pageSize > 0) {
+						try {
+							suitePagerState.animateScrollToPage(
+								page = step / 2 % 4,
+								animationSpec = ultraSmoothSpring(speedScale = speedScale),
+							)
+						} catch (e: kotlin.coroutines.cancellation.CancellationException) {
+							throw e
+						} catch (_: Throwable) {
+						}
+					}
 				}
 				if (step % 3 == 0) {
 					diffCardHighlighted = !diffCardHighlighted
@@ -409,7 +415,6 @@ internal fun UltraGlassBenchmarkOverlay(
 
 					envScale = sample.envelopeScale
 					envAlpha = sample.envelopeAlpha
-					liquidRefractionDp = sample.refractionDp
 					liquidPhase = elapsedSec * 2.35f
 					val speedMag = hypot(simVelX.toDouble(), simVelY.toDouble()).toFloat()
 					liquidWobble = (sample.wobble + speedMag * 0.35f).coerceIn(0f, 1.35f)
@@ -793,7 +798,7 @@ internal fun UltraGlassBenchmarkOverlay(
 										},
 										selectedIndex = suiteDockIndex,
 										onSelect = { suiteDockIndex = it },
-										backdrop = stageBackdrop,
+										backdrop = null,
 										modifier = Modifier.fillMaxWidth(),
 									)
 								}
@@ -828,17 +833,7 @@ internal fun UltraGlassBenchmarkOverlay(
 					val finalScaleX = (stretchX + breathe) * envScale
 					val finalScaleY = (stretchY - breathe * 0.85f) * envScale
 
-					// Trailing corners elongate slightly; leading corners swell into rounded meniscus
-					val baseCorner = 42f
-					val trailPinch = 11f
-					val leftDeform = extPullX * trailPinch
-					val topDeform = extPullY * trailPinch
-					val dropletShape = RoundedCornerShape(
-						topStart = (baseCorner - leftDeform - topDeform + 2.5f * sin(liquidPhase) * liquidWobble).coerceIn(22f, 44f).dp,
-						topEnd = (baseCorner + leftDeform - topDeform - 2.5f * cos(liquidPhase * 1.1f) * liquidWobble).coerceIn(22f, 44f).dp,
-						bottomEnd = (baseCorner + leftDeform + topDeform + 2.5f * sin(liquidPhase * 1.3f) * liquidWobble).coerceIn(22f, 44f).dp,
-						bottomStart = (baseCorner - leftDeform + topDeform - 2.5f * cos(liquidPhase * 0.9f) * liquidWobble).coerceIn(22f, 44f).dp,
-					)
+					val dropletShape = remember { RoundedCornerShape(36.dp) }
 
 					Box(
 						modifier = Modifier
@@ -872,7 +867,7 @@ internal fun UltraGlassBenchmarkOverlay(
 								shape = dropletShape,
 								blurRadius = 0.dp,
 								refractionHeight = 26.dp,
-								refractionAmount = liquidRefractionDp.dp,
+								refractionAmount = 34.dp,
 								chromaticAberration = true,
 								isOverlay = false,
 								tintColor = Color.Transparent,

@@ -73,6 +73,11 @@ class LayerBackdrop internal constructor(
 		val targetCoords = coordinates ?: return
 		val srcCoords = layerCoordinates ?: return
 		if (!targetCoords.isAttached || !srcCoords.isAttached) return
+		var parent: LayoutCoordinates? = targetCoords
+		while (parent != null) {
+			if (parent == srcCoords) return
+			parent = parent.parentCoordinates
+		}
 		if (graphicsLayer.size.width <= 0 || graphicsLayer.size.height <= 0) return
 
 		val offset = try {

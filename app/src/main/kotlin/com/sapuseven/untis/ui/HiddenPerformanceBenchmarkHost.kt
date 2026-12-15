@@ -106,10 +106,17 @@ fun HiddenPerformanceBenchmarkHost(
 		for (i in 1..3) {
 			delay(420L)
 			switchChecked = i % 2 == 1
-			pagerState.animateScrollToPage(
-				page = i % 3,
-				animationSpec = ultraSmoothSpring(speedScale = speedScale),
-			)
+			if (pagerState.layoutInfo.pageSize > 0) {
+				try {
+					pagerState.animateScrollToPage(
+						page = i % 3,
+						animationSpec = ultraSmoothSpring(speedScale = speedScale),
+					)
+				} catch (e: kotlin.coroutines.cancellation.CancellationException) {
+					throw e
+				} catch (_: Throwable) {
+				}
+			}
 		}
 	}
 
@@ -266,7 +273,7 @@ fun HiddenPerformanceBenchmarkHost(
 					.size(116.dp, 54.dp)
 					.ultraLiquidGlass(
 						backdrop = backdrop,
-						shape = RoundedCornerShape(27.dp),
+						shape = remember { RoundedCornerShape(27.dp) },
 						blurRadius = 0.dp,
 						refractionHeight = 20.dp,
 						refractionAmount = 32.dp,
