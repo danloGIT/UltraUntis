@@ -2,9 +2,13 @@
 
 <!-- if you were wondering why it said to put my icon here, it's because this WAS written by AI. sry, didn't know markdown, but finally self-made -->
 
-<img src="header.png" alt="UltraUntis" width="100%" />
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="htext.png" />
+  <source media="(prefers-color-scheme: light)" srcset="htext-light.png" />
+  <img alt="UltraUntis" src="htext.png" width="420" />
+</picture>
 
-# UltraUntis
+<br />
 
 **A fast, open-source Android client for WebUntis without the bloat or tracking.**
 
