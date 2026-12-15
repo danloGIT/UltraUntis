@@ -51,6 +51,7 @@ import androidx.compose.ui.focus.FocusManager
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.painterResource
@@ -86,6 +87,7 @@ import com.sapuseven.untis.core.ui.common.ifNotNull
 import com.sapuseven.untis.core.ui.common.liquidGlassBar
 import com.sapuseven.untis.core.ui.common.rememberUltraHaptics
 import com.sapuseven.untis.core.ui.functional.None
+import com.sapuseven.untis.feature.login.AnimatedLoginGradientBackground
 import com.sapuseven.untis.feature.login.schoolsearch.SchoolSearchResults
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -145,55 +147,43 @@ fun LoginDataInputScreen(
 	} else {
 		val isDark = LocalIsDarkTheme.current
 
-		UltraGlassScaffold(
-			contentWindowInsets = WindowInsets.None,
-			bottomBar = {
-				if (!showSchoolSearch) {
-					Box(
-						modifier = Modifier
-							.fillMaxWidth()
-							.liquidGlassBar(
-								backdrop = LocalBackdrop.current,
-								shape = RectangleShape,
-								blurRadius = 30.dp,
-								darkAlpha = 0.74f,
-								lightAlpha = 0.80f,
-								edge = EdgeSpecular.Top,
-							)
-							.windowInsetsPadding(WindowInsets.navigationBars.union(WindowInsets.ime))
-							.padding(horizontal = 16.dp, vertical = 12.dp)
-					) {
+		Box(modifier = Modifier.fillMaxSize()) {
+			AnimatedLoginGradientBackground(modifier = Modifier.fillMaxSize())
+
+			UltraGlassScaffold(
+				containerColor = Color.Transparent,
+				ambientBackground = false,
+				contentWindowInsets = WindowInsets.None,
+				bottomBar = {
+					if (!showSchoolSearch) {
 						Box(
-							contentAlignment = Alignment.Center,
 							modifier = Modifier
 								.fillMaxWidth()
-								.height(48.dp)
-								.clip(RoundedCornerShape(18.dp))
-								.background(UltraPalette.textPrimary(isDark))
-								.clickable(enabled = !uiState.isLoading) {
+								.liquidGlassBar(
+									backdrop = LocalBackdrop.current,
+									shape = RectangleShape,
+									blurRadius = 30.dp,
+									darkAlpha = 0.74f,
+									lightAlpha = 0.80f,
+									edge = EdgeSpecular.Top,
+								)
+								.windowInsetsPadding(WindowInsets.navigationBars.union(WindowInsets.ime))
+								.padding(horizontal = 16.dp, vertical = 12.dp)
+						) {
+							TextButton(
+								text = stringResource(id = R.string.logindatainput_login),
+								colors = ButtonDefaults.textButtonColorsPrimary(),
+								cornerRadius = 18.dp,
+								enabled = !uiState.isLoading,
+								onClick = {
 									performHaptic(UltraHaptic.Confirm)
 									viewModel.onLoginClick()
-								}
-								.padding(horizontal = 16.dp)
-						) {
-							Row(
-								verticalAlignment = Alignment.CenterVertically,
-								horizontalArrangement = Arrangement.spacedBy(8.dp)
-							) {
-								if (uiState.isLoading) {
-									SmallCircularProgressIndicator(color = UltraPalette.canvas(isDark))
-								}
-								Text(
-									text = stringResource(id = R.string.logindatainput_login),
-									fontSize = 15.sp,
-									fontWeight = FontWeight.SemiBold,
-									color = UltraPalette.canvas(isDark)
-								)
-							}
+								},
+								modifier = Modifier.fillMaxWidth(),
+							)
 						}
 					}
-				}
-			},
+				},
 			topBar = {
 				UltraGlassTopAppBar(
 					title = if (uiState.isExistingUser)
@@ -496,6 +486,7 @@ fun LoginDataInputScreen(
 						)
 					}
 				}
+			}
 			}
 		}
 	}

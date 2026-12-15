@@ -57,6 +57,7 @@ import com.sapuseven.untis.core.ui.common.SquircleShape
 import com.sapuseven.untis.core.ui.common.UltraDialog
 import com.sapuseven.untis.core.ui.common.UltraHaptic
 import com.sapuseven.untis.core.ui.common.UltraPalette
+import com.sapuseven.untis.core.ui.common.UltraProgressiveBlurContainer
 import com.sapuseven.untis.core.ui.common.UltraSurfaceCard
 import com.sapuseven.untis.core.ui.common.UltraSwitchPreference
 import com.sapuseven.untis.core.ui.common.rememberUltraHaptics
@@ -332,65 +333,83 @@ fun <Model : MessageLite, ModelBuilder : MessageLite.Builder> ListPreference(
 	}
 
 	if (showDialog) {
+		val scrollState = rememberScrollState()
 		UltraDialog(
 			show = true,
 			title = title,
+			showEdgeBlur = false,
 			onDismissRequest = { showDialog = false },
 		) {
 			Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-				Column(
-					verticalArrangement = Arrangement.spacedBy(4.dp),
-					modifier = Modifier
-						.fillMaxWidth()
-						.heightIn(max = 360.dp)
-						.verticalScroll(rememberScrollState())
+				UltraProgressiveBlurContainer(
+					showTopBlur = scrollState.canScrollBackward,
+					showBottomBlur = scrollState.canScrollForward,
+					topBlurHeight = 14.dp,
+					bottomBlurHeight = 14.dp,
+					modifier = Modifier.fillMaxWidth(),
 				) {
-					val speedScale = LocalAnimationSpeedScale.current
-					entries.forEachIndexed { index, entryValue ->
-						val label = entryLabels.getOrElse(index) { entryValue }
-						val isSelected = index == currentIndex
-						val rowShape = SquircleShape(12.dp)
-						val rowInteraction = remember { MutableInteractionSource() }
-						val rowBg by animateColorAsState(
-							targetValue = if (isSelected) MiuixTheme.colorScheme.primary.copy(alpha = 0.14f) else Color.Transparent,
-							animationSpec = ultraTween(180, speedScale),
-							label = "listPrefBg$index",
-						)
-						Row(
-							verticalAlignment = Alignment.CenterVertically,
-							modifier = Modifier
-								.fillMaxWidth()
-								.ultraPressScale(rowInteraction, pressedScale = 0.975f)
-								.clip(rowShape)
-								.background(rowBg)
-								.clickable(
-									interactionSource = rowInteraction,
-									indication = LocalIndication.current,
-								) {
-									performHaptic(UltraHaptic.Confirm)
-									showDialog = false
-									scope.launch {
-										settingsDataSource.updateSettings {
-											onValueChange(entryValue)
+					Column(
+						verticalArrangement = Arrangement.spacedBy(4.dp),
+						modifier = Modifier
+							.fillMaxWidth()
+							.heightIn(max = 360.dp)
+							.verticalScroll(scrollState)
+					) {
+						val speedScale = LocalAnimationSpeedScale.current
+						entries.forEachIndexed { index, entryValue ->
+							val label = entryLabels.getOrElse(index) { entryValue }
+							val isSelected = index == currentIndex
+							val rowShape = SquircleShape(12.dp)
+							val rowInteraction = remember { MutableInteractionSource() }
+							val rowBg by animateColorAsState(
+								targetValue = if (isSelected) MiuixTheme.colorScheme.primary.copy(alpha = 0.12f) else UltraPalette.raised(isDark).copy(alpha = 0.45f),
+								animationSpec = ultraTween(180, speedScale),
+								label = "listPrefBg$index",
+							)
+							val borderColor by animateColorAsState(
+								targetValue = if (isSelected) MiuixTheme.colorScheme.primary.copy(alpha = 0.35f) else UltraPalette.hairline(isDark),
+								animationSpec = ultraTween(180, speedScale),
+								label = "listPrefBorder$index",
+							)
+							Row(
+								verticalAlignment = Alignment.CenterVertically,
+								horizontalArrangement = Arrangement.spacedBy(12.dp),
+								modifier = Modifier
+									.fillMaxWidth()
+									.heightIn(min = 48.dp)
+									.ultraPressScale(rowInteraction, pressedScale = 0.98f)
+									.clip(rowShape)
+									.background(rowBg)
+									.border(1.dp, borderColor, rowShape)
+									.clickable(
+										interactionSource = rowInteraction,
+										indication = LocalIndication.current,
+									) {
+										performHaptic(UltraHaptic.Confirm)
+										showDialog = false
+										scope.launch {
+											settingsDataSource.updateSettings {
+												onValueChange(entryValue)
+											}
 										}
 									}
-								}
-								.padding(horizontal = 14.dp, vertical = 12.dp)
-						) {
-							Text(
-								text = label,
-								fontSize = 15.sp,
-								fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
-								color = if (isSelected) MiuixTheme.colorScheme.primary else UltraPalette.textPrimary(isDark),
-								modifier = Modifier.weight(1f),
-							)
-							if (isSelected) {
-								Icon(
-									imageVector = MiuixIcons.Ok,
-									contentDescription = null,
-									tint = MiuixTheme.colorScheme.primary,
-									modifier = Modifier.size(18.dp),
+									.padding(horizontal = 14.dp, vertical = 12.dp)
+							) {
+								Text(
+									text = label,
+									fontSize = 15.sp,
+									fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
+									color = if (isSelected) MiuixTheme.colorScheme.primary else UltraPalette.textPrimary(isDark),
+									modifier = Modifier.weight(1f),
 								)
+								if (isSelected) {
+									Icon(
+										imageVector = MiuixIcons.Ok,
+										contentDescription = null,
+										tint = MiuixTheme.colorScheme.primary,
+										modifier = Modifier.size(18.dp),
+									)
+								}
 							}
 						}
 					}
@@ -449,33 +468,44 @@ fun <Model : MessageLite, ModelBuilder : MessageLite.Builder> MultiSelectListPre
 
 	if (showDialog) {
 		var draftSelection by remember(currentSet) { mutableStateOf(currentSet) }
+		val scrollState = rememberScrollState()
 		UltraDialog(
 			show = true,
 			title = title,
+			showEdgeBlur = false,
 			onDismissRequest = { showDialog = false }
 		) {
 			Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-				Column(
-					modifier = Modifier
-						.fillMaxWidth()
-						.heightIn(max = 360.dp)
-						.verticalScroll(rememberScrollState())
+				UltraProgressiveBlurContainer(
+					showTopBlur = scrollState.canScrollBackward,
+					showBottomBlur = scrollState.canScrollForward,
+					topBlurHeight = 14.dp,
+					bottomBlurHeight = 14.dp,
+					modifier = Modifier.fillMaxWidth(),
 				) {
-					entries.forEachIndexed { index, entryValue ->
-						val label = entryLabels.getOrElse(index) { entryValue }
-						val checked = draftSelection.contains(entryValue)
-						CheckboxPreference(
-							title = label,
-							checked = checked,
-							onCheckedChange = { isChecked ->
-								performHaptic(if (isChecked) UltraHaptic.ToggleOn else UltraHaptic.ToggleOff)
-								draftSelection = if (isChecked) {
-									draftSelection + entryValue
-								} else {
-									draftSelection - entryValue
+					Column(
+						verticalArrangement = Arrangement.spacedBy(4.dp),
+						modifier = Modifier
+							.fillMaxWidth()
+							.heightIn(max = 360.dp)
+							.verticalScroll(scrollState)
+					) {
+						entries.forEachIndexed { index, entryValue ->
+							val label = entryLabels.getOrElse(index) { entryValue }
+							val checked = draftSelection.contains(entryValue)
+							CheckboxPreference(
+								title = label,
+								checked = checked,
+								onCheckedChange = { isChecked ->
+									performHaptic(if (isChecked) UltraHaptic.ToggleOn else UltraHaptic.ToggleOff)
+									draftSelection = if (isChecked) {
+										draftSelection + entryValue
+									} else {
+										draftSelection - entryValue
+									}
 								}
-							}
-						)
+							)
+						}
 					}
 				}
 

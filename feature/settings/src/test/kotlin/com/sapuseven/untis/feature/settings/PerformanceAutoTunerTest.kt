@@ -21,9 +21,9 @@ internal class PerformanceAutoTunerTest {
 		)
 		assertEquals(PerformanceTier.ULTRA, rec.tier)
 		assertTrue(rec.liquidGlassEnable)
-		assertEquals(14f, rec.liquidGlassBlurDp)
+		assertEquals(5f, rec.liquidGlassBlurDp)
 		assertTrue(rec.dynamicBlurEnable)
-		assertEquals(16f, rec.dynamicBlurIntensityDp)
+		assertEquals(20f, rec.dynamicBlurIntensityDp)
 		assertTrue(rec.lessonCancelledGlowEnable)
 		assertTrue(rec.enableSharedTransitions)
 		assertFalse(rec.fastAnimations)
@@ -38,8 +38,8 @@ internal class PerformanceAutoTunerTest {
 			totalFrames = 200, // 15% jank > 8% cutoff
 		)
 		assertEquals(PerformanceTier.BALANCED, rec.tier)
-		assertEquals(10f, rec.liquidGlassBlurDp)
-		assertEquals(11f, rec.dynamicBlurIntensityDp)
+		assertEquals(5f, rec.liquidGlassBlurDp)
+		assertEquals(14f, rec.dynamicBlurIntensityDp)
 	}
 
 	@Test

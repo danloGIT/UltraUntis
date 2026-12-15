@@ -130,13 +130,13 @@ message GlobalSettings {
   bool errorReportingEnableBreadcrumbs = 4 [default = false];
   bool disguiseAsUntis = 5 [default = false];
   bool liquidGlassEnable = 6 [default = true];
-  float liquidGlassBlur = 7 [default = 14.0];
+  float liquidGlassBlur = 7 [default = 5.0];
   uint32 untisLogoVariant = 8 [default = 2];
   string appLanguage = 9;
   bool onboardingCompleted = 10;
   bool fastAnimations = 11 [default = false];
   bool dynamicBlurEnable = 12 [default = true];
-  float dynamicBlurIntensity = 13 [default = 16.0];
+  float dynamicBlurIntensity = 13 [default = 20.0];
   bool updateIncludePreReleases = 14 [default = false];
   int64 lastUpdateCheckEpochMillis = 15 [default = 0];
   bool developerModeUnlocked = 16 [default = false];

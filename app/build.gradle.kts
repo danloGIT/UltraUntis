@@ -13,8 +13,8 @@ plugins {
 	alias(libs.plugins.kotlin.serialization)
 }
 
-val appVersionName = "1.0.6"
-val defaultVersionCode = 31_010_006 // 31_000_000 + major * 10_000 + minor * 100 + patch (strictly > legacy epoch-minute codes)
+val appVersionName = "1.0.7-pre.1"
+val defaultVersionCode = 31_010_007 // 31_000_000 + major * 10_000 + minor * 100 + patch (strictly > legacy epoch-minute codes)
 
 android {
 	namespace = "com.sapuseven.untis"

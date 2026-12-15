@@ -254,3 +254,70 @@ internal fun BoxScope.TimetableFloatingDock(
 			.padding(horizontal = 16.dp, vertical = 12.dp)
 	)
 }
+
+@Composable
+internal fun BoxScope.TimetableResetTesterBar(
+	visible: Boolean,
+	backdrop: Backdrop?,
+	isDark: Boolean,
+	onBlurAll: () -> Unit,
+	onDone: () -> Unit,
+) {
+	val speedScale = LocalAnimationSpeedScale.current
+	AnimatedVisibility(
+		visible = visible,
+		enter = scaleIn(
+			initialScale = 0.90f,
+			animationSpec = ultraLiquidSpring(speedScale = speedScale),
+		) + slideInVertically(animationSpec = ultraSmoothSpring(speedScale = speedScale)) { it / 2 } + fadeIn(ultraTween(200, speedScale)),
+		exit = scaleOut(targetScale = 0.90f, animationSpec = ultraTween(160, speedScale)) +
+			slideOutVertically(animationSpec = ultraTween(180, speedScale)) { it / 2 } +
+			fadeOut(ultraTween(150, speedScale)),
+		modifier = Modifier
+			.align(Alignment.BottomCenter)
+			.bottomInsets()
+			.padding(start = 16.dp, end = 16.dp, bottom = 84.dp),
+	) {
+		val pillShape = remember { RoundedCornerShape(22.dp) }
+		Row(
+			verticalAlignment = Alignment.CenterVertically,
+			horizontalArrangement = Arrangement.spacedBy(8.dp),
+			modifier = Modifier
+				.fillMaxWidth()
+				.ultraLiquidGlass(
+					backdrop = backdrop,
+					shape = pillShape,
+					blurRadius = 14.dp,
+					refractionHeight = 16.dp,
+					refractionAmount = 24.dp,
+					chromaticAberration = true,
+					fallbackColor = UltraPalette.card(isDark).copy(alpha = 0.96f),
+				)
+				.padding(horizontal = 12.dp, vertical = 8.dp)
+		) {
+			Column(modifier = Modifier.weight(1f)) {
+				Text(
+					text = "Reset Tester",
+					fontSize = 13.sp,
+					fontWeight = FontWeight.SemiBold,
+					color = MiuixTheme.colorScheme.primary,
+				)
+				Text(
+					text = "Tap any lesson to preview blur",
+					fontSize = 11.5.sp,
+					color = UltraPalette.textSecondary(isDark),
+				)
+			}
+			TextButton(
+				text = "Blur All",
+				colors = ButtonDefaults.textButtonColors(),
+				onClick = onBlurAll,
+			)
+			TextButton(
+				text = "Done",
+				colors = ButtonDefaults.textButtonColorsPrimary(),
+				onClick = onDone,
+			)
+		}
+	}
+}

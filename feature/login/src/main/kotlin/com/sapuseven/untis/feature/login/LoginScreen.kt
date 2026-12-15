@@ -3,11 +3,15 @@ package com.sapuseven.untis.feature.login
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.foundation.Image
-import androidx.compose.foundation.LocalIndication
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -43,10 +47,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalFocusManager
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -57,32 +61,40 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import com.journeyapps.barcodescanner.ScanContract
 import com.sapuseven.untis.core.model.timetable.School
 import com.sapuseven.untis.core.ui.R
-import com.sapuseven.untis.core.ui.branding.LocalAppBrand
+import com.sapuseven.untis.core.ui.branding.BrandWideWordmark
 import com.sapuseven.untis.core.ui.branding.LocalIsDarkTheme
+import com.sapuseven.untis.core.ui.branding.LocalIsOledTheme
+import com.sapuseven.untis.core.ui.common.LocalAnimationSpeedScale
 import com.sapuseven.untis.core.ui.common.SquircleShape
 import com.sapuseven.untis.core.ui.common.UltraGlassIconButton
 import com.sapuseven.untis.core.ui.common.UltraGlassScaffold
 import com.sapuseven.untis.core.ui.common.UltraGlassTopAppBar
 import com.sapuseven.untis.core.ui.common.UltraHaptic
 import com.sapuseven.untis.core.ui.common.UltraPalette
-import com.sapuseven.untis.core.ui.common.UltraSurfaceCard
 import com.sapuseven.untis.core.ui.common.rememberDeviceCornerRadii
 import com.sapuseven.untis.core.ui.common.rememberUltraHaptics
-import com.sapuseven.untis.core.ui.common.ultraPressScale
+import com.sapuseven.untis.core.ui.common.ultraDuration
 import com.sapuseven.untis.core.ui.functional.None
 import com.sapuseven.untis.core.ui.glass.LocalBackdrop
 import com.sapuseven.untis.core.ui.glass.ultraLiquidGlass
 import com.sapuseven.untis.feature.login.schoolsearch.SchoolSearchResults
+import top.yukonga.miuix.kmp.basic.ButtonDefaults
+import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.HorizontalDivider
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.basic.TextField
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.glass.Back
 import top.yukonga.miuix.kmp.icon.glass.Close
 import top.yukonga.miuix.kmp.icon.glass.Scan
 import top.yukonga.miuix.kmp.icon.glass.Search
+import top.yukonga.miuix.kmp.theme.MiuixTheme
+import kotlin.math.PI
+import kotlin.math.cos
+import kotlin.math.sin
 
 @Composable
 fun LoginScreen(
@@ -94,7 +106,6 @@ fun LoginScreen(
 ) {
 	val focusManager = LocalFocusManager.current
 	val isDark = LocalIsDarkTheme.current
-	val appBrand = LocalAppBrand.current
 	val performHaptic = rememberUltraHaptics()
 
 	val scanLauncher = rememberLauncherForActivityResult(ScanContract()) { result ->
@@ -119,134 +130,201 @@ fun LoginScreen(
 		schoolSearchText = ""
 	}
 
-	UltraGlassScaffold(
-		topBar = {
-			if (showSchoolSearch) {
-				UltraGlassTopAppBar(
-					title = stringResource(id = R.string.logindatainput_school),
-					expandable = false,
-					progressiveBlur = false,
-					isContentScrolled = false,
-					navigationIcon = {
-						UltraGlassIconButton(onClick = {
-							showSchoolSearch = false
-							schoolSearchText = ""
-						}) {
-							Icon(
-								imageVector = MiuixIcons.Glass.Back,
-								contentDescription = stringResource(id = R.string.all_back),
-								tint = UltraPalette.textPrimary(isDark),
-							)
+	Box(modifier = Modifier.fillMaxSize()) {
+		AnimatedLoginGradientBackground(modifier = Modifier.fillMaxSize())
+
+		UltraGlassScaffold(
+			containerColor = Color.Transparent,
+			ambientBackground = false,
+			topBar = {
+				if (showSchoolSearch) {
+					UltraGlassTopAppBar(
+						title = stringResource(id = R.string.logindatainput_school),
+						expandable = false,
+						progressiveBlur = false,
+						isContentScrolled = false,
+						navigationIcon = {
+							UltraGlassIconButton(onClick = {
+								showSchoolSearch = false
+								schoolSearchText = ""
+							}) {
+								Icon(
+									imageVector = MiuixIcons.Glass.Back,
+									contentDescription = stringResource(id = R.string.all_back),
+									tint = UltraPalette.textPrimary(isDark),
+								)
+							}
+						},
+						actions = {
+							UltraGlassIconButton(onClick = { viewModel.onCodeScanClick(onSetSchoolUri) }) {
+								Icon(
+									imageVector = MiuixIcons.Glass.Scan,
+									contentDescription = stringResource(id = R.string.login_scan_code),
+									tint = UltraPalette.textPrimary(isDark),
+								)
+							}
+						}
+					)
+				} else {
+					Row(
+						horizontalArrangement = Arrangement.Start,
+						verticalAlignment = Alignment.CenterVertically,
+						modifier = Modifier
+							.fillMaxWidth()
+							.statusBarsPadding()
+							.padding(horizontal = 24.dp, vertical = 20.dp)
+					) {
+						BrandWideWordmark(height = 24.dp)
+					}
+				}
+			},
+			bottomBar = {
+				LoginGlassDock(
+					query = schoolSearchText,
+					showActions = !showSchoolSearch,
+					isDark = isDark,
+					onQueryChange = { schoolSearchText = it },
+					onSearchFocus = {
+						if (!showSchoolSearch) {
+							performHaptic(UltraHaptic.Tap)
+							showSchoolSearch = true
 						}
 					},
-					actions = {
-						UltraGlassIconButton(onClick = { viewModel.onCodeScanClick(onSetSchoolUri) }) {
-							Icon(
-								imageVector = MiuixIcons.Glass.Scan,
-								contentDescription = stringResource(id = R.string.login_scan_code),
-								tint = UltraPalette.textPrimary(isDark),
-							)
-						}
-					}
+					onClearQuery = {
+						performHaptic(UltraHaptic.Tick)
+						schoolSearchText = ""
+					},
+					onManualClick = onManualDataInputClick,
+					onScanQrClick = { viewModel.onCodeScanClick(onSetSchoolUri) },
 				)
-			} else {
-				Row(
-					horizontalArrangement = Arrangement.SpaceBetween,
-					verticalAlignment = Alignment.CenterVertically,
+			},
+			contentWindowInsets = WindowInsets.None,
+		) { innerPadding ->
+			if (!showSchoolSearch) {
+				Column(
+					verticalArrangement = Arrangement.spacedBy(24.dp),
 					modifier = Modifier
-						.fillMaxWidth()
-						.statusBarsPadding()
-						.padding(horizontal = 24.dp, vertical = 16.dp)
+						.fillMaxSize()
+						.verticalScroll(rememberScrollState())
+						.padding(
+							start = 24.dp,
+							end = 24.dp,
+							top = innerPadding.calculateTopPadding() + 8.dp,
+							bottom = innerPadding.calculateBottomPadding() + 24.dp,
+						)
 				) {
-					val wordmarkRes = when {
-						appBrand.isOfficialUntis && isDark -> R.drawable.ic_brand_untis_wordmark_light
-						appBrand.isOfficialUntis -> R.drawable.ic_brand_untis_wordmark_aubergine
-						isDark -> R.drawable.ic_brand_ultrauntis_wordmark_light
-						else -> R.drawable.ic_brand_ultrauntis_wordmark_aubergine
+					Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+						Text(
+							text = stringResource(id = R.string.login_welcome),
+							style = MiuixTheme.textStyles.headline1.copy(
+								fontWeight = FontWeight.SemiBold,
+								letterSpacing = (-0.5).sp,
+							),
+							color = UltraPalette.textPrimary(isDark),
+						)
+						Text(
+							text = stringResource(id = R.string.login_search_by_school_name_or_address),
+							style = MiuixTheme.textStyles.body2,
+							color = UltraPalette.textSecondary(isDark),
+						)
 					}
-					Image(
-						painter = painterResource(id = wordmarkRes),
-						contentDescription = stringResource(appBrand.appNameRes),
-						contentScale = ContentScale.FillHeight,
-						modifier = Modifier.height(24.dp),
-					)
-					Text(
-						text = "v1.0.0",
-						style = TextStyle(fontFeatureSettings = "tnum", fontSize = 12.sp, fontWeight = FontWeight.Medium),
-						color = UltraPalette.textMuted(isDark),
-					)
-				}
-			}
-		},
-		bottomBar = {
-			LoginGlassDock(
-				query = schoolSearchText,
-				showActions = !showSchoolSearch,
-				isDark = isDark,
-				onQueryChange = { schoolSearchText = it },
-				onSearchFocus = {
-					if (!showSchoolSearch) {
-						performHaptic(UltraHaptic.Tap)
-						showSchoolSearch = true
-					}
-				},
-				onClearQuery = {
-					performHaptic(UltraHaptic.Tick)
-					schoolSearchText = ""
-				},
-				onManualClick = onManualDataInputClick,
-				onScanQrClick = { viewModel.onCodeScanClick(onSetSchoolUri) },
-			)
-		},
-		contentWindowInsets = WindowInsets.None,
-	) { innerPadding ->
-		if (!showSchoolSearch) {
-			Column(
-				verticalArrangement = Arrangement.spacedBy(20.dp),
-				modifier = Modifier
-					.fillMaxSize()
-					.verticalScroll(rememberScrollState())
-					.padding(
-						start = 24.dp,
-						end = 24.dp,
-						top = innerPadding.calculateTopPadding() + 12.dp,
-						bottom = innerPadding.calculateBottomPadding() + 20.dp,
-					)
-			) {
-				Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-					Text(
-						text = "Connect your school",
-						style = TextStyle(
-							fontSize = 28.sp,
-							lineHeight = 34.sp,
-							fontWeight = FontWeight.SemiBold,
-							letterSpacing = (-0.4).sp,
-						),
-						color = UltraPalette.textPrimary(isDark),
-					)
-					Text(
-						text = "Search for your WebUntis school, scan a login QR code, or enter credentials manually",
-						fontSize = 15.sp,
-						lineHeight = 22.sp,
-						color = UltraPalette.textSecondary(isDark),
-					)
-				}
 
-				TimetableWeekVignette(isDark = isDark)
+					TimetableWeekVignette(isDark = isDark)
+				}
+			} else {
+				SchoolSearchResults(
+					modifier = Modifier.fillMaxSize(),
+					query = schoolSearchText,
+					contentPadding = PaddingValues(
+						start = 12.dp,
+						end = 12.dp,
+						top = innerPadding.calculateTopPadding() + 8.dp,
+						bottom = innerPadding.calculateBottomPadding() + 12.dp,
+					),
+					onSchoolSelected = onSchoolSelected,
+				)
 			}
-		} else {
-			SchoolSearchResults(
-				modifier = Modifier.fillMaxSize(),
-				query = schoolSearchText,
-				contentPadding = PaddingValues(
-					start = 12.dp,
-					end = 12.dp,
-					top = innerPadding.calculateTopPadding() + 8.dp,
-					bottom = innerPadding.calculateBottomPadding() + 12.dp,
-				),
-				onSchoolSelected = onSchoolSelected,
-			)
 		}
+	}
+}
+
+@Composable
+internal fun AnimatedLoginGradientBackground(
+	modifier: Modifier = Modifier,
+) {
+	val isDark = LocalIsDarkTheme.current
+	val isOled = LocalIsOledTheme.current
+	val speedScale = LocalAnimationSpeedScale.current
+	val transition = rememberInfiniteTransition(label = "loginAmbientGradient")
+	val driftA by transition.animateFloat(
+		initialValue = 0f,
+		targetValue = (2f * PI).toFloat(),
+		animationSpec = infiniteRepeatable(
+			animation = tween(durationMillis = ultraDuration(16000, speedScale), easing = LinearEasing),
+			repeatMode = RepeatMode.Restart,
+		),
+		label = "loginDriftA",
+	)
+	val driftB by transition.animateFloat(
+		initialValue = 0f,
+		targetValue = (2f * PI).toFloat(),
+		animationSpec = infiniteRepeatable(
+			animation = tween(durationMillis = ultraDuration(22000, speedScale), easing = LinearEasing),
+			repeatMode = RepeatMode.Restart,
+		),
+		label = "loginDriftB",
+	)
+
+	val baseStops = remember(isDark, isOled) {
+		when {
+			isDark && isOled -> listOf(Color(0xFF040205), Color(0xFF100412), Color(0xFF180519))
+			isDark -> listOf(Color(0xFF0C040E), Color(0xFF1B0719), Color(0xFF2B0A26))
+			else -> listOf(Color(0xFFFAF6F8), Color(0xFFF6EEF3), Color(0xFFF2E7EE))
+		}
+	}
+
+	Canvas(modifier = modifier) {
+		drawRect(
+			brush = Brush.linearGradient(
+				colors = baseStops,
+				start = Offset.Zero,
+				end = Offset(size.width * 0.85f, size.height),
+			)
+		)
+
+		val warmCenter = Offset(
+			x = size.width * (0.28f + 0.14f * cos(driftA)),
+			y = size.height * (0.22f + 0.10f * sin(driftA)),
+		)
+		drawCircle(
+			brush = Brush.radialGradient(
+				colors = listOf(
+					Color(0xFFFF5E3D).copy(alpha = if (isDark) (if (isOled) 0.13f else 0.17f) else 0.11f),
+					Color.Transparent,
+				),
+				center = warmCenter,
+				radius = size.maxDimension * 0.56f,
+			),
+			radius = size.maxDimension * 0.56f,
+			center = warmCenter,
+		)
+
+		val plumCenter = Offset(
+			x = size.width * (0.74f + 0.14f * sin(driftB)),
+			y = size.height * (0.64f + 0.12f * cos(driftB)),
+		)
+		drawCircle(
+			brush = Brush.radialGradient(
+				colors = listOf(
+					Color(0xFF9A2370).copy(alpha = if (isDark) (if (isOled) 0.16f else 0.22f) else 0.10f),
+					Color.Transparent,
+				),
+				center = plumCenter,
+				radius = size.maxDimension * 0.62f,
+			),
+			radius = size.maxDimension * 0.62f,
+			center = plumCenter,
+		)
 	}
 }
 
@@ -328,74 +406,30 @@ private fun LoginGlassDock(
 
 			AnimatedVisibility(visible = showActions) {
 				val performHaptic = rememberUltraHaptics()
-				val manualInteraction = remember { MutableInteractionSource() }
-				val qrInteraction = remember { MutableInteractionSource() }
 				Row(
 					horizontalArrangement = Arrangement.spacedBy(8.dp),
 					modifier = Modifier.fillMaxWidth()
 				) {
-					Box(
-						contentAlignment = Alignment.Center,
-						modifier = Modifier
-							.weight(1f)
-							.height(46.dp)
-							.ultraPressScale(manualInteraction, pressedScale = 0.97f)
-							.clip(btnShape)
-							.background(UltraPalette.textPrimary(isDark))
-							.clickable(
-								interactionSource = manualInteraction,
-								indication = LocalIndication.current,
-								onClick = {
-									performHaptic(UltraHaptic.Tap)
-									onManualClick()
-								},
-							)
-							.padding(horizontal = 12.dp)
-					) {
-						Text(
-							text = stringResource(id = R.string.login_manual_data_input),
-							fontSize = 14.sp,
-							fontWeight = FontWeight.SemiBold,
-							color = UltraPalette.canvas(isDark),
-							maxLines = 1,
-							overflow = TextOverflow.Ellipsis,
-						)
-					}
-
-					Row(
-						verticalAlignment = Alignment.CenterVertically,
-						horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
-						modifier = Modifier
-							.weight(0.85f)
-							.height(46.dp)
-							.ultraPressScale(qrInteraction, pressedScale = 0.97f)
-							.clip(btnShape)
-							.background(UltraPalette.raised(isDark).copy(alpha = if (isDark) 0.72f else 0.85f))
-							.clickable(
-								interactionSource = qrInteraction,
-								indication = LocalIndication.current,
-								onClick = {
-									performHaptic(UltraHaptic.Tap)
-									onScanQrClick()
-								},
-							)
-							.padding(horizontal = 12.dp)
-					) {
-						Icon(
-							imageVector = MiuixIcons.Glass.Scan,
-							contentDescription = null,
-							tint = UltraPalette.textPrimary(isDark),
-							modifier = Modifier.size(16.dp),
-						)
-						Text(
-							text = stringResource(id = R.string.login_scan_code),
-							fontSize = 14.sp,
-							fontWeight = FontWeight.Medium,
-							color = UltraPalette.textPrimary(isDark),
-							maxLines = 1,
-							overflow = TextOverflow.Ellipsis,
-						)
-					}
+					TextButton(
+						text = stringResource(id = R.string.login_manual_data_input),
+						colors = ButtonDefaults.textButtonColorsPrimary(),
+						cornerRadius = innerCornerRadius,
+						onClick = {
+							performHaptic(UltraHaptic.Tap)
+							onManualClick()
+						},
+						modifier = Modifier.weight(1f),
+					)
+					TextButton(
+						text = stringResource(id = R.string.login_scan_code),
+						colors = ButtonDefaults.textButtonColors(),
+						cornerRadius = innerCornerRadius,
+						onClick = {
+							performHaptic(UltraHaptic.Tap)
+							onScanQrClick()
+						},
+						modifier = Modifier.weight(0.85f),
+					)
 				}
 			}
 		}
@@ -408,11 +442,14 @@ private fun TimetableWeekVignette(isDark: Boolean) {
 	val muted = UltraPalette.textMuted(isDark)
 	val hairline = UltraPalette.hairline(isDark)
 	val coral = Color(0xFFFF5E3D)
+	val cardShape = remember { SquircleShape(16.dp) }
 
-	UltraSurfaceCard(
-		cornerRadius = 18.dp,
+	Card(
+		cornerRadius = 16.dp,
 		insideMargin = PaddingValues(16.dp),
-		modifier = Modifier.fillMaxWidth()
+		modifier = Modifier
+			.fillMaxWidth()
+			.border(1.dp, hairline, cardShape)
 	) {
 		Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
 			Row(

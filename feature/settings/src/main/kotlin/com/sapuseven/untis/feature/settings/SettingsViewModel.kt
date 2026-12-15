@@ -28,11 +28,15 @@ import com.sapuseven.untis.core.model.user.User
 import com.sapuseven.untis.core.ui.dev.CURRENT_PERFORMANCE_BENCHMARK_VERSION
 import com.sapuseven.untis.core.ui.dev.PerformanceAutoTuner
 import com.sapuseven.untis.core.ui.dev.PerformanceTuningRecommendation
+import com.sapuseven.untis.feature.settings.model.GitHubApi
+import com.sapuseven.untis.feature.settings.model.GitHubUser
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.flow.map
@@ -41,6 +45,9 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalTime
+import kotlinx.serialization.json.Json
+import java.net.HttpURLConnection
+import java.net.URL
 import javax.inject.Inject
 
 internal const val FAKE_TEST_SCHOOL_NAME = "__ultra_fake_test_school__"
@@ -528,7 +535,81 @@ class SettingsViewModel @Inject constructor(
 		}
 	}
 
-	suspend fun loadContributors() {
-		// Contributors loading preserved for API compatibility
+	private val _contributorsState = MutableStateFlow<ContributorsUiState>(ContributorsUiState.Loading)
+	val contributorsState: StateFlow<ContributorsUiState> = _contributorsState.asStateFlow()
+
+	suspend fun loadContributors(force: Boolean = false) {
+		val current = _contributorsState.value
+		if (!force && current is ContributorsUiState.Success && !current.isFallback && current.contributors.isNotEmpty()) {
+			return
+		}
+		_contributorsState.value = ContributorsUiState.Loading
+		val fetched = withContext(Dispatchers.IO) {
+			runCatching {
+				val conn = (URL("${GitHubApi.URL_GITHUB_REPOSITORY_API}/contributors?per_page=50").openConnection() as HttpURLConnection).apply {
+					requestMethod = "GET"
+					connectTimeout = 8_000
+					readTimeout = 8_000
+					setRequestProperty("Accept", "application/vnd.github+json")
+					setRequestProperty("User-Agent", "UltraUntis-Android")
+				}
+				try {
+					if (conn.responseCode in 200..299) {
+						val body = conn.inputStream.bufferedReader().use { it.readText() }
+						contributorsJson.decodeFromString<List<GitHubUser>>(body)
+							.filter { it.login.isNotBlank() }
+							.sortedByDescending { it.contributions }
+					} else {
+						emptyList()
+					}
+				} finally {
+					conn.disconnect()
+				}
+			}.getOrDefault(emptyList())
+		}
+		if (fetched.isNotEmpty()) {
+			_contributorsState.value = ContributorsUiState.Success(fetched, isFallback = false)
+		} else {
+			_contributorsState.value = ContributorsUiState.Success(fallbackContributors(), isFallback = true)
+		}
 	}
+
+	private fun fallbackContributors(): List<GitHubUser> = listOf(
+		stubGitHubUser(login = "danloGIT", id = 1, contributions = 100),
+		stubGitHubUser(login = "SapuSeven", id = 2, contributions = 80),
+	)
+
+	private fun stubGitHubUser(login: String, id: Int, contributions: Int) = GitHubUser(
+		login = login,
+		id = id,
+		nodeId = "",
+		avatarUrl = "https://avatars.githubusercontent.com/$login",
+		gravatarId = "",
+		url = "https://api.github.com/users/$login",
+		htmlUrl = "https://github.com/$login",
+		followersUrl = "",
+		followingUrl = "",
+		gistsUrl = "",
+		starredUrl = "",
+		subscriptionsUrl = "",
+		organizationsUrl = "",
+		reposUrl = "",
+		eventsUrl = "",
+		receivedEventsUrl = "",
+		type = "User",
+		siteAdmin = false,
+		contributions = contributions,
+	)
+
+	companion object {
+		private val contributorsJson = Json { ignoreUnknownKeys = true }
+	}
+}
+
+sealed interface ContributorsUiState {
+	data object Loading : ContributorsUiState
+	data class Success(
+		val contributors: List<GitHubUser>,
+		val isFallback: Boolean = false,
+	) : ContributorsUiState
 }

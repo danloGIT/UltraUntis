@@ -374,7 +374,7 @@ internal fun createSubmenuEdgeBlurEffect(
 
 	if (clampedTop <= 0.5f && clampedBottom <= 0.5f && clampedLeft <= 0.5f && clampedRight <= 0.5f) return null
 
-	val safeBlur = blurRadiusPx.coerceIn(3f, 24f)
+	val safeBlur = blurRadiusPx.coerceIn(3f, 28f)
 	return runCatching {
 		val shaderH = AndroidRuntimeShader(SubmenuEdgeBlurHShaderString).apply {
 			setFloatUniform("size", widthPx, heightPx)

@@ -42,16 +42,16 @@ object PerformanceAutoTuner {
 			return PerformanceTuningRecommendation(
 				tier = PerformanceTier.BALANCED,
 				liquidGlassEnable = true,
-				liquidGlassBlurDp = 10f,
+				liquidGlassBlurDp = 5f,
 				dynamicBlurEnable = true,
-				dynamicBlurIntensityDp = 11f,
+				dynamicBlurIntensityDp = 14f,
 				lessonCancelledGlowEnable = true,
 				enableSharedTransitions = true,
 				fastAnimations = false,
 				measuredAvgFps = 0f,
 				measuredP95FrameMs = 0f,
 				jankRatio = 0f,
-				summary = "Glass 10dp • Dynamic Blur 11dp • Glow On • Transitions On",
+				summary = "Glass 5dp • Dynamic Blur 14dp • Glow On • Transitions On",
 			)
 		}
 
@@ -72,30 +72,30 @@ object PerformanceAutoTuner {
 			PerformanceTier.ULTRA -> PerformanceTuningRecommendation(
 				tier = PerformanceTier.ULTRA,
 				liquidGlassEnable = true,
-				liquidGlassBlurDp = 14f,
+				liquidGlassBlurDp = 5f,
 				dynamicBlurEnable = true,
-				dynamicBlurIntensityDp = 16f,
+				dynamicBlurIntensityDp = 20f,
 				lessonCancelledGlowEnable = true,
 				enableSharedTransitions = true,
 				fastAnimations = false,
 				measuredAvgFps = avgFps,
 				measuredP95FrameMs = p95FrameMs,
 				jankRatio = jankRatio,
-				summary = "Glass 14dp • Dynamic Blur 16dp • Glow On • Transitions On",
+				summary = "Glass 5dp • Dynamic Blur 20dp • Glow On • Transitions On",
 			)
 			PerformanceTier.BALANCED -> PerformanceTuningRecommendation(
 				tier = PerformanceTier.BALANCED,
 				liquidGlassEnable = true,
-				liquidGlassBlurDp = 10f,
+				liquidGlassBlurDp = 5f,
 				dynamicBlurEnable = true,
-				dynamicBlurIntensityDp = 11f,
+				dynamicBlurIntensityDp = 14f,
 				lessonCancelledGlowEnable = true,
 				enableSharedTransitions = true,
 				fastAnimations = false,
 				measuredAvgFps = avgFps,
 				measuredP95FrameMs = p95FrameMs,
 				jankRatio = jankRatio,
-				summary = "Glass 10dp • Dynamic Blur 11dp • Glow On • Transitions On",
+				summary = "Glass 5dp • Dynamic Blur 14dp • Glow On • Transitions On",
 			)
 			PerformanceTier.PERFORMANCE -> PerformanceTuningRecommendation(
 				tier = PerformanceTier.PERFORMANCE,

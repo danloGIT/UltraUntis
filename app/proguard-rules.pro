@@ -57,6 +57,7 @@
 -keep class com.sapuseven.untis.core.ui.glass.** { *; }
 -keep class com.sapuseven.untis.updater.** { *; }
 -keep class com.sapuseven.untis.core.domain.updater.** { *; }
+-keep class com.mikepenz.aboutlibraries.** { *; }
 
 # Please add these rules to your existing keep rules in order to suppress warnings.
 # This is generated automatically by the Android Gradle plugin.

@@ -3,44 +3,79 @@ package com.sapuseven.untis.feature.settings.fragments
 import android.os.Build
 import android.widget.Toast
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.tween
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.LocalIndication
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.sapuseven.untis.core.datastore.effectiveSchoolBackgrounds
 import com.sapuseven.untis.core.datastore.model.DarkTheme
+import com.sapuseven.untis.core.ui.R as CoreUiR
 import com.sapuseven.untis.core.ui.branding.AppBrand
 import com.sapuseven.untis.core.ui.branding.AppIdentityManager
 import com.sapuseven.untis.core.ui.branding.LocalIsDarkTheme
 import com.sapuseven.untis.core.ui.common.LocalAnimationSpeedScale
+import com.sapuseven.untis.core.ui.common.SquircleShape
+import com.sapuseven.untis.core.ui.common.UltraBottomSheet
 import com.sapuseven.untis.core.ui.common.UltraHaptic
+import com.sapuseven.untis.core.ui.common.UltraPalette
 import com.sapuseven.untis.core.ui.common.UltraSwitchPreference
 import com.sapuseven.untis.core.ui.common.rememberUltraHaptics
+import com.sapuseven.untis.core.ui.common.ultraPressScale
 import com.sapuseven.untis.core.ui.common.ultraSmoothSpring
 import com.sapuseven.untis.core.ui.common.ultraTween
 import com.sapuseven.untis.core.ui.preferences.ColorPreference
 import com.sapuseven.untis.core.ui.preferences.ConfirmDialogPreference
 import com.sapuseven.untis.core.ui.preferences.ListPreference
 import com.sapuseven.untis.core.ui.preferences.MultiSelectListPreference
+import com.sapuseven.untis.core.ui.preferences.Preference
 import com.sapuseven.untis.core.ui.preferences.PreferenceGroup
 import com.sapuseven.untis.core.ui.preferences.SliderPreference
 import com.sapuseven.untis.core.ui.preferences.SwitchPreference
-import com.sapuseven.untis.core.ui.theme.UntisAubergine
 import com.sapuseven.untis.feature.settings.R
 import com.sapuseven.untis.feature.settings.SettingsViewModel
 import com.sapuseven.untis.feature.settings.util.withDefault
+import kotlinx.coroutines.launch
+import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.basic.TextButton
+import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.extended.Ok
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
@@ -52,6 +87,8 @@ fun SettingsCategoryStyling(viewModel: SettingsViewModel) {
 	val disguiseAsUntis by viewModel.disguiseAsUntis.collectAsStateWithLifecycle()
 	val untisLogoVariant by viewModel.untisLogoVariant.collectAsStateWithLifecycle()
 	val currentBrand = AppBrand.fromSettings(disguiseAsUntis, untisLogoVariant)
+	val scope = rememberCoroutineScope()
+	var showLogoSelectorSheet by remember { mutableStateOf(false) }
 
 	val defaultThemeColor = currentBrand.defaultThemeColor
 	val defaultBackgroundRegular = MiuixTheme.colorScheme.primary
@@ -86,29 +123,172 @@ fun SettingsCategoryStyling(viewModel: SettingsViewModel) {
 			exit = fadeOut(ultraTween(150, speedScale)) +
 				shrinkVertically(ultraSmoothSpring(speedScale = speedScale)),
 		) {
-			ListPreference(
-				title = stringResource(id = R.string.feature_settings_preference_untis_logo_variant),
-				entries = arrayOf("0", "1", "2"),
-				entryLabels = arrayOf(
-					stringResource(id = R.string.feature_settings_preference_untis_logo_first),
-					stringResource(id = R.string.feature_settings_preference_untis_logo_second),
-					stringResource(id = R.string.feature_settings_preference_untis_logo_third),
-				),
-				settingsDataSource = viewModel.globalSettingsDataSource,
-				value = { (if (it.hasUntisLogoVariant()) it.untisLogoVariant else 2).coerceIn(0, 2).toString() },
-				onValueChange = { selected ->
-					val variant = selected.toIntOrNull()?.coerceIn(0, 2) ?: 2
-					this.untisLogoVariant = variant
-					val newBrand = AppBrand.fromSettings(true, variant)
-					AppIdentityManager.applyBrand(context, newBrand)
-					viewModel.setBrandThemeColor(newBrand.defaultThemeColor.toArgb())
-					Toast.makeText(
-						context,
-						context.getString(R.string.feature_settings_toast_identity_switched_untis),
-						Toast.LENGTH_LONG
-					).show()
-				}
+			val variantIcons = remember {
+				listOf(
+					CoreUiR.drawable.ic_brand_untis_classic_icon,
+					CoreUiR.drawable.ic_brand_untis_sunburst_icon,
+					CoreUiR.drawable.ic_brand_untis_aubergine_icon,
+				)
+			}
+			val variantLabels = listOf(
+				stringResource(id = R.string.feature_settings_preference_untis_logo_first),
+				stringResource(id = R.string.feature_settings_preference_untis_logo_second),
+				stringResource(id = R.string.feature_settings_preference_untis_logo_third),
 			)
+			val activeIndex = untisLogoVariant.coerceIn(0, 2)
+			Preference(
+				title = stringResource(id = R.string.feature_settings_preference_untis_logo_variant),
+				summary = variantLabels[activeIndex],
+				leadingContent = {
+					Image(
+						painter = painterResource(id = variantIcons[activeIndex]),
+						contentDescription = null,
+						modifier = Modifier
+							.size(28.dp)
+							.clip(SquircleShape(8.dp)),
+					)
+				},
+				onClick = { showLogoSelectorSheet = true },
+			)
+		}
+	}
+
+	if (showLogoSelectorSheet) {
+		val variants = remember {
+			listOf(
+				AppBrand.OFFICIAL_UNTIS_CLASSIC to CoreUiR.drawable.ic_brand_untis_classic_icon,
+				AppBrand.OFFICIAL_UNTIS_SUNBURST to CoreUiR.drawable.ic_brand_untis_sunburst_icon,
+				AppBrand.OFFICIAL_UNTIS to CoreUiR.drawable.ic_brand_untis_aubergine_icon,
+			)
+		}
+		val labels = listOf(
+			stringResource(id = R.string.feature_settings_preference_untis_logo_first),
+			stringResource(id = R.string.feature_settings_preference_untis_logo_second),
+			stringResource(id = R.string.feature_settings_preference_untis_logo_third),
+		)
+		val accentNames = listOf("Classic orange theme", "Coral-orange theme", "Untis aubergine theme")
+		val activeIndex = untisLogoVariant.coerceIn(0, 2)
+
+		UltraBottomSheet(
+			show = true,
+			title = stringResource(id = R.string.feature_settings_preference_untis_logo_variant),
+			showEdgeBlur = false,
+			onDismissRequest = { showLogoSelectorSheet = false },
+		) {
+			Column(
+				verticalArrangement = Arrangement.spacedBy(8.dp),
+				modifier = Modifier
+					.fillMaxWidth()
+					.padding(top = 4.dp, bottom = 16.dp)
+			) {
+				variants.forEachIndexed { index, (brand, iconRes) ->
+					val isSelected = index == activeIndex
+					val cardShape = SquircleShape(14.dp)
+					val cardInteraction = remember { MutableInteractionSource() }
+					val cardBg by animateColorAsState(
+						targetValue = if (isSelected) {
+							brand.defaultThemeColor.copy(alpha = if (isDark) 0.16f else 0.10f)
+						} else {
+							UltraPalette.raised(isDark).copy(alpha = if (isDark) 0.72f else 0.90f)
+						},
+						animationSpec = ultraTween(180, speedScale),
+						label = "logoVariantBg$index",
+					)
+					val borderColor by animateColorAsState(
+						targetValue = if (isSelected) {
+							brand.defaultThemeColor.copy(alpha = 0.55f)
+						} else {
+							UltraPalette.hairline(isDark)
+						},
+						animationSpec = ultraTween(180, speedScale),
+						label = "logoVariantBorder$index",
+					)
+
+					Row(
+						verticalAlignment = Alignment.CenterVertically,
+						horizontalArrangement = Arrangement.spacedBy(12.dp),
+						modifier = Modifier
+							.fillMaxWidth()
+							.heightIn(min = 68.dp)
+							.ultraPressScale(cardInteraction, pressedScale = 0.98f)
+							.clip(cardShape)
+							.background(cardBg)
+							.border(1.dp, borderColor, cardShape)
+							.clickable(
+								interactionSource = cardInteraction,
+								indication = LocalIndication.current,
+							) {
+								performHaptic(UltraHaptic.Confirm)
+								showLogoSelectorSheet = false
+								scope.launch {
+									viewModel.globalSettingsDataSource.updateSettings {
+										this.untisLogoVariant = index
+									}
+									AppIdentityManager.applyBrand(context, brand)
+									viewModel.setBrandThemeColor(brand.defaultThemeColor.toArgb())
+									Toast.makeText(
+										context,
+										context.getString(R.string.feature_settings_toast_identity_switched_untis),
+										Toast.LENGTH_LONG
+									).show()
+								}
+							}
+							.padding(horizontal = 12.dp, vertical = 12.dp)
+					) {
+						Image(
+							painter = painterResource(id = iconRes),
+							contentDescription = labels[index],
+							modifier = Modifier
+								.size(44.dp)
+								.clip(SquircleShape(10.dp)),
+						)
+						Column(
+							verticalArrangement = Arrangement.spacedBy(4.dp),
+							modifier = Modifier.weight(1f)
+						) {
+							Text(
+								text = labels[index],
+								fontSize = 15.sp,
+								fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
+								color = UltraPalette.textPrimary(isDark),
+							)
+							Row(
+								verticalAlignment = Alignment.CenterVertically,
+								horizontalArrangement = Arrangement.spacedBy(6.dp),
+							) {
+								Box(
+									modifier = Modifier
+										.size(8.dp)
+										.clip(CircleShape)
+										.background(brand.defaultThemeColor)
+								)
+								Text(
+									text = accentNames[index],
+									fontSize = 12.sp,
+									color = UltraPalette.textSecondary(isDark),
+								)
+							}
+						}
+						if (isSelected) {
+							Icon(
+								imageVector = MiuixIcons.Ok,
+								contentDescription = null,
+								tint = brand.defaultThemeColor,
+								modifier = Modifier.size(20.dp),
+							)
+						}
+					}
+				}
+
+				TextButton(
+					text = stringResource(id = com.sapuseven.untis.core.ui.R.string.all_cancel),
+					colors = ButtonDefaults.textButtonColors(),
+					onClick = { showLogoSelectorSheet = false },
+					modifier = Modifier
+						.fillMaxWidth()
+						.padding(top = 4.dp),
+				)
+			}
 		}
 	}
 
@@ -128,10 +308,10 @@ fun SettingsCategoryStyling(viewModel: SettingsViewModel) {
 			summary = stringResource(id = R.string.feature_settings_preference_liquid_glass_blur_desc),
 			showSeekBarValue = true,
 			unit = " dp",
-			defaultValue = 14f,
+			defaultValue = 5f,
 			enabledCondition = { it.liquidGlassEnable },
 			settingsDataSource = viewModel.globalSettingsDataSource,
-			value = { (if (it.hasLiquidGlassBlur()) it.liquidGlassBlur else 14f).coerceIn(0f, 28f) },
+			value = { (if (it.hasLiquidGlassBlur()) it.liquidGlassBlur else 5f).coerceIn(0f, 28f) },
 			onValueChange = { liquidGlassBlur = it.coerceIn(0f, 28f) },
 		)
 	}
@@ -152,10 +332,10 @@ fun SettingsCategoryStyling(viewModel: SettingsViewModel) {
 			summary = stringResource(id = R.string.feature_settings_preference_dynamic_blur_intensity_desc),
 			showSeekBarValue = true,
 			unit = " dp",
-			defaultValue = 16f,
+			defaultValue = 20f,
 			enabledCondition = { if (it.hasDynamicBlurEnable()) it.dynamicBlurEnable else true },
 			settingsDataSource = viewModel.globalSettingsDataSource,
-			value = { (if (it.hasDynamicBlurIntensity()) it.dynamicBlurIntensity else 16f).coerceIn(0f, 28f) },
+			value = { (if (it.hasDynamicBlurIntensity()) it.dynamicBlurIntensity else 20f).coerceIn(0f, 28f) },
 			onValueChange = { dynamicBlurIntensity = it.coerceIn(0f, 28f) },
 		)
 	}

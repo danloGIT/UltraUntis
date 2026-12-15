@@ -50,9 +50,9 @@ import kotlin.math.tanh
 @Immutable
 data class LiquidGlassConfig(
 	val enabled: Boolean = true,
-	val blurDp: Float = 14f,
+	val blurDp: Float = 5f,
 	val dynamicBlurEnabled: Boolean = true,
-	val dynamicBlurDp: Float = 16f,
+	val dynamicBlurDp: Float = 20f,
 )
 
 val LocalBackdrop = compositionLocalOf<Backdrop?> { null }

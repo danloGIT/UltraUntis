@@ -153,6 +153,7 @@ data class StressTestSummary(
 data class DeveloperRuntimeState(
 	val showFpsOverlay: Boolean = false,
 	val activeTest: StressTestTarget = StressTestTarget.NONE,
+	val timetableResetTesterActive: Boolean = false,
 	val currentFps: Float = 0f,
 	val avgFrameMs: Float = 0f,
 	val p95FrameMs: Float = 0f,
@@ -175,6 +176,10 @@ object DeveloperStressCoordinator {
 	fun setFpsOverlayEnabled(enabled: Boolean) {
 		if (enabled) rollingSamples.clear()
 		_state.update { it.copy(showFpsOverlay = enabled) }
+	}
+
+	fun setTimetableResetTesterActive(enabled: Boolean) {
+		_state.update { it.copy(timetableResetTesterActive = enabled) }
 	}
 
 	fun startTimetableStressTest() {

@@ -145,7 +145,7 @@ fun UltraProgressiveBlurContainer(
 	val isLtr = LocalLayoutDirection.current == LayoutDirection.Ltr
 	var containerWidthPx by remember { mutableFloatStateOf(0f) }
 	var containerHeightPx by remember { mutableFloatStateOf(0f) }
-	val edgeBlurPx = with(density) { (glassConfig.dynamicBlurDp * 0.75f).coerceIn(4f, 18f).dp.toPx() }
+	val edgeBlurPx = with(density) { (glassConfig.dynamicBlurDp * 0.75f).coerceIn(4f, 22f).dp.toPx() }
 	val topPx = if (showTopBlur) with(density) { topBlurHeight.toPx() } else 0f
 	val bottomPx = if (showBottomBlur) with(density) { bottomBlurHeight.toPx() } else 0f
 	val startPx = if (showStartBlur) with(density) { startBlurWidth.toPx() } else 0f
@@ -252,6 +252,7 @@ fun UltraDialog(
 	insideMargin: DpSize = DpSize(20.dp, 20.dp),
 	outsideMargin: DpSize = DpSize(20.dp, 24.dp),
 	maxWidth: Dp = 400.dp,
+	showEdgeBlur: Boolean = false,
 	content: @Composable () -> Unit,
 ) {
 	val overlayHost = LocalUltraOverlayHost.current
@@ -360,11 +361,21 @@ fun UltraDialog(
 									.padding(bottom = 14.dp)
 							)
 						}
-						UltraProgressiveBlurContainer(
-							modifier = Modifier.fillMaxWidth(),
-							topBlurHeight = 16.dp,
-							bottomBlurHeight = 16.dp,
-						) {
+						if (showEdgeBlur) {
+							UltraProgressiveBlurContainer(
+								modifier = Modifier.fillMaxWidth(),
+								topBlurHeight = 16.dp,
+								bottomBlurHeight = 16.dp,
+							) {
+								Box(
+									modifier = Modifier
+										.fillMaxWidth()
+										.padding(vertical = 2.dp)
+								) {
+									content()
+								}
+							}
+						} else {
 							Box(
 								modifier = Modifier
 									.fillMaxWidth()

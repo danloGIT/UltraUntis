@@ -10,11 +10,13 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -29,9 +31,12 @@ import com.sapuseven.untis.core.ui.branding.LocalAppBrand
 import com.sapuseven.untis.core.ui.branding.LocalIsDarkTheme
 import com.sapuseven.untis.core.ui.branding.displayName
 import com.sapuseven.untis.core.ui.common.LocalBackdrop
+import com.sapuseven.untis.core.ui.common.UltraHaptic
 import com.sapuseven.untis.core.ui.common.UltraOverlayHost
 import com.sapuseven.untis.core.ui.common.UltraPalette
+import com.sapuseven.untis.core.ui.common.rememberUltraHaptics
 import com.sapuseven.untis.core.ui.dev.DemoDataMasker
+import com.sapuseven.untis.core.ui.dev.DeveloperStressCoordinator
 import com.sapuseven.untis.core.ui.dev.LocalDemoMode
 import com.sapuseven.untis.core.ui.functional.None
 import com.sapuseven.untis.core.ui.functional.insetsPaddingValues
@@ -114,13 +119,36 @@ internal fun TimetableScreen(
 		}
 	}
 	val scope = rememberCoroutineScope()
+	val devState by DeveloperStressCoordinator.state.collectAsStateWithLifecycle()
+	val performHaptic = rememberUltraHaptics()
 
 	var jumpToTodaySignal by remember { mutableIntStateOf(0) }
+	var manualResetVersions by remember { mutableStateOf<Map<Int, Map<String, Int>>>(emptyMap()) }
 	var showElementPickerType by remember { mutableStateOf<ElementType?>(null) }
 	var showBookmarksPicker by remember { mutableStateOf<ElementType?>(null) }
 	var showSwitcherSheet by remember { mutableStateOf(false) }
 	var showProfileSheet by remember { mutableStateOf(false) }
 	var selectedPeriodSheet by remember { mutableStateOf<Pair<List<Period>, Int>?>(null) }
+
+	LaunchedEffect(devState.timetableResetTesterActive) {
+		if (!devState.timetableResetTesterActive) {
+			manualResetVersions = emptyMap()
+		}
+	}
+
+	val mergedEventRefreshVersions = remember(uiState.pagerState.eventRefreshVersions, manualResetVersions) {
+		if (manualResetVersions.isEmpty()) {
+			uiState.pagerState.eventRefreshVersions
+		} else {
+			val merged = uiState.pagerState.eventRefreshVersions.toMutableMap()
+			manualResetVersions.forEach { (page, overrides) ->
+				val base = merged[page].orEmpty().toMutableMap()
+				overrides.forEach { (k, v) -> base[k] = (base[k] ?: 0) + v }
+				merged[page] = base
+			}
+			merged
+		}
+	}
 
 	val timetableBackdrop = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
 		rememberLayerBackdrop()
@@ -181,9 +209,28 @@ internal fun TimetableScreen(
 						val onReloadCallback = remember<suspend (Int) -> Unit>(viewModel) {
 							{ pageOffset -> viewModel.onPageReload(pageOffset) }
 						}
+						val currentResetTesterActive by rememberUpdatedState(devState.timetableResetTesterActive)
+						val currentDisplayedEvents by rememberUpdatedState(displayedEvents)
+						val currentPageIndex by rememberUpdatedState(uiState.currentPage)
 						val onItemClickCallback = remember<(List<Period>, Int) -> Unit> {
 							{ periods, initialPeriod ->
-								if (periods.isNotEmpty()) {
+								if (currentResetTesterActive) {
+									val clicked = periods.getOrNull(initialPeriod) ?: periods.firstOrNull()
+									if (clicked != null) {
+										val pageEvents = currentDisplayedEvents[currentPageIndex].orEmpty()
+										val matchingEvent = pageEvents.firstOrNull { ev ->
+											ev.data === clicked || (ev.id != 0L && ev.id == clicked.id && ev.start.hour == clicked.startDateTime.hour && ev.start.minute == clicked.startDateTime.minute)
+										}
+										val key = matchingEvent?.let(::weekViewEventStableKey)
+										if (key != null) {
+											performHaptic(UltraHaptic.Tap)
+											val existing = manualResetVersions[currentPageIndex].orEmpty()
+											manualResetVersions = manualResetVersions + (
+												currentPageIndex to (existing + (key to ((existing[key] ?: 0) + 1)))
+											)
+										}
+									}
+								} else if (periods.isNotEmpty()) {
 									selectedPeriodSheet = periods to initialPeriod
 								}
 							}
@@ -199,7 +246,7 @@ internal fun TimetableScreen(
 								events = displayedEvents,
 								holidays = uiState.holidays,
 								pageRefreshVersions = uiState.pagerState.dataRefreshVersions,
-								eventRefreshVersions = uiState.pagerState.eventRefreshVersions,
+								eventRefreshVersions = mergedEventRefreshVersions,
 								loading = if (uiState.pagerState.isLoading) true else null,
 								weekLogicService = viewModel.weekLogicService,
 								backdrop = timetableBackdrop,
@@ -261,10 +308,29 @@ internal fun TimetableScreen(
 								}
 
 								TimetableJumpToTodayPill(
-									visible = uiState.currentPage != 0,
+									visible = uiState.currentPage != 0 && !devState.timetableResetTesterActive,
 									backdrop = timetableBackdrop,
 									isDark = isDark,
 									onJumpToToday = { jumpToTodaySignal++ },
+								)
+
+								TimetableResetTesterBar(
+									visible = devState.timetableResetTesterActive,
+									backdrop = timetableBackdrop,
+									isDark = isDark,
+									onBlurAll = {
+										performHaptic(UltraHaptic.Confirm)
+										val pageKeys = displayedEvents[uiState.currentPage].orEmpty().map(::weekViewEventStableKey)
+										if (pageKeys.isNotEmpty()) {
+											val existing = manualResetVersions[uiState.currentPage].orEmpty().toMutableMap()
+											pageKeys.forEach { k -> existing[k] = (existing[k] ?: 0) + 1 }
+											manualResetVersions = manualResetVersions + (uiState.currentPage to existing)
+										}
+									},
+									onDone = {
+										performHaptic(UltraHaptic.Tap)
+										DeveloperStressCoordinator.setTimetableResetTesterActive(false)
+									},
 								)
 
 								TimetableFloatingDock(

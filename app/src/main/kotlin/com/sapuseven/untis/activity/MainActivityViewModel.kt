@@ -87,9 +87,9 @@ class MainActivityViewModel @Inject constructor(
 		.map {
 			LiquidGlassConfig(
 				enabled = it.liquidGlassEnable,
-				blurDp = (if (it.hasLiquidGlassBlur()) it.liquidGlassBlur else 14f).coerceIn(0f, 28f),
+				blurDp = (if (it.hasLiquidGlassBlur()) it.liquidGlassBlur else 5f).coerceIn(0f, 28f),
 				dynamicBlurEnabled = if (it.hasDynamicBlurEnable()) it.dynamicBlurEnable else true,
-				dynamicBlurDp = (if (it.hasDynamicBlurIntensity()) it.dynamicBlurIntensity else 16f).coerceIn(0f, 28f),
+				dynamicBlurDp = (if (it.hasDynamicBlurIntensity()) it.dynamicBlurIntensity else 20f).coerceIn(0f, 28f),
 			)
 		}
 		.stateIn(

@@ -6,6 +6,8 @@ import android.os.Build
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -18,6 +20,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.BlurEffect
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.TileMode
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.ParentDataModifier
@@ -28,8 +31,9 @@ import androidx.compose.ui.unit.dp
 import com.sapuseven.untis.core.model.timetable.TimeGridUnit
 import com.sapuseven.untis.core.ui.branding.LocalIsDarkTheme
 import com.sapuseven.untis.core.ui.common.LocalAnimationSpeedScale
+import com.sapuseven.untis.core.ui.common.SquircleShape
+import com.sapuseven.untis.core.ui.common.ultraDuration
 import com.sapuseven.untis.core.ui.common.ultraSmoothSpring
-import com.sapuseven.untis.core.ui.common.ultraTween
 import com.sapuseven.untis.feature.timetable.weekViewEventStableKey
 import kotlinx.coroutines.launch
 import kotlinx.datetime.Clock
@@ -214,6 +218,11 @@ private fun Modifier.selectiveRefreshBlur(
 ): Modifier {
 	var lastSeenVersion by remember { mutableIntStateOf(baselineVersion) }
 	val speedScale = LocalAnimationSpeedScale.current
+	val eventStyle = LocalWeekViewEventStyle.current
+	val cardCornerRadius = remember(eventStyle.cornerRadius) {
+		(if (eventStyle.cornerRadius <= 6) 10 else eventStyle.cornerRadius.coerceIn(6, 14)).dp
+	}
+	val cardShape = remember(cardCornerRadius) { SquircleShape(cardCornerRadius) }
 	val blurAnim = remember { Animatable(0f) }
 	val alphaAnim = remember { Animatable(1f) }
 	val scaleAnim = remember { Animatable(1f) }
@@ -221,19 +230,44 @@ private fun Modifier.selectiveRefreshBlur(
 	LaunchedEffect(refreshVersion, speedScale) {
 		if (refreshVersion > lastSeenVersion) {
 			lastSeenVersion = refreshVersion
-			blurAnim.snapTo(9f)
-			alphaAnim.snapTo(0.52f)
-			scaleAnim.snapTo(0.955f)
+			val easeInOut = CubicBezierEasing(0.42f, 0f, 0.20f, 1f)
+			val inDuration = ultraDuration(180, speedScale)
+			val outDuration = ultraDuration(340, speedScale)
+
+			// Phase 1: smooth ease-in into frosted blur
+			val blurIn = launch {
+				blurAnim.animateTo(
+					targetValue = 11f,
+					animationSpec = tween(durationMillis = inDuration, easing = easeInOut),
+				)
+			}
+			val alphaIn = launch {
+				alphaAnim.animateTo(
+					targetValue = 0.56f,
+					animationSpec = tween(durationMillis = inDuration, easing = easeInOut),
+				)
+			}
+			val scaleIn = launch {
+				scaleAnim.animateTo(
+					targetValue = 0.962f,
+					animationSpec = tween(durationMillis = inDuration, easing = easeInOut),
+				)
+			}
+			blurIn.join()
+			alphaIn.join()
+			scaleIn.join()
+
+			// Phase 2: smooth ease-out back to razor-sharp card
 			launch {
 				blurAnim.animateTo(
 					targetValue = 0f,
-					animationSpec = ultraTween(baseMs = 420, speedScale = speedScale),
+					animationSpec = tween(durationMillis = outDuration, easing = easeInOut),
 				)
 			}
 			launch {
 				alphaAnim.animateTo(
 					targetValue = 1f,
-					animationSpec = ultraTween(baseMs = 380, speedScale = speedScale),
+					animationSpec = tween(durationMillis = outDuration, easing = easeInOut),
 				)
 			}
 			launch {
@@ -250,9 +284,11 @@ private fun Modifier.selectiveRefreshBlur(
 		alpha = alphaAnim.value
 		scaleX = scaleAnim.value
 		scaleY = scaleAnim.value
+		shape = cardShape
+		clip = blurVal > 0.1f
 		renderEffect = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && blurVal > 0.1f) {
 			val px = blurVal.dp.toPx()
-			BlurEffect(px, px)
+			BlurEffect(px, px, TileMode.Clamp)
 		} else {
 			null
 		}

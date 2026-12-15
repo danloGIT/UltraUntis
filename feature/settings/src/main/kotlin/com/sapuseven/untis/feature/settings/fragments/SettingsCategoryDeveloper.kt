@@ -114,6 +114,16 @@ fun SettingsCategoryDeveloper(
 			},
 		)
 
+		Preference(
+			title = "Timetable Reset Tester",
+			summary = "Opens Timetable in test mode — tap any lesson to preview its ease-in/out rounded blur refresh",
+			onClick = {
+				performHaptic(UltraHaptic.Confirm)
+				DeveloperStressCoordinator.setTimetableResetTesterActive(true)
+				onLaunchTimetableStressTest()
+			},
+		)
+
 		devState.lastSummary?.let { summary ->
 			Column(
 				verticalArrangement = Arrangement.spacedBy(4.dp),
