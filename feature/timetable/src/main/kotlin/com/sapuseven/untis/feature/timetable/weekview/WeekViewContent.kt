@@ -2,15 +2,23 @@
 
 package com.sapuseven.untis.feature.timetable.weekview
 
+import android.os.Build
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionScope
+import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.BlurEffect
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.ParentDataModifier
 import androidx.compose.ui.platform.LocalDensity
@@ -19,6 +27,11 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.sapuseven.untis.core.model.timetable.TimeGridUnit
 import com.sapuseven.untis.core.ui.branding.LocalIsDarkTheme
+import com.sapuseven.untis.core.ui.common.LocalAnimationSpeedScale
+import com.sapuseven.untis.core.ui.common.ultraSmoothSpring
+import com.sapuseven.untis.core.ui.common.ultraTween
+import com.sapuseven.untis.feature.timetable.weekViewEventStableKey
+import kotlinx.coroutines.launch
 import kotlinx.datetime.Clock
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
@@ -55,12 +68,14 @@ fun <T> WeekViewContent(
 	dividerWidth: Float = 1f,
 	currentTime: kotlinx.datetime.LocalDateTime = Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault()),
 	sharedTransitionScope: SharedTransitionScope,
+	eventRefreshVersions: Map<String, Int> = emptyMap(),
 	eventContent: @Composable (event: WeekViewEvent<T>) -> Unit = {
 		WeekViewEvent(
 			event = it
 		)
 	}
 ) {
+	val initialVersionsBaseline = remember { eventRefreshVersions }
 	val maxSimultaneous = 100
 	val arrangedEvents = remember(events) {
 		arrangeEvents(events, maxSimultaneous)
@@ -88,9 +103,22 @@ fun <T> WeekViewContent(
 
 	Layout(
 		content = {
+			val seenKeys = HashMap<String, Int>(arrangedEvents.size)
 			arrangedEvents.forEach { event ->
-				key(event.id, event.start, event.end, event.title) {
-					Box(modifier = Modifier.eventData(event)) {
+				val stableKey = weekViewEventStableKey(event)
+				val occurrence = seenKeys[stableKey] ?: 0
+				seenKeys[stableKey] = occurrence + 1
+				val refreshVersion = eventRefreshVersions[stableKey] ?: 0
+				val baselineVersion = initialVersionsBaseline[stableKey] ?: 0
+				key(stableKey, occurrence) {
+					Box(
+						modifier = Modifier
+							.eventData(event)
+							.selectiveRefreshBlur(
+								refreshVersion = refreshVersion,
+								baselineVersion = baselineVersion,
+							)
+					) {
 						eventContent(event)
 					}
 				}
@@ -175,6 +203,58 @@ fun <T> WeekViewContent(
 				val eventX = startXPx + eventOffsetDays * dayWidth + eventOffset
 				placeable.place(eventX.toInt(), eventY)
 			}
+		}
+	}
+}
+
+@Composable
+private fun Modifier.selectiveRefreshBlur(
+	refreshVersion: Int,
+	baselineVersion: Int,
+): Modifier {
+	var lastSeenVersion by remember { mutableIntStateOf(baselineVersion) }
+	val speedScale = LocalAnimationSpeedScale.current
+	val blurAnim = remember { Animatable(0f) }
+	val alphaAnim = remember { Animatable(1f) }
+	val scaleAnim = remember { Animatable(1f) }
+
+	LaunchedEffect(refreshVersion, speedScale) {
+		if (refreshVersion > lastSeenVersion) {
+			lastSeenVersion = refreshVersion
+			blurAnim.snapTo(9f)
+			alphaAnim.snapTo(0.52f)
+			scaleAnim.snapTo(0.955f)
+			launch {
+				blurAnim.animateTo(
+					targetValue = 0f,
+					animationSpec = ultraTween(baseMs = 420, speedScale = speedScale),
+				)
+			}
+			launch {
+				alphaAnim.animateTo(
+					targetValue = 1f,
+					animationSpec = ultraTween(baseMs = 380, speedScale = speedScale),
+				)
+			}
+			launch {
+				scaleAnim.animateTo(
+					targetValue = 1f,
+					animationSpec = ultraSmoothSpring(speedScale = speedScale),
+				)
+			}
+		}
+	}
+
+	return this.graphicsLayer {
+		val blurVal = blurAnim.value
+		alpha = alphaAnim.value
+		scaleX = scaleAnim.value
+		scaleY = scaleAnim.value
+		renderEffect = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && blurVal > 0.1f) {
+			val px = blurVal.dp.toPx()
+			BlurEffect(px, px)
+		} else {
+			null
 		}
 	}
 }

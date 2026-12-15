@@ -375,5 +375,83 @@ internal class TimetablePageManagerTest {
 		val state = manager.pagerState.value
 		assertEquals(2, state.events[0]?.size)
 		assertEquals(1, state.dataRefreshVersions[0])
+		val eventVersions = state.eventRefreshVersions[0].orEmpty()
+		assertEquals(1, eventVersions.size)
+		assertTrue(eventVersions.keys.single().startsWith("id:101:"))
+	}
+
+	@Test
+	fun loadPage_identicalNetworkReloadDoesNotTriggerRefreshOrEventBlur() = runTest {
+		val cachedTimetable = Timetable(
+			startDate = LocalDate(2026, 11, 23),
+			endDate = LocalDate(2026, 11, 27),
+			timestamp = Instant.parse("2026-11-23T08:00:00Z"),
+			periods = listOf(samplePeriod(id = 100L)),
+			fromCache = true,
+		)
+		val freshTimetable = Timetable(
+			startDate = LocalDate(2026, 11, 23),
+			endDate = LocalDate(2026, 11, 27),
+			timestamp = Instant.parse("2026-11-23T09:00:00Z"),
+			periods = listOf(samplePeriod(id = 100L)),
+			fromCache = false,
+		)
+
+		val getTimetable = mockk<GetTimetableUseCase>()
+		every {
+			getTimetable(testUser, testElement, 0, FromCache.CACHED_THEN_LOAD)
+		} returns flowOf(cachedTimetable, freshTimetable)
+
+		val manager = TimetablePageManager(
+			getTimetable = getTimetable,
+			timetableMapper = TimetableMapper(),
+			user = testUser,
+		)
+		manager.loadPage(page = 0, element = testElement, skipCache = false)
+
+		val state = manager.pagerState.value
+		assertNull(state.dataRefreshVersions[0])
+		assertTrue(state.eventRefreshVersions[0].isNullOrEmpty())
+	}
+
+	@Test
+	fun loadPage_singleChangedLessonOnlyBumpsThatLessonsVersion() = runTest {
+		val unchanged = samplePeriod(id = 100L)
+		val originalSecond = samplePeriod(id = 101L)
+		val updatedSecond = originalSecond.copy(states = listOf(PeriodState.CANCELLED))
+
+		val cachedTimetable = Timetable(
+			startDate = LocalDate(2026, 11, 23),
+			endDate = LocalDate(2026, 11, 27),
+			timestamp = Instant.parse("2026-11-23T08:00:00Z"),
+			periods = listOf(unchanged, originalSecond),
+			fromCache = true,
+		)
+		val freshTimetable = Timetable(
+			startDate = LocalDate(2026, 11, 23),
+			endDate = LocalDate(2026, 11, 27),
+			timestamp = Instant.parse("2026-11-23T09:00:00Z"),
+			periods = listOf(unchanged, updatedSecond),
+			fromCache = false,
+		)
+
+		val getTimetable = mockk<GetTimetableUseCase>()
+		every {
+			getTimetable(testUser, testElement, 0, FromCache.CACHED_THEN_LOAD)
+		} returns flowOf(cachedTimetable, freshTimetable)
+
+		val manager = TimetablePageManager(
+			getTimetable = getTimetable,
+			timetableMapper = TimetableMapper(),
+			user = testUser,
+		)
+		manager.loadPage(page = 0, element = testElement, skipCache = false)
+
+		val state = manager.pagerState.value
+		assertEquals(1, state.dataRefreshVersions[0])
+		val eventVersions = state.eventRefreshVersions[0].orEmpty()
+		assertEquals(1, eventVersions.size)
+		assertTrue(eventVersions.keys.single().startsWith("id:101:"))
+		assertFalse(eventVersions.keys.any { it.startsWith("id:100:") })
 	}
 }

@@ -46,6 +46,8 @@ uniform float isDark;
 uniform float surfaceTintAlpha;
 uniform float2 pullOffset;
 uniform float pressAmount;
+uniform float liquidPhase;
+uniform float liquidWobble;
 layout(color) uniform half4 surfaceTint;
 
 $RoundedRectSDF
@@ -70,15 +72,34 @@ half4 main(float2 coord) {
     float gradRadius = min(radius * 1.35, min(halfSize.x, halfSize.y));
     float2 grad = gradSdRoundedRect(centeredCoord, halfSize, gradRadius);
 
-    // Smooth 3D convex bevel + gentle pillow dome shifted subtly by elastic pull
-    float t = clamp(-sd / max(bevelDepth, 1.0), 0.0, 1.0);
+    // Optional capillary liquid-meniscus waves when liquidWobble > 0
+    float wobble = clamp(liquidWobble, 0.0, 1.5);
+    float2 pNorm = centeredCoord / max(halfSize, float2(1.0));
+    float2 rippleNormal = float2(0.0);
+    float meniscusWave = 0.0;
+    float sdLiquid = sd;
+    if (wobble > 0.001) {
+        float w1 = sin(pNorm.x * 3.8 + liquidPhase * 2.4) * cos(pNorm.y * 3.2 - liquidPhase * 1.9);
+        float w2 = sin((pNorm.x * 2.1 - pNorm.y * 4.3) + liquidPhase * 3.1);
+        float w3 = cos(length(pNorm) * 5.2 - liquidPhase * 2.8);
+        float edgeProx = clamp(1.0 - max(-sd / max(bevelDepth * 1.4, 8.0), 0.0), 0.0, 1.0);
+        meniscusWave = (w1 * 0.55 + w2 * 0.30 + w3 * 0.15) * wobble;
+        sdLiquid = sd + meniscusWave * (3.2 * edgeProx);
+        rippleNormal = float2(
+            cos(pNorm.x * 4.0 + liquidPhase * 2.5) * 0.65 + cos(pNorm.y * 3.5 - liquidPhase * 2.1) * 0.35,
+            sin(pNorm.y * 4.2 - liquidPhase * 2.7) * 0.65 + sin(pNorm.x * 3.1 + liquidPhase * 2.2) * 0.35
+        ) * wobble * 0.16;
+    }
+
+    // Smooth 3D convex bevel + gentle pillow dome shifted subtly by elastic pull & capillary ripples
+    float t = clamp(-sdLiquid / max(bevelDepth, 1.0), 0.0, 1.0);
     float u = 1.0 - t;
     float bevelSlope = u / max(sqrt(max(1.0 - u * u, 0.05)), 0.22);
     float bevelFade = (1.0 - t) * (1.0 - t * 0.40);
     float pullMag = length(pullOffset);
     float2 clampedPull = pullMag > 1.0 ? pullOffset * (1.0 / pullMag) : pullOffset;
-    float2 domeVec = (centeredCoord / max(halfSize, float2(1.0))) * 0.14 + clampedPull * 0.22;
-    float activeThickness = thickness * (1.0 + 0.12 * clamp(pressAmount, 0.0, 1.0) + 0.16 * min(pullMag, 1.0));
+    float2 domeVec = pNorm * (0.14 + 0.03 * wobble * sin(liquidPhase * 1.7)) + clampedPull * 0.22 + rippleNormal;
+    float activeThickness = thickness * (1.0 + 0.12 * clamp(pressAmount, 0.0, 1.0) + 0.16 * min(pullMag, 1.0) + 0.05 * abs(meniscusWave));
 
     float3 N = normalize(float3(grad * bevelSlope * bevelFade * 1.05 + domeVec, 1.0));
 
@@ -116,16 +137,17 @@ half4 main(float2 coord) {
     float2 radialDir = length(centeredCoord) > 0.001 ? normalize(centeredCoord) : float2(0.0);
     float2 pullDir = pullMag > 0.001 ? pullOffset / pullMag : float2(0.0);
     float stretchDot = smoothstep(0.1, 1.0, dot(radialDir, pullDir)) * min(pullMag, 1.0) * fresnel;
+    float caustic = clamp(meniscusWave, 0.0, 1.2) * fresnel;
     if (isDark > 0.5) {
         float topGlaze = smoothstep(0.60, 0.0, normY) * 0.14;
         float bottomBounce = smoothstep(0.55, 1.0, normY) * fresnel * 0.12;
         float stretchSheen = stretchDot * 0.14;
-        glassColor += float3(1.0) * (fresnel * 0.24 + topGlaze + bottomBounce + stretchSheen);
+        glassColor += float3(1.0) * (fresnel * 0.24 + topGlaze + bottomBounce + stretchSheen + caustic * 0.18);
     } else {
         float topShade = smoothstep(0.60, 0.0, normY) * 0.055;
         float bottomShade = smoothstep(0.55, 1.0, normY) * fresnel * 0.055;
         float stretchShade = stretchDot * 0.075;
-        float darkLight = clamp(fresnel * 0.115 + topShade + bottomShade + stretchShade, 0.0, 0.24);
+        float darkLight = clamp(fresnel * 0.115 + topShade + bottomShade + stretchShade + caustic * 0.07, 0.0, 0.24);
         glassColor = mix(glassColor, float3(0.0), darkLight);
     }
 

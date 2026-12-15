@@ -38,26 +38,28 @@ fun NavGraphBuilder.loginScreen(
 	navController: NavHostController,
 	onComplete: () -> Unit,
 ) {
+	val navDur = com.sapuseven.untis.core.ui.common.ultraDuration(320, com.sapuseven.untis.core.ui.common.DEFAULT_ANIMATION_SPEED_SCALE)
+	val navEasing = com.sapuseven.untis.core.ui.common.UltraFluidEasing
 	composable<LoginRoute>(
 		enterTransition = {
-			fadeIn(animationSpec = tween(500))
+			fadeIn(animationSpec = tween(navDur, easing = navEasing))
 		},
 		exitTransition = {
 			slideOutOfContainer(
 				AnimatedContentTransitionScope.SlideDirection.Left,
-				animationSpec = tween(500)
+				animationSpec = tween(navDur, easing = navEasing)
 			)
 		},
 		popEnterTransition = {
 			slideIntoContainer(
 				AnimatedContentTransitionScope.SlideDirection.Right,
-				animationSpec = tween(500)
+				animationSpec = tween(navDur, easing = navEasing)
 			)
 		},
 		popExitTransition = {
 			slideOutOfContainer(
 				AnimatedContentTransitionScope.SlideDirection.Right,
-				animationSpec = tween(500)
+				animationSpec = tween(navDur, easing = navEasing)
 			)
 		},
 	) {
@@ -73,25 +75,25 @@ fun NavGraphBuilder.loginScreen(
 		enterTransition = {
 			slideIntoContainer(
 				AnimatedContentTransitionScope.SlideDirection.Left,
-				animationSpec = tween(500)
+				animationSpec = tween(navDur, easing = navEasing)
 			)
 		},
 		exitTransition = {
 			slideOutOfContainer(
 				AnimatedContentTransitionScope.SlideDirection.Down,
-				animationSpec = tween(500)
-			) + fadeOut(animationSpec = tween(500))
+				animationSpec = tween(navDur, easing = navEasing)
+			) + fadeOut(animationSpec = tween(navDur, easing = navEasing))
 		},
 		popEnterTransition = {
 			slideIntoContainer(
 				AnimatedContentTransitionScope.SlideDirection.Right,
-				animationSpec = tween(500)
+				animationSpec = tween(navDur, easing = navEasing)
 			)
 		},
 		popExitTransition = {
 			slideOutOfContainer(
 				AnimatedContentTransitionScope.SlideDirection.Right,
-				animationSpec = tween(500)
+				animationSpec = tween(navDur, easing = navEasing)
 			)
 		},
 		deepLinks = listOf(

@@ -72,8 +72,11 @@ import com.sapuseven.untis.core.ui.common.rememberUltraHaptics
 import com.sapuseven.untis.core.ui.common.ultraButtonEdgeGlow
 import com.sapuseven.untis.core.ui.common.ultraDuration
 import com.sapuseven.untis.core.ui.common.ultraEntrance
+import com.sapuseven.untis.core.ui.common.ultraLiquidSpring
 import com.sapuseven.untis.core.ui.common.ultraPressScale
+import com.sapuseven.untis.core.ui.common.ultraSmoothSpring
 import com.sapuseven.untis.core.ui.common.ultraSpring
+import com.sapuseven.untis.core.ui.common.ultraTween
 import com.sapuseven.untis.core.ui.dev.DeveloperStressCoordinator
 import com.sapuseven.untis.core.ui.dev.StressTestTarget
 import com.sapuseven.untis.core.ui.dialogs.AttachmentsDialog
@@ -589,12 +592,12 @@ private fun FolderTogglePill(
 	val interactionSource = remember { MutableInteractionSource() }
 	val bgColor by animateColorAsState(
 		targetValue = if (selected) MiuixTheme.colorScheme.primary.copy(alpha = 0.14f) else UltraPalette.raised(isDark),
-		animationSpec = tween(ultraDuration(180, speedScale), easing = FastOutSlowInEasing),
+		animationSpec = ultraTween(180, speedScale),
 		label = "folderPillBg",
 	)
 	val labelColor by animateColorAsState(
 		targetValue = if (selected) MiuixTheme.colorScheme.primary else UltraPalette.textSecondary(isDark),
-		animationSpec = tween(ultraDuration(180, speedScale), easing = FastOutSlowInEasing),
+		animationSpec = ultraTween(180, speedScale),
 		label = "folderPillText",
 	)
 	Row(
@@ -623,8 +626,8 @@ private fun FolderTogglePill(
 		)
 		AnimatedVisibility(
 			visible = selected,
-			enter = scaleIn(ultraSpring(dampingRatio = 0.56f, baseStiffness = 500f, speedScale = speedScale)) + fadeIn(),
-			exit = scaleOut(targetScale = 0.5f) + fadeOut(),
+			enter = scaleIn(ultraLiquidSpring(speedScale)) + fadeIn(ultraTween(160, speedScale)),
+			exit = scaleOut(ultraTween(130, speedScale), targetScale = 0.5f) + fadeOut(ultraTween(130, speedScale)),
 		) {
 			Box(
 				modifier = Modifier

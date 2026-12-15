@@ -2,10 +2,10 @@ package com.sapuseven.untis.feature.timetable
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.tween
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -22,6 +22,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -39,6 +40,7 @@ import com.sapuseven.untis.core.model.timetable.ElementType
 import com.sapuseven.untis.core.model.user.User
 import com.sapuseven.untis.core.ui.animation.fullscreenDialogAnimationEnter
 import com.sapuseven.untis.core.ui.animation.fullscreenDialogAnimationExit
+import com.sapuseven.untis.core.ui.common.LocalAnimationSpeedScale
 import com.sapuseven.untis.core.ui.common.SquircleShape
 import com.sapuseven.untis.core.ui.common.UltraBottomSheet
 import com.sapuseven.untis.core.ui.common.UltraDialog
@@ -47,6 +49,8 @@ import com.sapuseven.untis.core.ui.common.UltraPalette
 import com.sapuseven.untis.core.ui.common.UltraProgressiveBlurContainer
 import com.sapuseven.untis.core.ui.common.UltraSurfaceCard
 import com.sapuseven.untis.core.ui.common.rememberUltraHaptics
+import com.sapuseven.untis.core.ui.common.ultraPressScale
+import com.sapuseven.untis.core.ui.common.ultraTween
 import com.sapuseven.untis.core.ui.dev.DemoDataMasker
 import com.sapuseven.untis.core.ui.dialogs.ElementPickerDialogFullscreen
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
@@ -174,11 +178,18 @@ internal fun TimetableSwitcherSheet(
 					color = UltraPalette.hairline(isDark),
 					modifier = Modifier.padding(horizontal = 16.dp)
 				)
+				val addBookmarkInteraction = remember { MutableInteractionSource() }
+				val performBookmarkHaptic = rememberUltraHaptics()
 				Row(
 					verticalAlignment = Alignment.CenterVertically,
 					modifier = Modifier
 						.fillMaxWidth()
-						.clickable {
+						.ultraPressScale(addBookmarkInteraction, pressedScale = 0.98f)
+						.clickable(
+							interactionSource = addBookmarkInteraction,
+							indication = LocalIndication.current,
+						) {
+							performBookmarkHaptic(UltraHaptic.Tap)
 							onDismiss()
 							onAddBookmark()
 						}
@@ -504,11 +515,17 @@ private fun SwitcherSheetRow(
 	onClick: () -> Unit,
 ) {
 	val performHaptic = rememberUltraHaptics()
+	val speedScale = LocalAnimationSpeedScale.current
+	val rowInteraction = remember { MutableInteractionSource() }
 	Row(
 		verticalAlignment = Alignment.CenterVertically,
 		modifier = Modifier
 			.fillMaxWidth()
-			.clickable {
+			.ultraPressScale(rowInteraction, pressedScale = 0.98f)
+			.clickable(
+				interactionSource = rowInteraction,
+				indication = LocalIndication.current,
+			) {
 				performHaptic(UltraHaptic.Tap)
 				onClick()
 			}
@@ -516,12 +533,12 @@ private fun SwitcherSheetRow(
 	) {
 		val labelColor by animateColorAsState(
 			targetValue = if (selected) MiuixTheme.colorScheme.primary else UltraPalette.textPrimary(isDark),
-			animationSpec = tween(220, easing = FastOutSlowInEasing),
+			animationSpec = ultraTween(220, speedScale),
 			label = "switcherItemColor",
 		)
 		val iconTint by animateColorAsState(
 			targetValue = if (selected) MiuixTheme.colorScheme.primary else UltraPalette.textSecondary(isDark),
-			animationSpec = tween(220, easing = FastOutSlowInEasing),
+			animationSpec = ultraTween(220, speedScale),
 			label = "switcherIconTint",
 		)
 		Box(

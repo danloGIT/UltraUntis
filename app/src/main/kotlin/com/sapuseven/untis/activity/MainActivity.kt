@@ -24,17 +24,25 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
+import androidx.navigation.NavDestination.Companion.hasRoute
+import androidx.navigation.compose.currentBackStackEntryAsState
+import androidx.navigation.compose.rememberNavController
 import com.sapuseven.untis.core.ui.branding.LocalAppBrand
 import com.sapuseven.untis.core.ui.common.DEFAULT_ANIMATION_SPEED_SCALE
 import com.sapuseven.untis.core.ui.common.FAST_ANIMATION_SPEED_SCALE
 import com.sapuseven.untis.core.ui.common.LocalAnimationSpeedScale
+import com.sapuseven.untis.core.ui.dev.DeveloperStressCoordinator
 import com.sapuseven.untis.core.ui.dev.FpsOverlayHud
 import com.sapuseven.untis.core.ui.dev.LocalDemoMode
+import com.sapuseven.untis.core.ui.dev.StressTestTarget
 import com.sapuseven.untis.core.ui.glass.LocalLiquidGlassConfig
 import com.sapuseven.untis.core.ui.locale.AppLocaleManager
 import com.sapuseven.untis.core.ui.theme.AppTheme
+import com.sapuseven.untis.feature.login.navigation.LoginDataInputRoute
 import com.sapuseven.untis.feature.login.navigation.LoginRoute
+import com.sapuseven.untis.feature.login.navigation.WelcomeRoute
 import com.sapuseven.untis.feature.timetable.navigation.TimetableBaseRoute
+import com.sapuseven.untis.ui.HiddenPerformanceBenchmarkHost
 import com.sapuseven.untis.ui.MainApp
 import com.sapuseven.untis.updater.UltraUpdateDialog
 import com.sapuseven.untis.util.isSystemInDarkTheme
@@ -133,7 +141,24 @@ class MainActivity : ComponentActivity() {
 						followSystemDark = themeSettings.followSystemDark,
 					) {
 						Box(modifier = Modifier.fillMaxSize()) {
-							MainApp(startDestination = initialStartDestination)
+							val navController = rememberNavController()
+							val backStackEntry by navController.currentBackStackEntryAsState()
+							val devState by DeveloperStressCoordinator.state.collectAsStateWithLifecycle()
+							val needsAutoBenchmark by viewModel.needsAutoPerformanceBenchmark.collectAsStateWithLifecycle()
+							val dest = backStackEntry?.destination
+							val isInAuthFlow = dest?.hasRoute<LoginRoute>() == true ||
+								dest?.hasRoute<WelcomeRoute>() == true ||
+								dest?.hasRoute<LoginDataInputRoute>() == true
+							val isInMainApp = uiState is MainActivityUiState.Success && dest != null && !isInAuthFlow
+
+							MainApp(
+								navController = navController,
+								startDestination = initialStartDestination,
+							)
+							HiddenPerformanceBenchmarkHost(
+								shouldRun = isInMainApp && needsAutoBenchmark && devState.activeTest == StressTestTarget.NONE,
+								onCompleted = viewModel::applyAutoBenchmarkRecommendation,
+							)
 							FpsOverlayHud(modifier = Modifier.align(Alignment.TopEnd))
 							UltraUpdateDialog(
 								state = updateState,

@@ -52,6 +52,7 @@ import androidx.core.graphics.ColorUtils
 import com.sapuseven.untis.core.ui.branding.LocalIsDarkTheme
 import com.sapuseven.untis.core.ui.common.SquircleShape
 import com.sapuseven.untis.core.ui.common.UltraPalette
+import com.sapuseven.untis.core.ui.common.ultraPressScale
 import com.sapuseven.untis.core.ui.common.ifNotNull
 import kotlinx.datetime.Clock
 import kotlinx.datetime.LocalDate
@@ -311,10 +312,15 @@ fun <T> WeekViewEvent(
 		else -> palette.accentColor
 	}
 
+	val eventInteraction = remember { MutableInteractionSource() }
+	val pressScaleModifier = if (onClick != null && event.data != null) {
+		Modifier.ultraPressScale(eventInteraction, pressedScale = 0.965f)
+	} else {
+		Modifier
+	}
 	val clickableModifier = if (onClick != null && event.data != null) {
-		val interactionSource = remember { MutableInteractionSource() }
 		Modifier.clickable(
-			interactionSource = interactionSource,
+			interactionSource = eventInteraction,
 			indication = LocalIndication.current,
 		) {
 			view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
@@ -364,6 +370,7 @@ fun <T> WeekViewEvent(
 		Box(
 			modifier = Modifier
 				.fillMaxSize()
+				.then(pressScaleModifier)
 				.then(modifier)
 				.then(outerGlowModifier)
 				.clip(tileShape)

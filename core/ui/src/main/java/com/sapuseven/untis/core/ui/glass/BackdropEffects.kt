@@ -259,6 +259,8 @@ fun BackdropEffectScope.liquidGlass3D(
 	pullOffsetX: Float = 0f,
 	pullOffsetY: Float = 0f,
 	pressAmount: Float = 0f,
+	liquidPhase: Float = 0f,
+	liquidWobble: Float = 0f,
 ) {
 	if (!isRuntimeShaderSupported()) return
 	if (!size.isRenderable()) return
@@ -287,6 +289,8 @@ fun BackdropEffectScope.liquidGlass3D(
 			setFloatUniform("surfaceTintAlpha", surfaceTintAlpha.coerceIn(0f, 1f))
 			setFloatUniform("pullOffset", pullOffsetX.coerceIn(-1.5f, 1.5f), pullOffsetY.coerceIn(-1.5f, 1.5f))
 			setFloatUniform("pressAmount", pressAmount.coerceIn(0f, 1f))
+			setFloatUniform("liquidPhase", if (liquidPhase.isFinite()) liquidPhase else 0f)
+			setFloatUniform("liquidWobble", if (liquidWobble.isFinite()) liquidWobble.coerceIn(0f, 1.5f) else 0f)
 			setColorUniform("surfaceTint", surfaceTint.copy(alpha = 1f))
 		}
 		effect(RuntimeShaderEffect(shader, "content"))

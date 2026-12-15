@@ -1,7 +1,6 @@
 package com.sapuseven.untis.feature.timetable
 
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.spring
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
@@ -33,13 +32,17 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.sapuseven.untis.core.domain.navigation.FeatureRouteItem
+import com.sapuseven.untis.core.ui.common.LocalAnimationSpeedScale
 import com.sapuseven.untis.core.ui.common.UltraDockItem
 import com.sapuseven.untis.core.ui.common.UltraGlassFloatingDock
 import com.sapuseven.untis.core.ui.common.UltraHaptic
 import com.sapuseven.untis.core.ui.common.UltraPalette
 import com.sapuseven.untis.core.ui.common.rememberUltraHaptics
 import com.sapuseven.untis.core.ui.common.ultraButtonEdgeGlow
+import com.sapuseven.untis.core.ui.common.ultraLiquidSpring
 import com.sapuseven.untis.core.ui.common.ultraPressScale
+import com.sapuseven.untis.core.ui.common.ultraSmoothSpring
+import com.sapuseven.untis.core.ui.common.ultraTween
 import com.sapuseven.untis.core.ui.functional.bottomInsets
 import com.sapuseven.untis.core.ui.glass.Backdrop
 import com.sapuseven.untis.core.ui.glass.ultraLiquidGlass
@@ -126,13 +129,16 @@ internal fun BoxScope.TimetableJumpToTodayPill(
 	isDark: Boolean,
 	onJumpToToday: () -> Unit,
 ) {
+	val speedScale = LocalAnimationSpeedScale.current
 	AnimatedVisibility(
 		visible = visible,
 		enter = scaleIn(
-			initialScale = 0.85f,
-			animationSpec = spring(dampingRatio = 0.68f, stiffness = 420f),
-		) + slideInVertically { it / 2 } + fadeIn(),
-		exit = scaleOut(targetScale = 0.85f) + slideOutVertically { it / 2 } + fadeOut(),
+			initialScale = 0.86f,
+			animationSpec = ultraLiquidSpring(speedScale = speedScale),
+		) + slideInVertically(animationSpec = ultraSmoothSpring(speedScale = speedScale)) { it / 2 } + fadeIn(ultraTween(200, speedScale)),
+		exit = scaleOut(targetScale = 0.86f, animationSpec = ultraTween(160, speedScale)) +
+			slideOutVertically(animationSpec = ultraTween(180, speedScale)) { it / 2 } +
+			fadeOut(ultraTween(150, speedScale)),
 		modifier = Modifier
 			.align(Alignment.BottomCenter)
 			.bottomInsets()

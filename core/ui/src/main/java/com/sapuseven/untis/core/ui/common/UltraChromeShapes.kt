@@ -44,7 +44,7 @@ fun Modifier.ultraPressScale(
 	val speedScale = LocalAnimationSpeedScale.current
 	val scale by animateFloatAsState(
 		targetValue = if (pressed) pressedScale else 1f,
-		animationSpec = ultraSpring(dampingRatio = 0.55f, baseStiffness = 520f, speedScale = speedScale),
+		animationSpec = ultraPressSpring(speedScale = speedScale),
 		label = "ultraPressBounce",
 	)
 	return this.graphicsLayer {
@@ -66,7 +66,7 @@ fun Modifier.ultraEntrance(
 		}
 		progress.animateTo(
 			targetValue = 1f,
-			animationSpec = ultraSpring(dampingRatio = 0.82f, baseStiffness = 360f, speedScale = speedScale),
+			animationSpec = ultraSmoothSpring(speedScale = speedScale),
 		)
 	}
 	graphicsLayer {

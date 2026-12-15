@@ -2,9 +2,11 @@ package com.sapuseven.untis.feature.settings.fragments
 
 import android.os.Build
 import android.widget.Toast
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -38,6 +40,8 @@ import com.sapuseven.untis.core.ui.common.UltraHaptic
 import com.sapuseven.untis.core.ui.common.UltraPalette
 import com.sapuseven.untis.core.ui.common.UltraSwitchPreference
 import com.sapuseven.untis.core.ui.common.rememberUltraHaptics
+import com.sapuseven.untis.core.ui.common.ultraButtonEdgeGlow
+import com.sapuseven.untis.core.ui.common.ultraPressScale
 import com.sapuseven.untis.core.ui.dev.DeveloperStressCoordinator
 import com.sapuseven.untis.core.ui.preferences.Preference
 import com.sapuseven.untis.core.ui.preferences.PreferenceGroup
@@ -63,6 +67,7 @@ fun SettingsCategoryDeveloper(
 	val performHaptic = rememberUltraHaptics()
 	val devState by DeveloperStressCoordinator.state.collectAsStateWithLifecycle()
 	val demoMode by viewModel.demoModeEnabled.collectAsStateWithLifecycle()
+	val benchmarkTier by viewModel.performanceBenchmarkTier.collectAsStateWithLifecycle()
 	val fakeUserCount by viewModel.fakeUserCount.collectAsStateWithLifecycle()
 	val totalUserCount by viewModel.totalUserCount.collectAsStateWithLifecycle()
 	var showUltraGlassBenchmark by remember { mutableStateOf(false) }
@@ -101,7 +106,8 @@ fun SettingsCategoryDeveloper(
 
 		Preference(
 			title = "Run Ultra Glass Benchmark",
-			summary = "Unfrosted elastic 3D Ultra Glass sweep over ultrauntis logo & Ultra Glass + live Dynamic Blur cycle with FPS telemetry",
+			summary = "Unfrosted liquid Ultra Glass, Dynamic Blur, interactive animations & auto-tuning" +
+				(benchmarkTier?.let { " • Auto-Tuned: $it" } ?: ""),
 			onClick = {
 				performHaptic(UltraHaptic.Confirm)
 				showUltraGlassBenchmark = true
@@ -425,6 +431,11 @@ fun SettingsCategoryDeveloper(
 
 	UltraGlassBenchmarkOverlay(
 		show = showUltraGlassBenchmark,
+		currentTierLabel = benchmarkTier,
+		onApplyRecommendation = { rec ->
+			viewModel.applyPerformanceRecommendation(rec)
+			Toast.makeText(context, rec.summary, Toast.LENGTH_LONG).show()
+		},
 		onDismiss = { showUltraGlassBenchmark = false },
 	)
 }
@@ -434,17 +445,29 @@ private fun StressPresetChip(
 	label: String,
 	onClick: () -> Unit,
 ) {
-	val shape = SquircleShape(10.dp)
+	val isDark = LocalIsDarkTheme.current
+	val shape = remember { SquircleShape(10.dp) }
+	val interactionSource = remember { MutableInteractionSource() }
 	Text(
 		text = label,
 		fontSize = 12.sp,
 		fontWeight = FontWeight.SemiBold,
 		color = MiuixTheme.colorScheme.primary,
 		modifier = Modifier
+			.ultraPressScale(interactionSource, pressedScale = 0.94f)
 			.clip(shape)
 			.background(MiuixTheme.colorScheme.primary.copy(alpha = 0.14f))
-			.border(1.dp, MiuixTheme.colorScheme.primary.copy(alpha = 0.28f), shape)
-			.clickable(onClick = onClick)
+			.ultraButtonEdgeGlow(
+				shape = shape,
+				glowColor = MiuixTheme.colorScheme.primary,
+				isDark = isDark,
+				intensity = 0.72f,
+			)
+			.clickable(
+				interactionSource = interactionSource,
+				indication = LocalIndication.current,
+				onClick = onClick,
+			)
 			.padding(horizontal = 11.dp, vertical = 7.dp),
 	)
 }

@@ -102,7 +102,21 @@ class TimetablePageManager(
 			logDebug("Loaded timetable page=$page periods=${timetable.periods.size} events=${events.size} timestamp=${timetable.timestamp}")
 
 			pagerState.update {
-				val nextRefreshVersion = if (!timetable.fromCache) {
+				val previousEvents = it.events[page]
+				val changedKeys = if (!timetable.fromCache && previousEvents != null) {
+					computeChangedEventKeys(previousEvents, events)
+				} else {
+					emptySet()
+				}
+				val hasRemovals = if (!timetable.fromCache && previousEvents != null) {
+					val newKeys = events.asSequence().map(::weekViewEventStableKey).toHashSet()
+					previousEvents.any { prev -> weekViewEventStableKey(prev) !in newKeys }
+				} else {
+					false
+				}
+				val hasMeaningfulChange = changedKeys.isNotEmpty() || hasRemovals
+
+				val nextRefreshVersion = if (hasMeaningfulChange) {
 					(it.dataRefreshVersions[page] ?: 0) + 1
 				} else {
 					it.dataRefreshVersions[page] ?: 0
@@ -112,11 +126,24 @@ class TimetablePageManager(
 				} else {
 					it.dataRefreshVersions
 				}
+
+				val updatedEventVersions = if (changedKeys.isNotEmpty()) {
+					val existingPageMap = it.eventRefreshVersions[page].orEmpty()
+					val nextPageMap = existingPageMap.toMutableMap()
+					changedKeys.forEach { key ->
+						nextPageMap[key] = (existingPageMap[key] ?: 0) + 1
+					}
+					it.eventRefreshVersions + (page to nextPageMap)
+				} else {
+					it.eventRefreshVersions
+				}
+
 				it.copy(
 					lastRefresh = it.lastRefresh + (page to timetable.timestamp),
 					events = it.events + (page to events),
 					rawTimetables = it.rawTimetables + (page to (element.type to timetable)),
 					dataRefreshVersions = updatedVersions,
+					eventRefreshVersions = updatedEventVersions,
 					errors = it.errors - page,
 				)
 			}
@@ -216,6 +243,7 @@ class TimetablePageManager(
 		val rawTimetables: Map<Int, Pair<ElementType, Timetable>> = emptyMap(),
 		val lastRefresh: Map<Int, Instant> = emptyMap(),
 		val dataRefreshVersions: Map<Int, Int> = emptyMap(),
+		val eventRefreshVersions: Map<Int, Map<String, Int>> = emptyMap(),
 		val isLoading: Boolean = false,
 		val errors: Map<Int, String> = emptyMap(),
 	) {
@@ -225,5 +253,49 @@ class TimetablePageManager(
 
 	companion object {
 		private const val TAG = "TimetablePageManager"
+	}
+}
+
+internal fun weekViewEventStableKey(event: WeekViewEvent<*>): String =
+	if (event.id != 0L) "id:${event.id}:${event.start}:${event.end}"
+	else "slot:${event.start}:${event.end}:${event.title}"
+
+internal fun weekViewEventContentFingerprint(event: WeekViewEvent<Period>): Int {
+	val p = event.data
+	return listOf(
+		event.title.toString(),
+		event.top.toString(),
+		event.bottom.toString(),
+		event.start,
+		event.end,
+		event.eventStyle,
+		event.hasHomework,
+		event.hasInfo,
+		event.isSubstitution,
+		event.isExam,
+		event.isCancelled,
+		p?.states,
+		p?.infoTexts,
+		p?.homeworks,
+		p?.exam,
+		p?.elements?.map { Triple(it.id, it.shortName, it.replaced) },
+		p?.foreColor,
+		p?.backColor,
+	).hashCode()
+}
+
+internal fun computeChangedEventKeys(
+	previousEvents: List<WeekViewEvent<Period>>,
+	newEvents: List<WeekViewEvent<Period>>,
+): Set<String> {
+	val prevMap = previousEvents.associateBy(::weekViewEventStableKey)
+	return buildSet {
+		newEvents.forEach { newEv ->
+			val key = weekViewEventStableKey(newEv)
+			val prevEv = prevMap[key]
+			if (prevEv == null || weekViewEventContentFingerprint(prevEv) != weekViewEventContentFingerprint(newEv)) {
+				add(key)
+			}
+		}
 	}
 }

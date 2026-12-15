@@ -1,10 +1,13 @@
 package com.sapuseven.untis.core.ui.preferences
 
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.spring
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -57,7 +60,10 @@ import com.sapuseven.untis.core.ui.common.UltraPalette
 import com.sapuseven.untis.core.ui.common.UltraSurfaceCard
 import com.sapuseven.untis.core.ui.common.UltraSwitchPreference
 import com.sapuseven.untis.core.ui.common.rememberUltraHaptics
+import com.sapuseven.untis.core.ui.common.ultraPressScale
+import com.sapuseven.untis.core.ui.common.ultraSmoothSpring
 import com.sapuseven.untis.core.ui.common.ultraSpring
+import com.sapuseven.untis.core.ui.common.ultraTween
 import com.sapuseven.untis.core.ui.theme.PresetThemeColors
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
@@ -339,20 +345,28 @@ fun <Model : MessageLite, ModelBuilder : MessageLite.Builder> ListPreference(
 						.heightIn(max = 360.dp)
 						.verticalScroll(rememberScrollState())
 				) {
+					val speedScale = LocalAnimationSpeedScale.current
 					entries.forEachIndexed { index, entryValue ->
 						val label = entryLabels.getOrElse(index) { entryValue }
 						val isSelected = index == currentIndex
 						val rowShape = SquircleShape(12.dp)
+						val rowInteraction = remember { MutableInteractionSource() }
+						val rowBg by animateColorAsState(
+							targetValue = if (isSelected) MiuixTheme.colorScheme.primary.copy(alpha = 0.14f) else Color.Transparent,
+							animationSpec = ultraTween(180, speedScale),
+							label = "listPrefBg$index",
+						)
 						Row(
 							verticalAlignment = Alignment.CenterVertically,
 							modifier = Modifier
 								.fillMaxWidth()
+								.ultraPressScale(rowInteraction, pressedScale = 0.975f)
 								.clip(rowShape)
-								.background(
-									if (isSelected) MiuixTheme.colorScheme.primary.copy(alpha = 0.14f)
-									else Color.Transparent
-								)
-								.clickable {
+								.background(rowBg)
+								.clickable(
+									interactionSource = rowInteraction,
+									indication = LocalIndication.current,
+								) {
 									performHaptic(UltraHaptic.Confirm)
 									showDialog = false
 									scope.launch {
@@ -552,20 +566,31 @@ fun <Model : MessageLite, ModelBuilder : MessageLite.Builder> ColorPreference(
 					verticalArrangement = Arrangement.spacedBy(10.dp),
 					modifier = Modifier.fillMaxWidth()
 				) {
+					val speedScale = LocalAnimationSpeedScale.current
 					PresetThemeColors.forEach { preset ->
 						val isMatch = preset.toArgb() == draftColor.toArgb()
+						val swatchInteraction = remember { MutableInteractionSource() }
+						val borderColor by animateColorAsState(
+							targetValue = if (isMatch) MiuixTheme.colorScheme.onSurface else MiuixTheme.colorScheme.outline,
+							animationSpec = ultraTween(180, speedScale),
+							label = "swatchBorder",
+						)
 						Box(
 							contentAlignment = Alignment.Center,
 							modifier = Modifier
 								.size(34.dp)
+								.ultraPressScale(swatchInteraction, pressedScale = 0.88f)
 								.clip(CircleShape)
 								.background(preset)
 								.border(
 									width = if (isMatch) 2.5.dp else 1.dp,
-									color = if (isMatch) MiuixTheme.colorScheme.onSurface else MiuixTheme.colorScheme.outline,
+									color = borderColor,
 									shape = CircleShape
 								)
-								.clickable {
+								.clickable(
+									interactionSource = swatchInteraction,
+									indication = LocalIndication.current,
+								) {
 									performHaptic(UltraHaptic.Tick)
 									draftColor = preset
 								}

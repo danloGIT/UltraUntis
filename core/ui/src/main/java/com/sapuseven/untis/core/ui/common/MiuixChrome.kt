@@ -372,12 +372,13 @@ fun UltraGlassIconButton(
 	content: @Composable () -> Unit,
 ) {
 	val isDark = LocalIsDarkTheme.current
+	val speedScale = LocalAnimationSpeedScale.current
 	val performHaptic = rememberUltraHaptics()
 	val interactionSource = remember { MutableInteractionSource() }
 	val pressed by interactionSource.collectIsPressedAsState()
 	val scale by animateFloatAsState(
-		targetValue = if (pressed) 0.90f else 1f,
-		animationSpec = spring(dampingRatio = 0.55f, stiffness = 540f),
+		targetValue = if (pressed) 0.91f else 1f,
+		animationSpec = ultraPressSpring(speedScale = speedScale),
 		label = "glassIconBounce",
 	)
 	Box(
@@ -510,11 +511,7 @@ fun UltraGlassFloatingDock(
 		if (!isDragging) {
 			animPos.animateTo(
 				targetValue = clampedSelected.toFloat(),
-				animationSpec = ultraSpring(
-					dampingRatio = 0.58f,
-					baseStiffness = 400f,
-					speedScale = speedScale,
-				),
+				animationSpec = ultraLiquidSpring(speedScale = speedScale),
 			)
 		}
 	}
@@ -529,7 +526,7 @@ fun UltraGlassFloatingDock(
 	val isMoving = isDragging || travelDelta > 0.03f
 	val liftProgress by animateFloatAsState(
 		targetValue = if (isMoving) 1f else 0f,
-		animationSpec = ultraSpring(dampingRatio = 0.62f, baseStiffness = 460f, speedScale = speedScale),
+		animationSpec = ultraPressSpring(speedScale = speedScale),
 		label = "dockPillLift",
 	)
 	val velocitySquash = (abs(animPos.velocity) * 0.044f + abs(dockPull.value) * 0.055f).coerceIn(0f, 0.16f)
@@ -628,13 +625,13 @@ fun UltraGlassFloatingDock(
 								animPos.snapTo(releasePos)
 								animPos.animateTo(
 									targetValue = targetIndex.toFloat(),
-									animationSpec = ultraSpring(dampingRatio = 0.58f, baseStiffness = 400f, speedScale = speedScale),
+									animationSpec = ultraLiquidSpring(speedScale = speedScale),
 								)
 							}
 							scope.launch {
 								dockPull.animateTo(
 									targetValue = 0f,
-									animationSpec = ultraSpring(dampingRatio = 0.56f, baseStiffness = 380f, speedScale = speedScale),
+									animationSpec = ultraLiquidSpring(speedScale = speedScale),
 								)
 							}
 							onSelect(targetIndex)
@@ -646,13 +643,13 @@ fun UltraGlassFloatingDock(
 								animPos.snapTo(releasePos)
 								animPos.animateTo(
 									targetValue = clampedSelected.toFloat(),
-									animationSpec = ultraSpring(dampingRatio = 0.58f, baseStiffness = 400f, speedScale = speedScale),
+									animationSpec = ultraLiquidSpring(speedScale = speedScale),
 								)
 							}
 							scope.launch {
 								dockPull.animateTo(
 									targetValue = 0f,
-									animationSpec = ultraSpring(dampingRatio = 0.56f, baseStiffness = 380f, speedScale = speedScale),
+									animationSpec = ultraLiquidSpring(speedScale = speedScale),
 								)
 							}
 						},
@@ -668,17 +665,17 @@ fun UltraGlassFloatingDock(
 				}
 				val tint by animateColorAsState(
 					targetValue = targetTint,
-					animationSpec = tween(durationMillis = ultraDuration(220, speedScale), easing = FastOutSlowInEasing),
+					animationSpec = ultraTween(baseMs = 220, speedScale = speedScale),
 					label = "dockItemTint$index",
 				)
 				val iconScale by animateFloatAsState(
 					targetValue = if (selected) 1.08f else 1f,
-					animationSpec = ultraSpring(dampingRatio = 0.58f, baseStiffness = 460f, speedScale = speedScale),
+					animationSpec = ultraLiquidSpring(speedScale = speedScale),
 					label = "dockItemIconScale$index",
 				)
 				val iconLift by animateFloatAsState(
 					targetValue = if (selected) -1f else 0f,
-					animationSpec = ultraSpring(dampingRatio = 0.65f, baseStiffness = 440f, speedScale = speedScale),
+					animationSpec = ultraSmoothSpring(speedScale = speedScale),
 					label = "dockItemIconLift$index",
 				)
 				Column(

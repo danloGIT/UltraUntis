@@ -25,6 +25,9 @@ import com.sapuseven.untis.core.model.timetable.TimeGrid
 import com.sapuseven.untis.core.model.timetable.TimeGridDay
 import com.sapuseven.untis.core.model.timetable.TimeGridUnit
 import com.sapuseven.untis.core.model.user.User
+import com.sapuseven.untis.core.ui.dev.CURRENT_PERFORMANCE_BENCHMARK_VERSION
+import com.sapuseven.untis.core.ui.dev.PerformanceAutoTuner
+import com.sapuseven.untis.core.ui.dev.PerformanceTuningRecommendation
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
@@ -107,6 +110,14 @@ class SettingsViewModel @Inject constructor(
 			initialValue = false,
 		)
 
+	val performanceBenchmarkTier: StateFlow<String?> = globalSettingsDataSource.getSettings()
+		.map { if (it.hasPerformanceBenchmarkTier()) PerformanceAutoTuner.tierFromId(it.performanceBenchmarkTier)?.label else null }
+		.stateIn(
+			scope = viewModelScope,
+			started = SharingStarted.WhileSubscribed(5_000),
+			initialValue = null,
+		)
+
 	val fakeUserCount: StateFlow<Int> = userRepository.observeAllUsers()
 		.map { users -> users.count { it.school.name == FAKE_TEST_SCHOOL_NAME } }
 		.stateIn(
@@ -156,6 +167,23 @@ class SettingsViewModel @Inject constructor(
 	fun resetOnboardingCompleted() = viewModelScope.launch {
 		globalSettingsDataSource.updateSettings {
 			onboardingCompleted = false
+			performanceBenchmarkVersion = 0
+		}
+	}
+
+	fun applyPerformanceRecommendation(recommendation: PerformanceTuningRecommendation) = viewModelScope.launch {
+		globalSettingsDataSource.updateSettings {
+			this.liquidGlassEnable = recommendation.liquidGlassEnable
+			this.liquidGlassBlur = recommendation.liquidGlassBlurDp.coerceIn(0f, 28f)
+			this.dynamicBlurEnable = recommendation.dynamicBlurEnable
+			this.dynamicBlurIntensity = recommendation.dynamicBlurIntensityDp.coerceIn(0f, 28f)
+			this.fastAnimations = recommendation.fastAnimations
+			this.performanceBenchmarkVersion = CURRENT_PERFORMANCE_BENCHMARK_VERSION
+			this.performanceBenchmarkTier = recommendation.tier.id
+		}
+		userSettingsDataSource.updateSettings {
+			this.lessonCancelledGlowEnable = recommendation.lessonCancelledGlowEnable
+			this.enableSharedTransitions = recommendation.enableSharedTransitions
 		}
 	}
 

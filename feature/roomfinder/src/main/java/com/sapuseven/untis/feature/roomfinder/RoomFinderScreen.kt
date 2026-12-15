@@ -57,6 +57,7 @@ import com.sapuseven.untis.core.ui.animation.fullscreenDialogAnimationEnter
 import com.sapuseven.untis.core.ui.animation.fullscreenDialogAnimationExit
 import com.sapuseven.untis.core.ui.branding.LocalIsDarkTheme
 import com.sapuseven.untis.core.ui.common.EdgeSpecular
+import com.sapuseven.untis.core.ui.common.LocalAnimationSpeedScale
 import com.sapuseven.untis.core.ui.common.LocalBackdrop
 import com.sapuseven.untis.core.ui.common.SmallCircularProgressIndicator
 import com.sapuseven.untis.core.ui.common.SquircleShape
@@ -69,6 +70,8 @@ import com.sapuseven.untis.core.ui.common.UltraSurfaceCard
 import com.sapuseven.untis.core.ui.common.liquidGlassBar
 import com.sapuseven.untis.core.ui.common.rememberUltraHaptics
 import com.sapuseven.untis.core.ui.common.ultraPressScale
+import com.sapuseven.untis.core.ui.common.ultraSmoothSpring
+import com.sapuseven.untis.core.ui.common.ultraTween
 import com.sapuseven.untis.core.ui.dev.DemoDataMasker
 import com.sapuseven.untis.core.ui.dev.LocalDemoMode
 import com.sapuseven.untis.core.ui.dialogs.ElementPickerDialogFullscreen
@@ -276,10 +279,11 @@ fun RoomFinderHourSelector(
 	hourState: HourState,
 	onSelectionChange: (Int?) -> Unit
 ) = with(hourState) {
+	val speedScale = LocalAnimationSpeedScale.current
 	AnimatedVisibility(
 		visible = visible,
-		enter = fadeIn() + expandVertically(),
-		exit = fadeOut() + shrinkVertically()
+		enter = fadeIn(ultraTween(200, speedScale)) + expandVertically(ultraSmoothSpring(speedScale)),
+		exit = fadeOut(ultraTween(160, speedScale)) + shrinkVertically(ultraTween(180, speedScale))
 	) {
 		val isDark = LocalIsDarkTheme.current
 		Box(

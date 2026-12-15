@@ -12,6 +12,8 @@ import com.sapuseven.untis.core.domain.repository.UserRepository
 import com.sapuseven.untis.core.domain.updater.AppUpdateState
 import com.sapuseven.untis.core.domain.updater.AppUpdater
 import com.sapuseven.untis.core.ui.branding.AppBrand
+import com.sapuseven.untis.core.ui.dev.CURRENT_PERFORMANCE_BENCHMARK_VERSION
+import com.sapuseven.untis.core.ui.dev.PerformanceTuningRecommendation
 import com.sapuseven.untis.core.ui.glass.LiquidGlassConfig
 import com.sapuseven.untis.core.ui.theme.UntisAubergine
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -26,14 +28,41 @@ import javax.inject.Inject
 @HiltViewModel
 class MainActivityViewModel @Inject constructor(
 	userRepository: UserRepository,
-	userSettingsDataSource: UserSettingsDataSource,
-	globalSettingsDataSource: GlobalSettingsDataSource,
+	private val userSettingsDataSource: UserSettingsDataSource,
+	private val globalSettingsDataSource: GlobalSettingsDataSource,
 	internal val appUpdater: AppUpdater,
 ) : ViewModel() {
 	val updateState: StateFlow<AppUpdateState> = appUpdater.state
 
 	fun checkForUpdatesIfDue() = viewModelScope.launch {
 		appUpdater.checkForUpdatesIfDue()
+	}
+
+	val needsAutoPerformanceBenchmark: StateFlow<Boolean> = globalSettingsDataSource.getSettings()
+		.map {
+			val doneVersion = if (it.hasPerformanceBenchmarkVersion()) it.performanceBenchmarkVersion else 0
+			doneVersion < CURRENT_PERFORMANCE_BENCHMARK_VERSION
+		}
+		.stateIn(
+			scope = viewModelScope,
+			initialValue = false,
+			started = SharingStarted.WhileSubscribed(5_000),
+		)
+
+	fun applyAutoBenchmarkRecommendation(recommendation: PerformanceTuningRecommendation) = viewModelScope.launch {
+		globalSettingsDataSource.updateSettings {
+			this.liquidGlassEnable = recommendation.liquidGlassEnable
+			this.liquidGlassBlur = recommendation.liquidGlassBlurDp.coerceIn(0f, 28f)
+			this.dynamicBlurEnable = recommendation.dynamicBlurEnable
+			this.dynamicBlurIntensity = recommendation.dynamicBlurIntensityDp.coerceIn(0f, 28f)
+			this.fastAnimations = recommendation.fastAnimations
+			this.performanceBenchmarkVersion = CURRENT_PERFORMANCE_BENCHMARK_VERSION
+			this.performanceBenchmarkTier = recommendation.tier.id
+		}
+		userSettingsDataSource.updateSettings {
+			this.lessonCancelledGlowEnable = recommendation.lessonCancelledGlowEnable
+			this.enableSharedTransitions = recommendation.enableSharedTransitions
+		}
 	}
 
 	val demoModeEnabled: StateFlow<Boolean> = globalSettingsDataSource.getSettings()

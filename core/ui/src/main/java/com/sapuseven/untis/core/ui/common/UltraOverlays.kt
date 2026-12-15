@@ -298,13 +298,13 @@ fun UltraDialog(
 
 			AnimatedVisibility(
 				visibleState = visibleState,
-				enter = fadeIn(tween(ultraDuration(180, speedScale))) + scaleIn(
+				enter = fadeIn(ultraTween(180, speedScale)) + scaleIn(
 					initialScale = 0.88f,
-					animationSpec = ultraSpring(dampingRatio = 0.72f, baseStiffness = 420f, speedScale = speedScale),
+					animationSpec = ultraPressSpring(speedScale = speedScale),
 				),
-				exit = fadeOut(tween(ultraDuration(140, speedScale))) + scaleOut(
+				exit = fadeOut(ultraTween(140, speedScale)) + scaleOut(
 					targetScale = 0.90f,
-					animationSpec = tween(ultraDuration(140, speedScale)),
+					animationSpec = ultraTween(140, speedScale),
 				),
 				modifier = Modifier.align(Alignment.Center),
 			) {
@@ -492,12 +492,12 @@ fun UltraBottomSheet(
 				visibleState = visibleState,
 				enter = slideInVertically(
 					initialOffsetY = { it },
-					animationSpec = ultraSpring(dampingRatio = 0.82f, baseStiffness = 380f, speedScale = speedScale),
-				) + fadeIn(tween(ultraDuration(180, speedScale))),
+					animationSpec = ultraSmoothSpring(speedScale = speedScale),
+				) + fadeIn(ultraTween(180, speedScale)),
 				exit = slideOutVertically(
 					targetOffsetY = { it },
 					animationSpec = ultraSpring(dampingRatio = 0.90f, baseStiffness = 460f, speedScale = speedScale),
-				) + fadeOut(tween(ultraDuration(150, speedScale))),
+				) + fadeOut(ultraTween(150, speedScale)),
 				modifier = Modifier
 					.align(Alignment.BottomCenter)
 					.then(
@@ -573,13 +573,13 @@ fun UltraBottomSheet(
 													if (dragOffset.value >= dismissThresholdPx) {
 														onDismissRequest?.invoke()
 													} else {
-														dragOffset.animateTo(0f, spring(dampingRatio = 0.72f, stiffness = 400f))
+														dragOffset.animateTo(0f, ultraLiquidSpring(speedScale = speedScale))
 													}
 												}
 											},
 											onDragCancel = {
 												scope.launch {
-													dragOffset.animateTo(0f, spring(dampingRatio = 0.72f, stiffness = 400f))
+													dragOffset.animateTo(0f, ultraLiquidSpring(speedScale = speedScale))
 												}
 											},
 										)

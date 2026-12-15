@@ -1,12 +1,12 @@
 package com.sapuseven.untis.feature.timetable.details
 
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.tween
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -67,6 +67,7 @@ import com.sapuseven.untis.core.ui.dev.DemoDataMasker
 import com.sapuseven.untis.core.ui.dev.LocalDemoMode
 import com.sapuseven.untis.core.ui.common.ClickableUrlText
 import com.sapuseven.untis.core.ui.common.HorizontalPagerIndicator
+import com.sapuseven.untis.core.ui.common.LocalAnimationSpeedScale
 import com.sapuseven.untis.core.ui.common.LocalInGlassOverlay
 import com.sapuseven.untis.core.ui.common.SquircleShape
 import com.sapuseven.untis.core.ui.common.UltraBottomSheet
@@ -76,6 +77,8 @@ import com.sapuseven.untis.core.ui.common.UltraProgressiveBlurContainer
 import com.sapuseven.untis.core.ui.common.UltraSurfaceCard
 import com.sapuseven.untis.core.ui.common.rememberUltraHaptics
 import com.sapuseven.untis.core.ui.common.ultraButtonEdgeGlow
+import com.sapuseven.untis.core.ui.common.ultraPressScale
+import com.sapuseven.untis.core.ui.common.ultraTween
 import com.sapuseven.untis.core.ui.dialogs.AddCustomHomeworkDialog
 import com.sapuseven.untis.core.ui.dialogs.AttachmentsDialog
 import com.sapuseven.untis.feature.timetable.R
@@ -144,6 +147,7 @@ internal fun PeriodDetailsBottomSheet(
 			UltraPalette.raised(isDark)
 		}
 		val performHaptic = rememberUltraHaptics()
+		val speedScale = LocalAnimationSpeedScale.current
 		val scope = rememberCoroutineScope()
 		val safeInitial = initialIndex.coerceIn(0, (periods.size - 1).coerceAtLeast(0))
 		val pagerState = rememberPagerState(initialPage = safeInitial) { periods.size }
@@ -177,23 +181,29 @@ internal fun PeriodDetailsBottomSheet(
 				) {
 					periods.forEachIndexed { idx, candidate ->
 						val selected = idx == pagerState.currentPage
+						val chipInteraction = remember { MutableInteractionSource() }
+						val chipShape = remember { SquircleShape(10.dp) }
 						val chipBg by animateColorAsState(
 							targetValue = if (selected) MiuixTheme.colorScheme.primary else raisedBg,
-							animationSpec = tween(durationMillis = 180, easing = FastOutSlowInEasing),
+							animationSpec = ultraTween(180, speedScale),
 							label = "lessonChipBg",
 						)
 						val chipTextColor by animateColorAsState(
 							targetValue = if (selected) MiuixTheme.colorScheme.onPrimary else UltraPalette.textPrimary(isDark),
-							animationSpec = tween(durationMillis = 180, easing = FastOutSlowInEasing),
+							animationSpec = ultraTween(180, speedScale),
 							label = "lessonChipText",
 						)
 						val chipText = candidate.subjects.joinToString(", ") { it.shortName }
 							.ifBlank { candidate.exam?.name ?: "#${idx + 1}" }
 						Box(
 							modifier = Modifier
-								.clip(SquircleShape(10.dp))
+								.ultraPressScale(chipInteraction, pressedScale = 0.94f)
+								.clip(chipShape)
 								.background(chipBg)
-								.clickable {
+								.clickable(
+									interactionSource = chipInteraction,
+									indication = LocalIndication.current,
+								) {
 									performHaptic(UltraHaptic.Tap)
 									scope.launch { pagerState.animateScrollToPage(idx) }
 								}
@@ -544,13 +554,19 @@ private fun PeriodDetailsPageContent(
 				text = stringResource(id = R.string.feature_timetable_homework),
 				insideMargin = PaddingValues(0.dp),
 			)
+			val addHwInteraction = remember { MutableInteractionSource() }
+			val addHwShape = remember { SquircleShape(10.dp) }
 			Row(
 				verticalAlignment = Alignment.CenterVertically,
 				horizontalArrangement = Arrangement.spacedBy(4.dp),
 				modifier = Modifier
-					.clip(SquircleShape(10.dp))
+					.ultraPressScale(addHwInteraction, pressedScale = 0.94f)
+					.clip(addHwShape)
 					.background(MiuixTheme.colorScheme.primary.copy(alpha = 0.14f))
-					.clickable {
+					.clickable(
+						interactionSource = addHwInteraction,
+						indication = LocalIndication.current,
+					) {
 						performHaptic(UltraHaptic.Tap)
 						onOpenAddHomework(period.subjects.firstOrNull(), periodDate)
 					}
@@ -604,6 +620,18 @@ private fun PeriodDetailsPageContent(
 								modifier = Modifier.padding(horizontal = 16.dp)
 							)
 						}
+						val checkInteraction = remember { MutableInteractionSource() }
+						val speedScale = LocalAnimationSpeedScale.current
+						val checkBg by animateColorAsState(
+							targetValue = if (isCompleted) MiuixTheme.colorScheme.primary else Color.Transparent,
+							animationSpec = ultraTween(180, speedScale),
+							label = "hwCheckBg",
+						)
+						val checkBorder by animateColorAsState(
+							targetValue = if (isCompleted) MiuixTheme.colorScheme.primary else UltraPalette.textMuted(isDark),
+							animationSpec = ultraTween(180, speedScale),
+							label = "hwCheckBorder",
+						)
 						Row(
 							verticalAlignment = Alignment.CenterVertically,
 							modifier = Modifier
@@ -619,17 +647,18 @@ private fun PeriodDetailsPageContent(
 								contentAlignment = Alignment.Center,
 								modifier = Modifier
 									.size(28.dp)
+									.ultraPressScale(checkInteraction, pressedScale = 0.86f)
 									.clip(CircleShape)
-									.background(
-										if (isCompleted) MiuixTheme.colorScheme.primary
-										else Color.Transparent
-									)
+									.background(checkBg)
 									.border(
 										width = 1.6.dp,
-										color = if (isCompleted) MiuixTheme.colorScheme.primary else UltraPalette.textMuted(isDark),
+										color = checkBorder,
 										shape = CircleShape,
 									)
-									.clickable {
+									.clickable(
+										interactionSource = checkInteraction,
+										indication = LocalIndication.current,
+									) {
 										performHaptic(if (!isCompleted) UltraHaptic.Confirm else UltraHaptic.Tick)
 										onToggleCustomHomework(homeWork.id, !isCompleted)
 									}
@@ -835,11 +864,13 @@ private fun PeriodDetailsPageContent(
 		) {
 			if (!period.isCancelled()) {
 				val cancelShape = SquircleShape(14.dp)
+				val cancelInteraction = remember { MutableInteractionSource() }
 				val accentColor = if (isLocallyCancelled) MiuixTheme.colorScheme.primary else MiuixTheme.colorScheme.error
 				Box(
 					contentAlignment = Alignment.Center,
 					modifier = Modifier
 						.weight(1f)
+						.ultraPressScale(cancelInteraction, pressedScale = 0.96f)
 						.clip(cancelShape)
 						.background(accentColor.copy(alpha = 0.14f))
 						.ultraButtonEdgeGlow(
@@ -848,7 +879,10 @@ private fun PeriodDetailsPageContent(
 							isDark = isDark,
 							intensity = 0.85f,
 						)
-						.clickable {
+						.clickable(
+							interactionSource = cancelInteraction,
+							indication = LocalIndication.current,
+						) {
 							performHaptic(if (isLocallyCancelled) UltraHaptic.Tick else UltraHaptic.Confirm)
 							onToggleLocallyCancelled()
 						}
@@ -871,10 +905,12 @@ private fun PeriodDetailsPageContent(
 				}
 			}
 			val hideShape = SquircleShape(14.dp)
+			val hideInteraction = remember { MutableInteractionSource() }
 			Box(
 				contentAlignment = Alignment.Center,
 				modifier = Modifier
 					.weight(1f)
+					.ultraPressScale(hideInteraction, pressedScale = 0.96f)
 					.clip(hideShape)
 					.background(raisedBg)
 					.ultraButtonEdgeGlow(
@@ -883,7 +919,10 @@ private fun PeriodDetailsPageContent(
 						isDark = isDark,
 						intensity = 0.68f,
 					)
-					.clickable {
+					.clickable(
+						interactionSource = hideInteraction,
+						indication = LocalIndication.current,
+					) {
 						performHaptic(UltraHaptic.Tap)
 						onHideLesson()
 					}
@@ -960,6 +999,8 @@ private fun ElementSheetRow(
 					} else {
 						element.shortName.ifBlank { element.longName }
 					}
+					val chipInteraction = remember { MutableInteractionSource() }
+					val chipShape = remember { SquircleShape(8.dp) }
 					Text(
 						text = text,
 						style = TextStyle(
@@ -975,12 +1016,17 @@ private fun ElementSheetRow(
 						maxLines = 1,
 						overflow = TextOverflow.Ellipsis,
 						modifier = Modifier
-							.clip(SquircleShape(8.dp))
+							.then(if (element.timetableAllowed) Modifier.ultraPressScale(chipInteraction, pressedScale = 0.94f) else Modifier)
+							.clip(chipShape)
 							.background(
 								if (element.replaced) Color.Transparent
 								else raisedBg
 							)
-							.clickable(enabled = element.timetableAllowed) { onElementClick(element) }
+							.clickable(
+								enabled = element.timetableAllowed,
+								interactionSource = chipInteraction,
+								indication = LocalIndication.current,
+							) { onElementClick(element) }
 							.padding(horizontal = 10.dp, vertical = 4.dp)
 					)
 				}

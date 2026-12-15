@@ -100,14 +100,25 @@ internal fun TimetableAnonymousPlaceholder(
 					textAlign = TextAlign.Center,
 					color = UltraPalette.textSecondary(isDark)
 				)
+				val anonCtaInteraction = remember { MutableInteractionSource() }
+				val anonCtaShape = remember { SquircleShape(12.dp) }
+				val performAnonHaptic = rememberUltraHaptics()
 				Box(
 					contentAlignment = Alignment.Center,
 					modifier = Modifier
 						.fillMaxWidth()
 						.height(46.dp)
-						.clip(SquircleShape(12.dp))
+						.ultraPressScale(anonCtaInteraction, pressedScale = 0.96f)
+						.clip(anonCtaShape)
 						.background(UltraPalette.textPrimary(isDark))
-						.clickable(onClick = onSelectTimetable)
+						.clickable(
+							interactionSource = anonCtaInteraction,
+							indication = LocalIndication.current,
+							onClick = {
+								performAnonHaptic(UltraHaptic.Tap)
+								onSelectTimetable()
+							},
+						)
 				) {
 					Text(
 						text = stringResource(id = R.string.feature_timetable_elementpicker_timetable_select),
@@ -297,6 +308,8 @@ internal fun TimetableTopChromeHeader(
 				}
 		) {
 			val performHaptic = rememberUltraHaptics()
+			val weekInteraction = remember { MutableInteractionSource() }
+			val weekShape = remember { SquircleShape(8.dp) }
 			Box(
 				contentAlignment = Alignment.Center,
 				modifier = Modifier
@@ -312,8 +325,12 @@ internal fun TimetableTopChromeHeader(
 							strokeWidth = 0.75.dp.toPx(),
 						)
 					}
-					.clip(SquircleShape(8.dp))
-					.clickable {
+					.ultraPressScale(weekInteraction, pressedScale = 0.92f)
+					.clip(weekShape)
+					.clickable(
+						interactionSource = weekInteraction,
+						indication = LocalIndication.current,
+					) {
 						performHaptic(UltraHaptic.Tap)
 						onOpenDatePicker()
 					}

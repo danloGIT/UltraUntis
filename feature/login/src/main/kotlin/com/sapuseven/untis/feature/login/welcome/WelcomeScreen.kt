@@ -3,15 +3,14 @@ package com.sapuseven.untis.feature.login.welcome
 import android.Manifest
 import android.os.Build
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -76,14 +75,18 @@ import com.sapuseven.untis.core.ui.branding.BrandWideWordmark
 import com.sapuseven.untis.core.ui.branding.LocalIsDarkTheme
 import com.sapuseven.untis.core.ui.common.AmbientGlassCanvas
 import com.sapuseven.untis.core.ui.common.EdgeSpecular
+import com.sapuseven.untis.core.ui.common.LocalAnimationSpeedScale
 import com.sapuseven.untis.core.ui.common.SquircleShape
 import com.sapuseven.untis.core.ui.common.UltraHaptic
 import com.sapuseven.untis.core.ui.common.UltraPalette
 import com.sapuseven.untis.core.ui.common.UltraSwitch
 import com.sapuseven.untis.core.ui.common.rememberUltraHaptics
 import com.sapuseven.untis.core.ui.common.ultraButtonEdgeGlow
+import com.sapuseven.untis.core.ui.common.ultraLiquidSpring
 import com.sapuseven.untis.core.ui.common.ultraPressBounce
 import com.sapuseven.untis.core.ui.common.ultraPressScale
+import com.sapuseven.untis.core.ui.common.ultraSmoothSpring
+import com.sapuseven.untis.core.ui.common.ultraTween
 import com.sapuseven.untis.core.ui.glass.layerBackdrop
 import com.sapuseven.untis.core.ui.glass.rememberLayerBackdrop
 import com.sapuseven.untis.core.ui.glass.ultraFrostedBar
@@ -103,6 +106,7 @@ fun WelcomeScreen(
 ) {
 	val state by viewModel.uiState.collectAsStateWithLifecycle()
 	val isDark = LocalIsDarkTheme.current
+	val speedScale = LocalAnimationSpeedScale.current
 	val context = LocalContext.current
 	val performHaptic = rememberUltraHaptics()
 	val scope = rememberCoroutineScope()
@@ -157,18 +161,20 @@ fun WelcomeScreen(
 							val selected = pagerState.currentPage == idx
 							val dotWidth by animateDpAsState(
 								targetValue = if (selected) 24.dp else 7.dp,
-								animationSpec = spring(dampingRatio = 0.72f, stiffness = Spring.StiffnessMediumLow),
+								animationSpec = ultraLiquidSpring(speedScale = speedScale),
 								label = "welcomeDot$idx",
+							)
+							val dotColor by animateColorAsState(
+								targetValue = if (selected) MiuixTheme.colorScheme.primary else UltraPalette.textMuted(isDark).copy(alpha = 0.36f),
+								animationSpec = ultraTween(200, speedScale),
+								label = "welcomeDotColor$idx",
 							)
 							Box(
 								modifier = Modifier
 									.height(7.dp)
 									.width(dotWidth)
 									.clip(CircleShape)
-									.background(
-										if (selected) MiuixTheme.colorScheme.primary
-										else UltraPalette.textMuted(isDark).copy(alpha = 0.36f)
-									)
+									.background(dotColor)
 							)
 						}
 					}
@@ -213,7 +219,7 @@ fun WelcomeScreen(
 					) { page ->
 						val cardScale by animateFloatAsState(
 							targetValue = if (pagerState.currentPage == page) 1f else 0.96f,
-							animationSpec = spring(dampingRatio = 0.78f, stiffness = Spring.StiffnessMediumLow),
+							animationSpec = ultraSmoothSpring(speedScale = speedScale),
 							label = "welcomePageScale$page",
 						)
 						Box(
@@ -398,8 +404,8 @@ fun WelcomeScreen(
 						AnimatedContent(
 							targetState = isLast,
 							transitionSpec = {
-								(fadeIn(tween(200)) + scaleIn(initialScale = 0.94f)) togetherWith
-									(fadeOut(tween(150)) + scaleOut(targetScale = 0.94f))
+								(fadeIn(ultraTween(200, speedScale)) + scaleIn(ultraSmoothSpring(speedScale), initialScale = 0.94f)) togetherWith
+									(fadeOut(ultraTween(150, speedScale)) + scaleOut(ultraTween(150, speedScale), targetScale = 0.94f))
 							},
 							label = "welcomeCtaText",
 						) { finish ->

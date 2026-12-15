@@ -96,7 +96,8 @@ internal val GlassGutterWidth = 52.dp
 fun <T> WeekView(
 	events: Map<Int, List<WeekViewEvent<T>>>,
 	holidays: List<WeekViewHoliday>,
-	pageRefreshVersions: Map<Int, Int> = emptyMap(),
+	@Suppress("UNUSED_PARAMETER") pageRefreshVersions: Map<Int, Int> = emptyMap(),
+	eventRefreshVersions: Map<Int, Map<String, Int>> = emptyMap(),
 	loading: Boolean? = false,
 	weekLogicService: WeekLogicService,
 	onPageChange: suspend (pageIndex: Int) -> Unit,
@@ -345,32 +346,7 @@ fun <T> WeekView(
 								}
 							}
 
-							val refreshVersion = pageRefreshVersions[pageOffset] ?: 0
-							val speedScale = LocalAnimationSpeedScale.current
-							val refreshBlur = remember { Animatable(0f) }
-							val refreshAlpha = remember { Animatable(1f) }
-							var lastSeenVersion by remember(pageOffset) { mutableIntStateOf(refreshVersion) }
-
-							LaunchedEffect(refreshVersion, speedScale) {
-								if (refreshVersion > lastSeenVersion) {
-									lastSeenVersion = refreshVersion
-									val fadeMs = ultraDuration(460, speedScale)
-									refreshBlur.snapTo(7.5f)
-									refreshAlpha.snapTo(0.62f)
-									scope.launch {
-										refreshBlur.animateTo(
-											targetValue = 0f,
-											animationSpec = tween(durationMillis = fadeMs, easing = FastOutSlowInEasing),
-										)
-									}
-									scope.launch {
-										refreshAlpha.animateTo(
-											targetValue = 1f,
-											animationSpec = tween(durationMillis = fadeMs, easing = FastOutSlowInEasing),
-										)
-									}
-								}
-							}
+							val pageEventRefreshVersions = eventRefreshVersions[pageOffset].orEmpty()
 
 							Box(
 								modifier = Modifier
@@ -392,6 +368,7 @@ fun <T> WeekView(
 								}
 								WeekViewContent(
 									events = combinedEvents,
+									eventRefreshVersions = pageEventRefreshVersions,
 									eventContent = { sharedTransitionScope.eventContent(it) },
 									currentTime = currentTime,
 									startDate = visibleStartDate,
@@ -411,16 +388,6 @@ fun <T> WeekView(
 									sharedTransitionScope = sharedTransitionScope,
 									modifier = Modifier
 										.fillMaxSize()
-										.graphicsLayer {
-											alpha = refreshAlpha.value
-											val blurVal = refreshBlur.value
-											renderEffect = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && blurVal > 0.1f) {
-												val px = blurVal.dp.toPx()
-												BlurEffect(px, px)
-											} else {
-												null
-											}
-										}
 										.conditional(enableZoomGesture) {
 											pointerInput(Unit) {
 												detectZoomGesture { centroid, zoom ->

@@ -87,20 +87,20 @@ fun UltraSwitch(
 			launch {
 				transitStretch.animateTo(
 					0.86f,
-					tween(durationMillis = ultraDuration(85, speedScale), easing = FastOutSlowInEasing),
+					ultraTween(baseMs = 85, speedScale = speedScale),
 				)
-				transitStretch.animateTo(0f, ultraSpring(dampingRatio = 0.80f, baseStiffness = 380f, speedScale = speedScale))
+				transitStretch.animateTo(0f, ultraLiquidSpring(speedScale = speedScale))
 			}
 			progressAnim.animateTo(
 				targetValue = target,
-				animationSpec = ultraSpring(dampingRatio = 0.86f, baseStiffness = 420f, speedScale = speedScale),
+				animationSpec = ultraSmoothSpring(speedScale = speedScale),
 			)
 		}
 	}
 
 	val pressStretch by animateFloatAsState(
 		targetValue = if (enabled && (isPressed || isDragging)) 1f else 0f,
-		animationSpec = ultraSpring(dampingRatio = 0.78f, baseStiffness = 500f, speedScale = speedScale),
+		animationSpec = ultraPressSpring(speedScale = speedScale),
 		label = "ultraSwitchPressStretch",
 	)
 
@@ -116,7 +116,7 @@ fun UltraSwitch(
 	}
 	val trackColor by animateColorAsState(
 		targetValue = targetTrackColor,
-		animationSpec = tween(durationMillis = ultraDuration(200, speedScale), easing = FastOutSlowInEasing),
+		animationSpec = ultraTween(baseMs = 200, speedScale = speedScale),
 		label = "ultraSwitchTrackColor",
 	)
 
@@ -165,7 +165,7 @@ fun UltraSwitch(
 							if (nextChecked == currentChecked) {
 								progressAnim.animateTo(
 									targetValue = if (currentChecked) 1f else 0f,
-									animationSpec = spring(dampingRatio = 0.86f, stiffness = 420f),
+									animationSpec = ultraLiquidSpring(speedScale = speedScale),
 								)
 							}
 						}

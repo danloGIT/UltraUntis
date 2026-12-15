@@ -87,6 +87,8 @@ fun Modifier.ultraLiquidGlass(
 	externalPullX: Float = 0f,
 	externalPullY: Float = 0f,
 	externalPress: Float = 0f,
+	liquidPhase: Float = 0f,
+	liquidWobble: Float = 0f,
 	fallbackColor: Color = Color.Unspecified,
 ): Modifier {
 	val isDark = LocalIsDarkTheme.current
@@ -144,6 +146,8 @@ fun Modifier.ultraLiquidGlass(
 		val extPullXState = remember { mutableFloatStateOf(0f) }.apply { floatValue = externalPullX }
 		val extPullYState = remember { mutableFloatStateOf(0f) }.apply { floatValue = externalPullY }
 		val extPressState = remember { mutableFloatStateOf(0f) }.apply { floatValue = externalPress }
+		val extLiquidPhaseState = remember { mutableFloatStateOf(0f) }.apply { floatValue = liquidPhase }
+		val extLiquidWobbleState = remember { mutableFloatStateOf(0f) }.apply { floatValue = liquidWobble }
 		var pressJob by remember { mutableStateOf<Job?>(null) }
 		var releaseJob by remember { mutableStateOf<Job?>(null) }
 		val strength = reactiveStrength.coerceIn(0f, 1.5f)
@@ -208,8 +212,8 @@ fun Modifier.ultraLiquidGlass(
 							val startPullX = pullX
 							val startPullY = pullY
 							val releaseStartPress = pressAmount
-							val releaseSpec = ultraSpring<Float>(dampingRatio = 0.56f, baseStiffness = 390f, speedScale = speedScale)
-							val pressReleaseSpec = ultraSpring<Float>(dampingRatio = 0.60f, baseStiffness = 430f, speedScale = speedScale)
+							val releaseSpec = ultraSpring<Float>(dampingRatio = 0.60f, baseStiffness = 380f, speedScale = speedScale)
+							val pressReleaseSpec = ultraSpring<Float>(dampingRatio = 0.64f, baseStiffness = 430f, speedScale = speedScale)
 							releaseJob = scope.launch {
 								coroutineScope {
 									launch {
@@ -297,6 +301,16 @@ fun Modifier.ultraLiquidGlass(
 					val combinedPullX = (pullX + extPullXState.floatValue).coerceIn(-1.4f, 1.4f)
 					val combinedPullY = (pullY + extPullYState.floatValue).coerceIn(-1.4f, 1.4f)
 					val combinedPress = (pressAmount + extPressState.floatValue).coerceIn(0f, 1.2f)
+					val touchMotion = (abs(pullX) + abs(pullY)).coerceIn(0f, 1f)
+					val activeWobble = maxOf(
+						extLiquidWobbleState.floatValue.coerceIn(0f, 1.5f),
+						if (reactive) touchMotion * 0.16f * strength else 0f,
+					)
+					val activePhase = if (extLiquidWobbleState.floatValue > 0.001f) {
+						extLiquidPhaseState.floatValue
+					} else {
+						(pullX * 2.2f + pullY * 1.7f)
+					}
 					liquidGlass3D(
 						bevelDepth = bevelPx,
 						thickness = thicknessPx,
@@ -308,6 +322,8 @@ fun Modifier.ultraLiquidGlass(
 						pullOffsetX = if (reactive) combinedPullX * strength * 0.85f else 0f,
 						pullOffsetY = if (reactive) combinedPullY * strength * 0.85f else 0f,
 						pressAmount = if (reactive) combinedPress * strength else 0f,
+						liquidPhase = activePhase,
+						liquidWobble = activeWobble,
 					)
 				}
 			}

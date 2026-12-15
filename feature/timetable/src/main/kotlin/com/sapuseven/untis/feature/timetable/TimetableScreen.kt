@@ -199,6 +199,7 @@ internal fun TimetableScreen(
 								events = displayedEvents,
 								holidays = uiState.holidays,
 								pageRefreshVersions = uiState.pagerState.dataRefreshVersions,
+								eventRefreshVersions = uiState.pagerState.eventRefreshVersions,
 								loading = if (uiState.pagerState.isLoading) true else null,
 								weekLogicService = viewModel.weekLogicService,
 								backdrop = timetableBackdrop,

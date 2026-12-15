@@ -50,6 +50,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.sapuseven.untis.core.ui.branding.BrandHeroBanner
 import com.sapuseven.untis.core.ui.branding.LocalIsDarkTheme
+import com.sapuseven.untis.core.ui.common.LocalAnimationSpeedScale
 import com.sapuseven.untis.core.ui.common.SquircleShape
 import com.sapuseven.untis.core.ui.common.UltraGlassIconButton
 import com.sapuseven.untis.core.ui.common.UltraGlassScaffold
@@ -59,6 +60,8 @@ import com.sapuseven.untis.core.ui.common.UltraPalette
 import com.sapuseven.untis.core.ui.common.UltraSurfaceCard
 import com.sapuseven.untis.core.ui.common.rememberUltraHaptics
 import com.sapuseven.untis.core.ui.common.ultraEntrance
+import com.sapuseven.untis.core.ui.common.ultraPressScale
+import com.sapuseven.untis.core.ui.common.ultraTween
 import com.sapuseven.untis.core.ui.functional.None
 import com.sapuseven.untis.feature.settings.R
 import com.sapuseven.untis.feature.settings.ResolvedSettingsSearchEntry
@@ -181,13 +184,18 @@ fun SettingsScreen(
 								}
 								if (searchQuery.isNotEmpty()) {
 									Spacer(Modifier.width(8.dp))
+									val clearInteraction = remember { MutableInteractionSource() }
 									Box(
 										contentAlignment = Alignment.Center,
 										modifier = Modifier
 											.size(22.dp)
+											.ultraPressScale(clearInteraction, pressedScale = 0.86f)
 											.clip(CircleShape)
 											.background(UltraPalette.hairline(isDark))
-											.clickable {
+											.clickable(
+												interactionSource = clearInteraction,
+												indication = androidx.compose.foundation.LocalIndication.current,
+											) {
 												performHaptic(UltraHaptic.Tick)
 												searchQuery = ""
 											},
@@ -374,13 +382,19 @@ private fun SettingsSearchResultRow(
 ) {
 	val isDark = LocalIsDarkTheme.current
 	val badgeShape = remember { SquircleShape(8.dp) }
+	val rowInteraction = remember { MutableInteractionSource() }
 
 	Column(modifier = Modifier.fillMaxWidth()) {
 		Row(
 			verticalAlignment = Alignment.CenterVertically,
 			modifier = Modifier
 				.fillMaxWidth()
-				.clickable(onClick = onClick)
+				.ultraPressScale(rowInteraction, pressedScale = 0.98f)
+				.clickable(
+					interactionSource = rowInteraction,
+					indication = androidx.compose.foundation.LocalIndication.current,
+					onClick = onClick,
+				)
 				.padding(horizontal = 16.dp, vertical = 12.dp),
 		) {
 			Column(modifier = Modifier.weight(1f)) {

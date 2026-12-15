@@ -1,7 +1,9 @@
 package com.sapuseven.untis.core.ui.common
 
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -105,16 +107,24 @@ fun UserSelectorAction(
 					Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
 						users.forEach { user ->
 							val isSelected = currentSelection?.id == user.id
+							val rowInteraction = remember { MutableInteractionSource() }
+							val rowShape = remember { RoundedCornerShape(12.dp) }
+							val performHaptic = rememberUltraHaptics()
 							Row(
 								verticalAlignment = Alignment.CenterVertically,
 								modifier = Modifier
 									.fillMaxWidth()
-									.clip(RoundedCornerShape(12.dp))
+									.ultraPressScale(rowInteraction, pressedScale = 0.97f)
+									.clip(rowShape)
 									.background(
 										if (isSelected) MiuixTheme.colorScheme.primaryContainer.copy(alpha = 0.56f)
 										else Color.Transparent
 									)
-									.clickable {
+									.clickable(
+										interactionSource = rowInteraction,
+										indication = LocalIndication.current,
+									) {
+										performHaptic(UltraHaptic.Tap)
 										expanded = false
 										onSelectionChange(user)
 									}
@@ -144,12 +154,20 @@ fun UserSelectorAction(
 								color = MiuixTheme.colorScheme.dividerLine.copy(alpha = 0.65f),
 								modifier = Modifier.padding(vertical = 4.dp)
 							)
+							val editInteraction = remember { MutableInteractionSource() }
+							val editShape = remember { RoundedCornerShape(12.dp) }
+							val performHaptic = rememberUltraHaptics()
 							Row(
 								verticalAlignment = Alignment.CenterVertically,
 								modifier = Modifier
 									.fillMaxWidth()
-									.clip(RoundedCornerShape(12.dp))
-									.clickable {
+									.ultraPressScale(editInteraction, pressedScale = 0.97f)
+									.clip(editShape)
+									.clickable(
+										interactionSource = editInteraction,
+										indication = LocalIndication.current,
+									) {
+										performHaptic(UltraHaptic.Tap)
 										expanded = false
 										onActionEdit()
 									}
