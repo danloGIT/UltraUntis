@@ -70,10 +70,12 @@
 	<string name="feature_settings_preferences_theme_color_untis_default">Untis Aubergine (Default)</string>
 	<string name="feature_settings_preference_category_autoalarm">Automatic Wake-Up Alarms</string>
 	<string name="feature_settings_preference_autoalarm_enable">Smart school wake-up alarm</string>
-	<string name="feature_settings_preference_autoalarm_enable_desc">Automatically sets an alarm before your first scheduled lesson each school day</string>
-	<string name="feature_settings_preference_autoalarm_next">Next scheduled alarm</string>
-	<string name="feature_settings_preference_autoalarm_next_none">No upcoming alarm scheduled (tap to refresh)</string>
-	<string name="feature_settings_preference_autoalarm_synced">Alarm synced</string>
+	<string name="feature_settings_preference_autoalarm_enable_desc">Automatically creates system Clock alarms before your first lesson on every school day of the week</string>
+	<string name="feature_settings_preference_autoalarm_next">Weekly Clock alarms</string>
+	<string name="feature_settings_preference_autoalarm_next_none">No upcoming alarms scheduled (tap to sync with Clock)</string>
+	<string name="feature_settings_preference_autoalarm_synced">Alarms synced with Clock app</string>
+	<string name="feature_settings_preference_autoalarm_check_interval">Timetable check interval</string>
+	<string name="feature_settings_preference_autoalarm_check_interval_desc">How often to re-check your timetable and update system Clock alarms</string>
 	<string name="feature_settings_preference_autoalarm_minutes_before">Wake up before first lesson</string>
 	<string name="feature_settings_preference_autoalarm_minutes_before_desc">How many minutes before your first lesson the alarm rings</string>
 	<string name="feature_settings_preference_autoalarm_skip_cancelled">Skip cancelled lessons</string>
@@ -534,4 +536,18 @@
 	<string name="feature_settings_preference_include_prereleases_desc">Include alpha, beta, and release-candidate builds when checking for updates</string>
 	<string name="feature_settings_developer_suite_title">Developer / Stability Suite</string>
 	<string name="feature_settings_developer_suite_desc">Scroll-jank stress tests, live shader load toggles, FPS HUD &amp; Demo Mode</string>
+	<string name="feature_settings_preference_restore_hidden_lessons">Restore hidden &amp; cancelled lessons</string>
+	<string name="feature_settings_preference_restore_hidden_lessons_count">%1$d locally modified lesson(s) — tap to restore</string>
+	<string name="feature_settings_preference_restore_hidden_lessons_none">No locally hidden or cancelled lessons</string>
+	<string name="feature_settings_preference_restore_hidden_lessons_done">Restored all locally hidden &amp; cancelled lessons</string>
+	<string name="feature_settings_preference_infocenter_notifications_enable">Info Center &amp; message alerts</string>
+	<string name="feature_settings_preference_infocenter_notifications_enable_desc">Notify when new direct messages or school announcements arrive</string>
+	<string name="feature_settings_preference_infocenter_notifications_sync_now">Check Info Center now</string>
+	<string name="feature_settings_preference_infocenter_notifications_sync_now_desc">Check immediately for unread direct messages and school notices</string>
+	<string name="feature_settings_search_placeholder">Search settings…</string>
+	<string name="feature_settings_search_clear">Clear search</string>
+	<string name="feature_settings_search_empty">No matching settings found</string>
+	<string name="feature_settings_developer_onboarding_group">Onboarding &amp; Flows</string>
+	<string name="feature_settings_developer_restart_welcome">Restart Welcome Screen</string>
+	<string name="feature_settings_developer_restart_welcome_desc">Resets onboarding state and opens the post-login Welcome walkthrough immediately</string>
 </resources>

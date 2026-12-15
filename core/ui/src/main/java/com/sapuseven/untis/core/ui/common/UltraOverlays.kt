@@ -1,5 +1,6 @@
 package com.sapuseven.untis.core.ui.common
 
+import android.os.Build
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
@@ -13,6 +14,7 @@ import androidx.compose.animation.scaleOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -40,6 +42,7 @@ import androidx.compose.runtime.Stable
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -48,8 +51,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
@@ -64,6 +71,9 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.sapuseven.untis.core.ui.branding.LocalIsDarkTheme
 import com.sapuseven.untis.core.ui.branding.LocalIsOledTheme
+import com.sapuseven.untis.core.ui.glass.LocalLiquidGlassConfig
+import com.sapuseven.untis.core.ui.glass.createSubmenuEdgeBlurEffect
+import com.sapuseven.untis.core.ui.glass.isRenderEffectSupported
 import com.sapuseven.untis.core.ui.glass.ultraLiquidGlass
 import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.basic.Text
@@ -97,6 +107,70 @@ class UltraOverlayController {
 }
 
 val LocalUltraOverlayHost = compositionLocalOf<UltraOverlayController?> { null }
+val LocalInGlassOverlay = compositionLocalOf { false }
+
+/**
+ * Wraps content inside glass overlays/submenus with native API 31+ progressive top/bottom
+ * edge blur directly on the child layer so transparent pixels stay transparent (zero black bars)
+ * while scrolling items soften seamlessly at the rim.
+ */
+@Composable
+fun UltraProgressiveBlurContainer(
+	modifier: Modifier = Modifier,
+	topBlurHeight: Dp = 20.dp,
+	bottomBlurHeight: Dp = 24.dp,
+	showTopBlur: Boolean = true,
+	showBottomBlur: Boolean = true,
+	content: @Composable () -> Unit,
+) {
+	val glassConfig = LocalLiquidGlassConfig.current
+	val enableEdgeBlur = glassConfig.dynamicBlurEnabled &&
+		glassConfig.dynamicBlurDp > 0.5f &&
+		isRenderEffectSupported() &&
+		Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
+	if (!enableEdgeBlur) {
+		Box(modifier = modifier) {
+			content()
+		}
+		return
+	}
+
+	val density = LocalDensity.current
+	var containerWidthPx by remember { mutableFloatStateOf(0f) }
+	var containerHeightPx by remember { mutableFloatStateOf(0f) }
+	val edgeBlurPx = with(density) { (glassConfig.dynamicBlurDp * 0.55f).coerceIn(3f, 12f).dp.toPx() }
+	val topPx = if (showTopBlur) with(density) { topBlurHeight.toPx() } else 0f
+	val bottomPx = if (showBottomBlur) with(density) { bottomBlurHeight.toPx() } else 0f
+	val edgeEffect = remember(containerWidthPx, containerHeightPx, topPx, bottomPx, edgeBlurPx, enableEdgeBlur) {
+		if (enableEdgeBlur) {
+			createSubmenuEdgeBlurEffect(
+				widthPx = containerWidthPx,
+				heightPx = containerHeightPx,
+				topBlurPx = topPx,
+				bottomBlurPx = bottomPx,
+				blurRadiusPx = edgeBlurPx,
+			)
+		} else {
+			null
+		}
+	}
+
+	Box(
+		modifier = modifier
+			.onSizeChanged {
+				containerWidthPx = it.width.toFloat()
+				containerHeightPx = it.height.toFloat()
+			}
+			.graphicsLayer {
+				if (edgeEffect != null) {
+					renderEffect = edgeEffect
+					compositingStrategy = CompositingStrategy.Offscreen
+				}
+			}
+	) {
+		content()
+	}
+}
 
 /**
  * Hosts modals/sheets in the same window ABOVE the [LayerBackdrop] scene so Liquid Glass sheets
@@ -147,6 +221,7 @@ fun UltraDialog(
 	val isOled = LocalIsOledTheme.current
 	val speedScale = LocalAnimationSpeedScale.current
 	val backdrop = if (overlayHost != null) LocalBackdrop.current else null
+	val glassEnabled = LocalLiquidGlassConfig.current.enabled
 	val deviceCorners = rememberDeviceCornerRadii()
 	val cornerRadius = deviceCorners.concentricBottomRadius(14.dp, min = 26.dp, max = 36.dp)
 	val dialogShape = remember(cornerRadius) { RoundedCornerShape(cornerRadius) }
@@ -205,9 +280,15 @@ fun UltraDialog(
 							interactionSource = remember { MutableInteractionSource() },
 							indication = null,
 						) {}
-						.padding(horizontal = insideMargin.width, vertical = insideMargin.height)
+						.padding(
+							horizontal = insideMargin.width,
+							vertical = (insideMargin.height - 8.dp).coerceAtLeast(8.dp),
+						)
 				) {
-					CompositionLocalProvider(LocalContentColor provides UltraPalette.textPrimary(isDark)) {
+					CompositionLocalProvider(
+						LocalContentColor provides UltraPalette.textPrimary(isDark),
+						LocalInGlassOverlay provides glassEnabled,
+					) {
 						if (!title.isNullOrBlank()) {
 							Text(
 								text = title,
@@ -231,7 +312,19 @@ fun UltraDialog(
 									.padding(bottom = 14.dp)
 							)
 						}
-						content()
+						UltraProgressiveBlurContainer(
+							modifier = Modifier.fillMaxWidth(),
+							topBlurHeight = 16.dp,
+							bottomBlurHeight = 16.dp,
+						) {
+							Box(
+								modifier = Modifier
+									.fillMaxWidth()
+									.padding(vertical = 2.dp)
+							) {
+								content()
+							}
+						}
 					}
 				}
 			}
@@ -269,6 +362,8 @@ fun UltraBottomSheet(
 	endAction: @Composable (() -> Unit)? = null,
 	insideMargin: DpSize = DpSize(16.dp, 8.dp),
 	allowDismiss: Boolean = true,
+	showEdgeBlur: Boolean = true,
+	useGlass: Boolean = true,
 	content: @Composable () -> Unit,
 ) {
 	val overlayHost = LocalUltraOverlayHost.current
@@ -285,7 +380,14 @@ fun UltraBottomSheet(
 	val isDark = LocalIsDarkTheme.current
 	val isOled = LocalIsOledTheme.current
 	val speedScale = LocalAnimationSpeedScale.current
-	val backdrop = if (overlayHost != null) LocalBackdrop.current else null
+	val backdrop = if (overlayHost != null && useGlass) LocalBackdrop.current else null
+	val glassEnabled = LocalLiquidGlassConfig.current.enabled
+	val effectiveGlass = useGlass && glassEnabled
+	val solidSheetBg = when {
+		isDark && isOled -> Color(0xFF09090C)
+		isDark -> Color(0xFF131317)
+		else -> UltraPalette.canvas(false)
+	}
 	val deviceCorners = rememberDeviceCornerRadii()
 	val useFloatingBezel = deviceCorners.hasRoundedDisplay
 	val bottomCorner = if (useFloatingBezel) deviceCorners.concentricBottomRadius(10.dp, min = 24.dp, max = 40.dp) else 0.dp
@@ -366,16 +468,31 @@ fun UltraBottomSheet(
 						.fillMaxWidth()
 						.heightIn(max = maxSheetHeight)
 						.imePadding()
-						.ultraLiquidGlass(
-							backdrop = backdrop,
-							shape = sheetShape,
-							blurRadius = 14.dp,
-							refractionHeight = 24.dp,
-							refractionAmount = 28.dp,
-							chromaticAberration = true,
-							isOverlay = true,
-							reactiveStrength = 0.55f,
-							fallbackColor = UltraPalette.card(isDark).copy(alpha = 0.96f),
+						.then(
+							if (useGlass) {
+								Modifier.ultraLiquidGlass(
+									backdrop = backdrop,
+									shape = sheetShape,
+									blurRadius = 14.dp,
+									refractionHeight = 24.dp,
+									refractionAmount = 28.dp,
+									chromaticAberration = true,
+									isOverlay = true,
+									reactiveStrength = 0.55f,
+									fallbackColor = UltraPalette.card(isDark).copy(alpha = 0.96f),
+								)
+							} else {
+								Modifier
+									.shadow(
+										elevation = 18.dp,
+										shape = sheetShape,
+										ambientColor = Color.Black.copy(alpha = 0.35f),
+										spotColor = Color.Black.copy(alpha = 0.45f),
+									)
+									.clip(sheetShape)
+									.background(solidSheetBg)
+									.border(1.dp, UltraPalette.hairline(isDark), sheetShape)
+							}
 						)
 						.clickable(
 							interactionSource = remember { MutableInteractionSource() },
@@ -467,15 +584,41 @@ fun UltraBottomSheet(
 						}
 					}
 
+					val contentWrapperModifier = Modifier
+						.fillMaxWidth()
+						.weight(1f, fill = false)
+						.padding(horizontal = insideMargin.width)
+					if (showEdgeBlur) {
+						UltraProgressiveBlurContainer(
+							modifier = contentWrapperModifier,
+							topBlurHeight = 20.dp,
+							bottomBlurHeight = 24.dp,
+						) {
+							Box(
+								modifier = Modifier
+									.fillMaxWidth()
+									.padding(vertical = 2.dp)
+							) {
+							CompositionLocalProvider(
+								LocalContentColor provides UltraPalette.textPrimary(isDark),
+								LocalInGlassOverlay provides effectiveGlass,
+							) {
+								content()
+							}
+						}
+					}
+				} else {
 					Box(
-						modifier = Modifier
-							.fillMaxWidth()
-							.padding(horizontal = insideMargin.width, vertical = insideMargin.height)
+						modifier = contentWrapperModifier.padding(vertical = 2.dp)
 					) {
-						CompositionLocalProvider(LocalContentColor provides UltraPalette.textPrimary(isDark)) {
+						CompositionLocalProvider(
+							LocalContentColor provides UltraPalette.textPrimary(isDark),
+							LocalInGlassOverlay provides effectiveGlass,
+						) {
 							content()
 						}
 					}
+				}
 				}
 			}
 		}

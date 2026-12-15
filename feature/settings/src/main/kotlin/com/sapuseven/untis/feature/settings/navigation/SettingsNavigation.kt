@@ -62,6 +62,7 @@ fun NavGraphBuilder.settingsScreen(
 	navController: NavHostController,
 	onLaunchTimetableStressTest: () -> Unit = {},
 	onLaunchInfoCenterStressTest: () -> Unit = {},
+	onRestartWelcome: () -> Unit = {},
 ) {
 	navigation<SettingsRoute>(startDestination = SettingsRoute.Categories) {
 		composable<SettingsRoute.Categories> { entry ->
@@ -135,6 +136,7 @@ fun NavGraphBuilder.settingsScreen(
 					viewModel = viewModel,
 					onLaunchTimetableStressTest = onLaunchTimetableStressTest,
 					onLaunchInfoCenterStressTest = onLaunchInfoCenterStressTest,
+					onRestartWelcome = onRestartWelcome,
 				)
 			}
 		}

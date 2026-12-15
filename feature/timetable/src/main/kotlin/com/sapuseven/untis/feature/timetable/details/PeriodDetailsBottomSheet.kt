@@ -1,5 +1,8 @@
 package com.sapuseven.untis.feature.timetable.details
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -62,12 +65,15 @@ import com.sapuseven.untis.core.ui.dev.DemoDataMasker
 import com.sapuseven.untis.core.ui.dev.LocalDemoMode
 import com.sapuseven.untis.core.ui.common.ClickableUrlText
 import com.sapuseven.untis.core.ui.common.HorizontalPagerIndicator
+import com.sapuseven.untis.core.ui.common.LocalInGlassOverlay
 import com.sapuseven.untis.core.ui.common.SquircleShape
 import com.sapuseven.untis.core.ui.common.UltraBottomSheet
 import com.sapuseven.untis.core.ui.common.UltraHaptic
 import com.sapuseven.untis.core.ui.common.UltraPalette
+import com.sapuseven.untis.core.ui.common.UltraProgressiveBlurContainer
 import com.sapuseven.untis.core.ui.common.UltraSurfaceCard
 import com.sapuseven.untis.core.ui.common.rememberUltraHaptics
+import com.sapuseven.untis.core.ui.common.ultraButtonEdgeGlow
 import com.sapuseven.untis.core.ui.dialogs.AddCustomHomeworkDialog
 import com.sapuseven.untis.core.ui.dialogs.AttachmentsDialog
 import com.sapuseven.untis.feature.timetable.R
@@ -97,11 +103,15 @@ internal fun PeriodDetailsBottomSheet(
 	initialIndex: Int,
 	subjects: List<Element> = emptyList(),
 	customHomeworks: List<Homework> = emptyList(),
+	completedHomeworkIds: Set<Long> = emptySet(),
+	locallyCancelledPeriodIds: Set<Long> = emptySet(),
 	onDismiss: () -> Unit,
 	onElementClick: (Element) -> Unit,
 	onAddCustomHomework: (subject: Element?, startDate: LocalDate, endDate: LocalDate, text: String) -> Unit = { _, _, _, _ -> },
 	onToggleCustomHomework: (homeworkId: Long, completed: Boolean) -> Unit = { _, _ -> },
 	onDeleteCustomHomework: (homeworkId: Long) -> Unit = {},
+	onTogglePeriodLocallyCancelled: (periodId: Long) -> Unit = {},
+	onHidePeriod: (periodId: Long) -> Unit = {},
 ) {
 	var attachmentsDialog by rememberSaveable { mutableStateOf<List<Attachment>?>(null) }
 	var addHomeworkContext by remember { mutableStateOf<Pair<Element?, LocalDate>?>(null) }
@@ -110,6 +120,8 @@ internal fun PeriodDetailsBottomSheet(
 		show = show && periods.isNotEmpty(),
 		onDismissRequest = onDismiss,
 		title = stringResource(id = R.string.feature_timetable_lesson_details),
+		showEdgeBlur = false,
+		useGlass = false,
 		endAction = {
 			IconButton(onClick = onDismiss) {
 				Icon(
@@ -121,6 +133,12 @@ internal fun PeriodDetailsBottomSheet(
 		}
 	) {
 		val isDark = LocalIsDarkTheme.current
+		val inGlassOverlay = LocalInGlassOverlay.current
+		val raisedBg = if (inGlassOverlay) {
+			UltraPalette.raised(isDark).copy(alpha = if (isDark) 0.44f else 0.54f)
+		} else {
+			UltraPalette.raised(isDark)
+		}
 		val performHaptic = rememberUltraHaptics()
 		val scope = rememberCoroutineScope()
 		val safeInitial = initialIndex.coerceIn(0, (periods.size - 1).coerceAtLeast(0))
@@ -154,15 +172,22 @@ internal fun PeriodDetailsBottomSheet(
 				) {
 					periods.forEachIndexed { idx, candidate ->
 						val selected = idx == pagerState.currentPage
+						val chipBg by animateColorAsState(
+							targetValue = if (selected) MiuixTheme.colorScheme.primary else raisedBg,
+							animationSpec = tween(durationMillis = 180, easing = FastOutSlowInEasing),
+							label = "lessonChipBg",
+						)
+						val chipTextColor by animateColorAsState(
+							targetValue = if (selected) MiuixTheme.colorScheme.onPrimary else UltraPalette.textPrimary(isDark),
+							animationSpec = tween(durationMillis = 180, easing = FastOutSlowInEasing),
+							label = "lessonChipText",
+						)
 						val chipText = candidate.subjects.joinToString(", ") { it.shortName }
 							.ifBlank { candidate.exam?.name ?: "#${idx + 1}" }
 						Box(
 							modifier = Modifier
 								.clip(SquircleShape(10.dp))
-								.background(
-									if (selected) MiuixTheme.colorScheme.primary
-									else UltraPalette.raised(isDark)
-								)
+								.background(chipBg)
 								.clickable {
 									performHaptic(UltraHaptic.Tap)
 									scope.launch { pagerState.animateScrollToPage(idx) }
@@ -173,34 +198,45 @@ internal fun PeriodDetailsBottomSheet(
 								text = chipText,
 								fontSize = 12.sp,
 								fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
-								color = if (selected) MiuixTheme.colorScheme.onPrimary else UltraPalette.textPrimary(isDark)
+								color = chipTextColor,
 							)
 						}
 					}
 				}
 			}
 
-			HorizontalPager(
-				state = pagerState,
-				beyondViewportPageCount = 1,
-				verticalAlignment = Alignment.Top,
+			UltraProgressiveBlurContainer(
 				modifier = Modifier
 					.fillMaxWidth()
 					.weight(1f, fill = false),
-			) { pageIndex ->
-				val period = periods.getOrNull(pageIndex) ?: return@HorizontalPager
-				PeriodDetailsPageContent(
-					period = period,
-					customHomeworks = customHomeworks,
-					isDark = isDark,
-					onElementClick = onElementClick,
-					onOpenAttachments = { attachmentsDialog = it },
-					onOpenAddHomework = { subj, periodDate ->
-						addHomeworkContext = subj to periodDate
-					},
-					onToggleCustomHomework = onToggleCustomHomework,
-					onDeleteCustomHomework = onDeleteCustomHomework,
-				)
+				topBlurHeight = 22.dp,
+				bottomBlurHeight = 26.dp,
+			) {
+				HorizontalPager(
+					state = pagerState,
+					beyondViewportPageCount = 1,
+					verticalAlignment = Alignment.Top,
+					modifier = Modifier.fillMaxWidth(),
+				) { pageIndex ->
+					val period = periods.getOrNull(pageIndex) ?: return@HorizontalPager
+					PeriodDetailsPageContent(
+						period = period,
+						customHomeworks = customHomeworks,
+						completedHomeworkIds = completedHomeworkIds,
+						isLocallyCancelled = period.id in locallyCancelledPeriodIds,
+						isDark = isDark,
+						hasFooter = periods.size > 1,
+						onElementClick = onElementClick,
+						onOpenAttachments = { attachmentsDialog = it },
+						onOpenAddHomework = { subj, periodDate ->
+							addHomeworkContext = subj to periodDate
+						},
+						onToggleCustomHomework = onToggleCustomHomework,
+						onDeleteCustomHomework = onDeleteCustomHomework,
+						onToggleLocallyCancelled = { onTogglePeriodLocallyCancelled(period.id) },
+						onHideLesson = { onHidePeriod(period.id) },
+					)
+				}
 			}
 
 			if (periods.size > 1) {
@@ -209,8 +245,7 @@ internal fun PeriodDetailsBottomSheet(
 					horizontalArrangement = Arrangement.SpaceBetween,
 					modifier = Modifier
 						.fillMaxWidth()
-						.navigationBarsPadding()
-						.padding(horizontal = 4.dp, vertical = 4.dp)
+						.padding(start = 8.dp, end = 8.dp, top = 2.dp, bottom = 16.dp)
 				) {
 					Text(
 						text = stringResource(id = com.sapuseven.untis.core.ui.R.string.core_ui_swipe_between_lessons),
@@ -221,6 +256,9 @@ internal fun PeriodDetailsBottomSheet(
 						pagerState = pagerState,
 						activeColor = MiuixTheme.colorScheme.primary,
 						inactiveColor = UltraPalette.textMuted(isDark).copy(alpha = 0.35f),
+						indicatorWidth = 7.dp,
+						indicatorHeight = 7.dp,
+						spacing = 6.dp,
 					)
 				}
 			}
@@ -255,31 +293,43 @@ internal fun PeriodDetailsBottomSheet(
 private fun PeriodDetailsPageContent(
 	period: Period,
 	customHomeworks: List<Homework>,
+	completedHomeworkIds: Set<Long>,
+	isLocallyCancelled: Boolean,
 	isDark: Boolean,
+	hasFooter: Boolean = false,
 	onElementClick: (Element) -> Unit,
 	onOpenAttachments: (List<Attachment>) -> Unit,
 	onOpenAddHomework: (subject: Element?, periodDate: LocalDate) -> Unit,
 	onToggleCustomHomework: (homeworkId: Long, completed: Boolean) -> Unit,
 	onDeleteCustomHomework: (homeworkId: Long) -> Unit,
+	onToggleLocallyCancelled: () -> Unit,
+	onHideLesson: () -> Unit,
 ) {
 	val isDemoMode = LocalDemoMode.current
+	val inGlassOverlay = LocalInGlassOverlay.current
+	val raisedBg = if (inGlassOverlay) {
+		UltraPalette.raised(isDark).copy(alpha = if (isDark) 0.44f else 0.54f)
+	} else {
+		UltraPalette.raised(isDark)
+	}
 	val period = remember(period, isDemoMode) {
 		if (isDemoMode) DemoDataMasker.maskPeriod(period) else period
 	}
 	val uriHandler = LocalUriHandler.current
 	val performHaptic = rememberUltraHaptics()
 	val hairline = UltraPalette.hairline(isDark)
+	val effectivelyCancelled = period.isCancelled() || isLocallyCancelled
 
 	val statusStyle = when {
 		period.isExam() -> EventStyle.Exam
-		period.isCancelled() -> EventStyle.Cancelled
+		effectivelyCancelled -> EventStyle.Cancelled
 		period.isIrregular() -> EventStyle.Substitution
 		else -> EventStyle.Regular
 	}
 	val palette = statusStyle.resolvePalette()
 	val statusLabel = when {
 		period.isExam() -> stringResource(id = R.string.feature_timetable_exam)
-		period.isCancelled() -> stringResource(id = R.string.feature_timetable_lesson_cancelled, "").trim().removeSuffix("()").trim()
+		effectivelyCancelled -> stringResource(id = R.string.feature_timetable_lesson_cancelled, "").trim().removeSuffix("()").trim()
 		period.isIrregular() -> stringResource(id = R.string.feature_timetable_lesson_irregular, "").trim().removeSuffix("()").trim()
 		else -> null
 	}
@@ -314,8 +364,8 @@ private fun PeriodDetailsPageContent(
 		modifier = Modifier
 			.fillMaxWidth()
 			.verticalScroll(rememberScrollState())
-			.navigationBarsPadding()
-			.padding(bottom = 8.dp)
+			.then(if (!hasFooter) Modifier.navigationBarsPadding() else Modifier)
+			.padding(top = 6.dp, bottom = 14.dp)
 	) {
 		// Editorial Hero Card
 		UltraSurfaceCard(
@@ -362,7 +412,7 @@ private fun PeriodDetailsPageContent(
 					style = TextStyle(
 						fontSize = 20.sp,
 						fontWeight = FontWeight.SemiBold,
-						textDecoration = if (period.isCancelled()) TextDecoration.LineThrough else TextDecoration.None,
+						textDecoration = if (effectivelyCancelled) TextDecoration.LineThrough else TextDecoration.None,
 					),
 					color = UltraPalette.textPrimary(isDark),
 				)
@@ -526,6 +576,7 @@ private fun PeriodDetailsPageContent(
 				Column {
 					allHomeworks.forEachIndexed { idx, (homeWork, isCustomEntry) ->
 						val isCustom = isCustomEntry || homeWork.isCustom
+						val isCompleted = homeWork.completed || (!isCustom && homeWork.id in completedHomeworkIds)
 						if (idx > 0) {
 							HorizontalDivider(
 								color = hairline,
@@ -543,48 +594,31 @@ private fun PeriodDetailsPageContent(
 									bottom = 12.dp,
 								)
 						) {
-							if (isCustom) {
-								Box(
-									contentAlignment = Alignment.Center,
-									modifier = Modifier
-										.size(28.dp)
-										.clip(CircleShape)
-										.background(
-											if (homeWork.completed) MiuixTheme.colorScheme.primary
-											else Color.Transparent
-										)
-										.border(
-											width = 1.6.dp,
-											color = if (homeWork.completed) MiuixTheme.colorScheme.primary else UltraPalette.textMuted(isDark),
-											shape = CircleShape,
-										)
-										.clickable {
-											performHaptic(if (!homeWork.completed) UltraHaptic.Confirm else UltraHaptic.Tick)
-											onToggleCustomHomework(homeWork.id, !homeWork.completed)
-										}
-								) {
-									if (homeWork.completed) {
-										Icon(
-											imageVector = MiuixIcons.Ok,
-											contentDescription = stringResource(id = com.sapuseven.untis.core.ui.R.string.core_ui_homework_mark_done),
-											tint = MiuixTheme.colorScheme.onPrimary,
-											modifier = Modifier.size(16.dp),
-										)
+							Box(
+								contentAlignment = Alignment.Center,
+								modifier = Modifier
+									.size(28.dp)
+									.clip(CircleShape)
+									.background(
+										if (isCompleted) MiuixTheme.colorScheme.primary
+										else Color.Transparent
+									)
+									.border(
+										width = 1.6.dp,
+										color = if (isCompleted) MiuixTheme.colorScheme.primary else UltraPalette.textMuted(isDark),
+										shape = CircleShape,
+									)
+									.clickable {
+										performHaptic(if (!isCompleted) UltraHaptic.Confirm else UltraHaptic.Tick)
+										onToggleCustomHomework(homeWork.id, !isCompleted)
 									}
-								}
-							} else {
-								Box(
-									contentAlignment = Alignment.Center,
-									modifier = Modifier
-										.size(32.dp)
-										.clip(SquircleShape(8.dp))
-										.background(UltraPalette.raised(isDark))
-								) {
+							) {
+								if (isCompleted) {
 									Icon(
-										painter = painterResource(id = R.drawable.infocenter_homework),
-										contentDescription = null,
-										tint = UltraPalette.textSecondary(isDark),
-										modifier = Modifier.size(18.dp)
+										imageVector = MiuixIcons.Ok,
+										contentDescription = stringResource(id = com.sapuseven.untis.core.ui.R.string.core_ui_homework_mark_done),
+										tint = MiuixTheme.colorScheme.onPrimary,
+										modifier = Modifier.size(16.dp),
 									)
 								}
 							}
@@ -593,7 +627,7 @@ private fun PeriodDetailsPageContent(
 								verticalArrangement = Arrangement.spacedBy(3.dp),
 								modifier = Modifier.weight(1f)
 							) {
-								if (isCustom && homeWork.completed) {
+								if (isCompleted) {
 									Text(
 										text = homeWork.text,
 										style = TextStyle(
@@ -739,7 +773,7 @@ private fun PeriodDetailsPageContent(
 						modifier = Modifier
 							.size(32.dp)
 							.clip(SquircleShape(8.dp))
-							.background(UltraPalette.raised(isDark))
+							.background(raisedBg)
 					) {
 						Icon(
 							painter = painterResource(id = R.drawable.feature_timetable_lesson_online),
@@ -768,6 +802,82 @@ private fun PeriodDetailsPageContent(
 				}
 			}
 		}
+
+		// Local Lesson Controls (Hide / Cancel locally)
+		SmallTitle(
+			text = stringResource(id = R.string.feature_timetable_lesson_actions_title),
+			insideMargin = PaddingValues(horizontal = 4.dp, vertical = 4.dp),
+		)
+		Row(
+			horizontalArrangement = Arrangement.spacedBy(10.dp),
+			modifier = Modifier.fillMaxWidth()
+		) {
+			if (!period.isCancelled()) {
+				val cancelShape = SquircleShape(14.dp)
+				val accentColor = if (isLocallyCancelled) MiuixTheme.colorScheme.primary else MiuixTheme.colorScheme.error
+				Box(
+					contentAlignment = Alignment.Center,
+					modifier = Modifier
+						.weight(1f)
+						.clip(cancelShape)
+						.background(accentColor.copy(alpha = 0.14f))
+						.ultraButtonEdgeGlow(
+							shape = cancelShape,
+							glowColor = accentColor,
+							isDark = isDark,
+							intensity = 0.85f,
+						)
+						.clickable {
+							performHaptic(if (isLocallyCancelled) UltraHaptic.Tick else UltraHaptic.Confirm)
+							onToggleLocallyCancelled()
+						}
+						.padding(horizontal = 12.dp, vertical = 12.dp)
+				) {
+					Text(
+						text = stringResource(
+							id = if (isLocallyCancelled) {
+								R.string.feature_timetable_lesson_action_restore_cancelled
+							} else {
+								R.string.feature_timetable_lesson_action_mark_cancelled
+							}
+						),
+						fontSize = 13.sp,
+						fontWeight = FontWeight.SemiBold,
+						color = accentColor,
+						maxLines = 1,
+						overflow = TextOverflow.Ellipsis,
+					)
+				}
+			}
+			val hideShape = SquircleShape(14.dp)
+			Box(
+				contentAlignment = Alignment.Center,
+				modifier = Modifier
+					.weight(1f)
+					.clip(hideShape)
+					.background(raisedBg)
+					.ultraButtonEdgeGlow(
+						shape = hideShape,
+						glowColor = UltraPalette.textSecondary(isDark),
+						isDark = isDark,
+						intensity = 0.68f,
+					)
+					.clickable {
+						performHaptic(UltraHaptic.Tap)
+						onHideLesson()
+					}
+					.padding(horizontal = 12.dp, vertical = 12.dp)
+			) {
+				Text(
+					text = stringResource(id = R.string.feature_timetable_lesson_action_hide),
+					fontSize = 13.sp,
+					fontWeight = FontWeight.SemiBold,
+					color = UltraPalette.textPrimary(isDark),
+					maxLines = 1,
+					overflow = TextOverflow.Ellipsis,
+				)
+			}
+		}
 	}
 }
 
@@ -781,6 +891,12 @@ private fun ElementSheetRow(
 	isDark: Boolean,
 	onElementClick: (Element) -> Unit,
 ) {
+	val inGlassOverlay = LocalInGlassOverlay.current
+	val raisedBg = if (inGlassOverlay) {
+		UltraPalette.raised(isDark).copy(alpha = if (isDark) 0.44f else 0.54f)
+	} else {
+		UltraPalette.raised(isDark)
+	}
 	Row(
 		verticalAlignment = Alignment.CenterVertically,
 		modifier = Modifier
@@ -792,7 +908,7 @@ private fun ElementSheetRow(
 			modifier = Modifier
 				.size(32.dp)
 				.clip(SquircleShape(8.dp))
-				.background(UltraPalette.raised(isDark))
+				.background(raisedBg)
 		) {
 			Icon(
 				painter = painterResource(id = iconRes),
@@ -840,7 +956,7 @@ private fun ElementSheetRow(
 							.clip(SquircleShape(8.dp))
 							.background(
 								if (element.replaced) Color.Transparent
-								else UltraPalette.raised(isDark)
+								else raisedBg
 							)
 							.clickable(enabled = element.timetableAllowed) { onElementClick(element) }
 							.padding(horizontal = 10.dp, vertical = 4.dp)

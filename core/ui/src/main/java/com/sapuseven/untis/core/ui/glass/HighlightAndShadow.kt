@@ -1,24 +1,27 @@
 package com.sapuseven.untis.core.ui.glass
 
 import android.graphics.BlurMaskFilter
+import android.os.Build
 import androidx.annotation.FloatRange
 import androidx.compose.foundation.shape.CornerBasedShape
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.Stable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.BlurEffect
 import androidx.compose.ui.graphics.Canvas
+import androidx.compose.ui.graphics.ClipOp
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.graphics.PaintingStyle
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.TileMode
 import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.graphics.drawscope.ContentDrawScope
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.translate
-import androidx.compose.ui.graphics.layer.CompositingStrategy
 import androidx.compose.ui.graphics.layer.GraphicsLayer
 import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.graphics.nativePaint
@@ -319,10 +322,18 @@ internal class ShadowNode(
 
 	private var shadowLayer: GraphicsLayer? = null
 	private val paint = Paint()
+	private var clipPath: Path? = null
 
 	override fun ContentDrawScope.draw() {
 		val s = shadow()
-		if (s == null || !size.width.isFinite() || !size.height.isFinite() || size.width < 1f || size.height < 1f) {
+		if (s == null ||
+			s.alpha <= 0.001f ||
+			s.color.alpha <= 0.001f ||
+			!size.width.isFinite() ||
+			!size.height.isFinite() ||
+			size.width < 2f ||
+			size.height < 2f
+		) {
 			drawContent()
 			return
 		}
@@ -333,53 +344,61 @@ internal class ShadowNode(
 			val radius = s.radius.toPx().coerceAtLeast(0f)
 			val offsetX = s.offset.x.toPx()
 			val offsetY = s.offset.y.toPx()
+			val pad = ceil(radius * 2.5f).coerceAtLeast(1f)
 			val shadowSize = IntSize(
-				ceil(size.width + radius * 4f + abs(offsetX)).toInt().coerceAtLeast(1),
-				ceil(size.height + radius * 4f + abs(offsetY)).toInt().coerceAtLeast(1),
+				ceil(size.width + pad * 2f).toInt().coerceAtLeast(1),
+				ceil(size.height + pad * 2f).toInt().coerceAtLeast(1),
 			)
 			val outline = shapeProvider.shape.createOutline(size, layoutDirection, density)
+			val path = if (outline is Outline.Rounded) {
+				clipPath ?: Path().also { clipPath = it }
+			} else {
+				null
+			}
 
-			configurePaint(s)
+			paint.color = s.color
+			if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+				paint.blur(0f)
+				layer.renderEffect = if (radius > 0.5f) {
+					BlurEffect(null, radius, radius, TileMode.Decal)
+				} else {
+					null
+				}
+			} else {
+				paint.blur(radius)
+			}
 
 			layer.alpha = s.alpha
 			layer.blendMode = s.blendMode
 			layer.record(shadowSize) {
-				translate(radius * 2f + offsetX, radius * 2f + offsetY) {
-					val canvas = drawContext.canvas
-					canvas.drawOutline(outline, paint)
-					canvas.translate(-offsetX, -offsetY)
-					canvas.drawOutline(outline, ShadowMaskPaint)
-					canvas.translate(offsetX, offsetY)
+				translate(pad, pad) {
+					drawContext.canvas.drawOutline(outline, paint)
 				}
 			}
 
-			translate(-radius * 2f, -radius * 2f) {
+			// Clip out the component interior instead of recording with Offscreen + BlendMode.Clear,
+			// which prevents HWUI from flashing a dark rectangular box during fade/scale transitions.
+			val canvas = drawContext.canvas
+			canvas.save()
+			canvas.clipOutOutline(outline, path)
+			translate(offsetX - pad, offsetY - pad) {
 				drawLayer(layer)
 			}
+			canvas.restore()
 		}
 
 		drawContent()
 	}
 
 	override fun onAttach() {
-		shadowLayer = requireGraphicsContext().createGraphicsLayer().apply {
-			compositingStrategy = CompositingStrategy.Offscreen
-		}
+		shadowLayer = requireGraphicsContext().createGraphicsLayer()
 	}
 
 	override fun onDetach() {
 		shadowLayer?.let { requireGraphicsContext().releaseGraphicsLayer(it) }
 		shadowLayer = null
+		clipPath = null
 	}
-
-	private fun DrawScope.configurePaint(shadow: Shadow) {
-		paint.color = shadow.color
-		paint.blur(shadow.radius.toPx())
-	}
-}
-
-private val ShadowMaskPaint = Paint().apply {
-	blendMode = BlendMode.Clear
 }
 
 internal fun Canvas.clipOutline(outline: Outline, path: Path?) {
@@ -394,6 +413,21 @@ internal fun Canvas.clipOutline(outline: Outline, path: Path?) {
 		}
 
 		is Outline.Generic -> clipPath(outline.path)
+	}
+}
+
+internal fun Canvas.clipOutOutline(outline: Outline, path: Path?) {
+	when (outline) {
+		is Outline.Rectangle -> clipRect(outline.rect, ClipOp.Difference)
+		is Outline.Rounded -> {
+			path?.let {
+				it.rewind()
+				it.addRoundRect(outline.roundRect)
+				clipPath(it, ClipOp.Difference)
+			}
+		}
+
+		is Outline.Generic -> clipPath(outline.path, ClipOp.Difference)
 	}
 }
 

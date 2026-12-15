@@ -15,10 +15,12 @@
     <string name="feature_settings_preferences_theme_color_untis_default">Untis-Aubergine (Standard)</string>
     <string name="feature_settings_preference_category_autoalarm">Automatischer Wecker</string>
     <string name="feature_settings_preference_autoalarm_enable">Intelligenter Schulwecker</string>
-    <string name="feature_settings_preference_autoalarm_enable_desc">Stellt automatisch einen Wecker vor der ersten geplanten Stunde jedes Schultags</string>
-    <string name="feature_settings_preference_autoalarm_next">Nächster geplanter Wecker</string>
-    <string name="feature_settings_preference_autoalarm_next_none">Kein kommender Wecker geplant (tippen zum Aktualisieren)</string>
-    <string name="feature_settings_preference_autoalarm_synced">Wecker synchronisiert</string>
+    <string name="feature_settings_preference_autoalarm_enable_desc">Erstellt automatisch Wecker in der Uhr-App vor der ersten Stunde für jeden Schultag der Woche</string>
+    <string name="feature_settings_preference_autoalarm_next">Wöchentliche Uhr-Wecker</string>
+    <string name="feature_settings_preference_autoalarm_next_none">Keine kommenden Wecker geplant (tippen zum Synchronisieren)</string>
+    <string name="feature_settings_preference_autoalarm_synced">Wecker mit Uhr-App synchronisiert</string>
+    <string name="feature_settings_preference_autoalarm_check_interval">Prüfintervall für Stundenplan</string>
+    <string name="feature_settings_preference_autoalarm_check_interval_desc">Wie oft der Stundenplan geprüft und Wecker aktualisiert werden</string>
     <string name="feature_settings_preference_autoalarm_minutes_before">Vorlaufzeit vor der 1. Stunde</string>
     <string name="feature_settings_preference_autoalarm_minutes_before_desc">Wie viele Minuten vor der ersten Stunde der Wecker klingelt</string>
     <string name="feature_settings_preference_autoalarm_skip_cancelled">Entfallene Stunden überspringen</string>
@@ -496,4 +498,18 @@
     <string name="feature_settings_preference_fast_animations_enable_desc">Bildschirmübergänge, Schalter und UI-Bewegungen beschleunigen</string>
     <string name="feature_settings_preference_info_thanks">Danksagung</string>
     <string name="feature_settings_preference_info_thanks_betteruntis_desc">Basiert auf dem Open-Source-Fundament von SapuSevens BetterUntis</string>
+    <string name="feature_settings_preference_restore_hidden_lessons">Ausgeblendete &amp; entfallene Stunden zurücksetzen</string>
+    <string name="feature_settings_preference_restore_hidden_lessons_count">%1$d lokal geänderte Stunde(n) – zum Wiederherstellen tippen</string>
+    <string name="feature_settings_preference_restore_hidden_lessons_none">Keine lokal ausgeblendeten oder entfallenen Stunden</string>
+    <string name="feature_settings_preference_restore_hidden_lessons_done">Alle lokal ausgeblendeten &amp; entfallenen Stunden wiederhergestellt</string>
+    <string name="feature_settings_preference_infocenter_notifications_enable">Info-Center- &amp; Nachrichtenhinweise</string>
+    <string name="feature_settings_preference_infocenter_notifications_enable_desc">Benachrichtigt dich bei neuen Direktnachrichten und Schulmeldungen</string>
+    <string name="feature_settings_preference_infocenter_notifications_sync_now">Info Center jetzt prüfen</string>
+    <string name="feature_settings_preference_infocenter_notifications_sync_now_desc">Sofort nach ungelesenen Nachrichten und Meldungen suchen</string>
+    <string name="feature_settings_search_placeholder">Einstellungen durchsuchen…</string>
+    <string name="feature_settings_search_clear">Suche löschen</string>
+    <string name="feature_settings_search_empty">Keine passenden Einstellungen gefunden</string>
+    <string name="feature_settings_developer_onboarding_group">Onboarding &amp; Abläufe</string>
+    <string name="feature_settings_developer_restart_welcome">Willkommensbildschirm neu starten</string>
+    <string name="feature_settings_developer_restart_welcome_desc">Setzt den Onboarding-Status zurück und startet den Willkommens-Assistenten sofort</string>
 </resources>

@@ -55,6 +55,16 @@ fun SettingsCategoryNotifications(viewModel: SettingsViewModel) {
 	val examNotificationsEnabled by viewModel.examNotificationsEnabled.collectAsState()
 	val cancelledNotificationsEnabled by viewModel.cancelledNotificationsEnabled.collectAsState()
 	val irregularNotificationsEnabled by viewModel.irregularNotificationsEnabled.collectAsState()
+	val infoCenterNotificationsEnabled by viewModel.infoCenterNotificationsEnabled.collectAsState()
+
+	val infoCenterPermissionsState = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+		rememberPermissionState(Manifest.permission.POST_NOTIFICATIONS) { granted ->
+			notificationsMessageVisible = !granted
+			scope.launch {
+				viewModel.toggleInfoCenterNotifications(granted)
+			}
+		}
+	} else null
 
 	val homeworkPermissionsState = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
 		rememberPermissionState(Manifest.permission.POST_NOTIFICATIONS) { granted ->
@@ -77,7 +87,7 @@ fun SettingsCategoryNotifications(viewModel: SettingsViewModel) {
 	if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
 		val notificationsEnabled by viewModel.notificationsEnabled.collectAsState()
 		ScheduleExactAlarmInfoMessage(
-			visible = notificationsEnabled || autoAlarmEnabled || homeworkNotificationsEnabled || examNotificationsEnabled,
+			visible = notificationsEnabled || homeworkNotificationsEnabled || examNotificationsEnabled,
 			primaryText = R.string.feature_settings_preference_notifications_exact_alarms_unavailable,
 			secondaryText = stringResource(
 				R.string.feature_settings_preference_notifications_exact_alarms_unavailable_desc,
@@ -121,13 +131,33 @@ fun SettingsCategoryNotifications(viewModel: SettingsViewModel) {
 			enabled = autoAlarmEnabled,
 			onClick = {
 				scope.launch {
-					viewModel.refreshAutoAlarm()
+					viewModel.refreshAutoAlarm(forceSystemClockSync = true)
 					Toast.makeText(
 						context,
 						context.getString(R.string.feature_settings_preference_autoalarm_synced),
 						Toast.LENGTH_SHORT
 					).show()
 				}
+			}
+		)
+
+		SliderPreference(
+			valueRange = 1f..12f,
+			steps = 10,
+			title = stringResource(R.string.feature_settings_preference_autoalarm_check_interval),
+			summary = stringResource(R.string.feature_settings_preference_autoalarm_check_interval_desc),
+			showSeekBarValue = true,
+			unit = " h",
+			enabledCondition = { it.autoAlarmEnable },
+			settingsDataSource = viewModel.userSettingsDataSource,
+			value = {
+				val hours = if (it.hasAutoAlarmCheckIntervalHours()) it.autoAlarmCheckIntervalHours else 2
+				hours.coerceIn(1, 12).toFloat()
+			},
+			onValueChange = { hours ->
+				val clamped = hours.toInt().coerceIn(1, 12)
+				autoAlarmCheckIntervalHours = clamped
+				scope.launch { viewModel.updateAutoAlarmCheckInterval(clamped) }
 			}
 		)
 
@@ -171,23 +201,6 @@ fun SettingsCategoryNotifications(viewModel: SettingsViewModel) {
 				}
 				autoAlarmNextNotificationEnable = enabled
 				scope.launch { viewModel.toggleAutoAlarmNextNotification(enabled) }
-			}
-		)
-
-		Preference(
-			title = stringResource(R.string.feature_settings_preference_autoalarm_system_clock),
-			summary = stringResource(R.string.feature_settings_preference_autoalarm_system_clock_desc),
-			enabled = autoAlarmEnabled,
-			onClick = {
-				scope.launch {
-					if (!viewModel.syncToSystemClock()) {
-						Toast.makeText(
-							context,
-							context.getString(R.string.feature_settings_toast_autoalarm_no_clock),
-							Toast.LENGTH_SHORT
-						).show()
-					}
-				}
 			}
 		)
 	}
@@ -516,6 +529,47 @@ fun SettingsCategoryNotifications(viewModel: SettingsViewModel) {
 						context,
 						context.resources.getQuantityString(
 							R.plurals.feature_settings_toast_homework_synced,
+							count,
+							count,
+						),
+						Toast.LENGTH_SHORT
+					).show()
+				}
+			}
+		)
+	}
+
+	PreferenceGroup(
+		title = stringResource(R.string.feature_settings_preference_infocenter_notifications_enable)
+	) {
+		SwitchPreference(
+			title = stringResource(R.string.feature_settings_preference_infocenter_notifications_enable),
+			summary = stringResource(R.string.feature_settings_preference_infocenter_notifications_enable_desc),
+			settingsDataSource = viewModel.userSettingsDataSource,
+			value = { it.infoCenterNotificationsEnable },
+			onValueChange = { enabled ->
+				if (enabled && infoCenterPermissionsState?.status?.isGranted == false) {
+					infoCenterPermissionsState.launchPermissionRequest()
+				} else {
+					infoCenterNotificationsEnable = enabled
+					scope.launch {
+						viewModel.toggleInfoCenterNotifications(enabled)
+					}
+				}
+			}
+		)
+
+		Preference(
+			title = stringResource(R.string.feature_settings_preference_infocenter_notifications_sync_now),
+			summary = stringResource(R.string.feature_settings_preference_infocenter_notifications_sync_now_desc),
+			enabled = infoCenterNotificationsEnabled,
+			onClick = {
+				scope.launch {
+					val count = viewModel.syncInfoCenterNotificationsNow()
+					Toast.makeText(
+						context,
+						context.resources.getQuantityString(
+							R.plurals.feature_settings_toast_events_synced,
 							count,
 							count,
 						),

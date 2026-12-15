@@ -49,4 +49,16 @@
 		<item quantity="one">%1$d irregular lesson (%2$s)</item>
 		<item quantity="other">%1$d irregular lessons (%2$s)</item>
 	</plurals>
+	<string name="feature_notifications_channel_infocenter">Info Center &amp; messages</string>
+	<string name="feature_notifications_channel_infocenter_desc">Notifies you about new direct messages and school notices</string>
+	<string name="feature_notifications_infocenter_default_sender">School message</string>
+	<string name="feature_notifications_infocenter_new_message_title">New message</string>
+	<plurals name="feature_notifications_infocenter_new_messages_title">
+		<item quantity="one">%1$d new direct message</item>
+		<item quantity="other">%1$d new direct messages</item>
+	</plurals>
+	<plurals name="feature_notifications_infocenter_new_notices_title">
+		<item quantity="one">%1$d new school notice</item>
+		<item quantity="other">%1$d new school notices</item>
+	</plurals>
 </resources>

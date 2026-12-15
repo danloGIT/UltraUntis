@@ -1,6 +1,7 @@
 package com.sapuseven.untis.core.data.di
 
 import com.sapuseven.untis.core.api.mobile.client.base.BaseHttpClientConfig
+import com.sapuseven.untis.core.api.serializer.RestSerializersModule
 import com.sapuseven.untis.core.data.service.config.AuthHttpClientConfig
 import dagger.Module
 import dagger.Provides
@@ -33,6 +34,7 @@ object HttpConfigModule {
 	@Provides
 	@Singleton
 	fun provideJson(): Json = Json {
+		serializersModule = RestSerializersModule
 		ignoreUnknownKeys = true
 		isLenient = true
 		encodeDefaults = true

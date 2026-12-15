@@ -1,5 +1,6 @@
 package com.sapuseven.untis.core.data.cache
 
+import com.sapuseven.untis.core.api.serializer.RestSerializersModule
 import com.sapuseven.untis.core.domain.util.runSuspendCatching
 import crocodile8.universal_cache.keep.Cache
 import crocodile8.universal_cache.keep.CacheKey
@@ -24,6 +25,12 @@ class DiskCache<KeyType : Any, ValueType : Any>(
 	companion object {
 		private const val DEFAULT_MAX_MEMORY_ENTRIES = 64
 		private const val LOCK_STRIPE_COUNT = 32
+
+		@OptIn(ExperimentalSerializationApi::class)
+		private val cbor = Cbor {
+			serializersModule = RestSerializersModule
+			ignoreUnknownKeys = true
+		}
 	}
 
 	init {
@@ -62,10 +69,12 @@ class DiskCache<KeyType : Any, ValueType : Any>(
 				if (!cacheFile.exists()) return@withLock null
 
 				runSuspendCatching {
-					val decoded = cacheFile.readBytes().let { Cbor.decodeFromByteArray(valueSerializer, it) }
+					val decoded = cacheFile.readBytes().let { cbor.decodeFromByteArray(valueSerializer, it) }
 					val entry = CachedData(decoded, cacheFile.lastModified())
 					synchronized(memoryLock) { memoryCache[key] = entry }
 					entry
+				}.onFailure {
+					runCatching { cacheFile.delete() }
 				}.getOrNull()
 			}
 		}
@@ -81,7 +90,7 @@ class DiskCache<KeyType : Any, ValueType : Any>(
 		withContext(Dispatchers.IO) {
 			stripeFor(target).withLock {
 				runSuspendCatching {
-					val encoded = Cbor.encodeToByteArray(valueSerializer, value)
+					val encoded = cbor.encodeToByteArray(valueSerializer, value)
 					val tmp = File(cacheDir, "${target.name}.tmp")
 					tmp.writeBytes(encoded)
 					if (!tmp.renameTo(target)) {

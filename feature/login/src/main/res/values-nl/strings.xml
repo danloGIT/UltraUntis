@@ -1,4 +1,43 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
 	<string name="feature_login_scan_code">QR-code scannen</string>
+	<string name="welcome_skip">Overslaan</string>
+	<string name="welcome_back">Terug</string>
+	<string name="welcome_next">Doorgaan</string>
+	<string name="welcome_finish">Rooster openen</string>
+	<string name="welcome_title_default">Welkom bij UltraUntis</string>
+	<string name="welcome_title_named">Welkom, %1$s</string>
+	<string name="welcome_subtitle_intro">Je rooster, slimme wekkers, huiswerkherinneringen en het Info Center in één overzichtelijke werkruimte.</string>
+	<string name="welcome_visuals_title">Ultra Glass &amp; lesomlijning</string>
+	<string name="welcome_visuals_desc">Stel de glashelderheid in en bepaal hoe bijzondere lessen opvallen zonder vakkleuren te verliezen.</string>
+	<string name="welcome_preview_exam">Toets</string>
+	<string name="welcome_preview_irregular">Verv.</string>
+	<string name="welcome_preview_cancelled">Uitval</string>
+	<string name="welcome_feature_ultraglass">Ultra Glass</string>
+	<string name="welcome_feature_ultraglass_desc">Matglas met lichtbreking in panelen en navigatiebalken</string>
+	<string name="welcome_feature_ultraglass_blur">Sterkte van matglasvervaging</string>
+	<string name="welcome_feature_outlines">Gekleurde lesranden</string>
+	<string name="welcome_feature_outlines_desc">Duidelijke randen voor toetsen, vervangingen en uitgevallen lessen</string>
+	<string name="welcome_feature_cancelled_glow">Gloed bij lesuitval</string>
+	<string name="welcome_feature_cancelled_glow_desc">Zachte rode gloed rondom uitgevallen lessen</string>
+	<string name="welcome_alerts_title">Meldingen &amp; slimme wekkers</string>
+	<string name="welcome_alerts_desc">Alles staat standaard uit. Schakel alleen de meldingen in die jij wilt.</string>
+	<string name="welcome_feature_autoalarm">Automatische wekker</string>
+	<string name="welcome_feature_autoalarm_desc">Stelt automatisch een wekker in vóór je eerste les</string>
+	<string name="welcome_feature_next_alarm_notif">Melding voor volgende wekker</string>
+	<string name="welcome_feature_next_alarm_notif_desc">Toont je eerstvolgende wektijd als melding</string>
+	<string name="welcome_feature_homework_notif">Huiswerkherinneringen</string>
+	<string name="welcome_feature_homework_notif_desc">Herinnert je vóór de deadline aan openstaand huiswerk</string>
+	<string name="welcome_feature_exam_notif">Toetsherinneringen</string>
+	<string name="welcome_feature_exam_notif_desc">Stuurt een herinnering vóór aankomende proefwerken en toetsen</string>
+	<string name="welcome_feature_cancelled_notif">Uitvalmeldingen</string>
+	<string name="welcome_feature_cancelled_notif_desc">Waarschuwt wanneer een geplande les uitvalt</string>
+	<string name="welcome_feature_irregular_notif">Wijzigings- &amp; lokaalmeldingen</string>
+	<string name="welcome_feature_irregular_notif_desc">Waarschuwt bij veranderingen van lokaal, docent of lestijd</string>
+	<string name="welcome_feature_infocenter_notif">Info Center- &amp; berichtmeldingen</string>
+	<string name="welcome_feature_infocenter_notif_desc">Waarschuwt zodra er nieuwe schoolberichten of mededelingen binnenkomen</string>
+	<string name="welcome_ready_title">Helemaal klaar</string>
+	<string name="welcome_ready_desc">Je kunt elke instelling altijd aanpassen bij Voorkeuren — zoals taal, themakleuren, randen en app-identiteit.</string>
+	<string name="welcome_feature_disguise">Vermommen als Untis</string>
+	<string name="welcome_feature_disguise_desc">Gebruik het officiële Untis-pictogram en de Untis-kleur in plaats van UltraUntis</string>
 </resources>

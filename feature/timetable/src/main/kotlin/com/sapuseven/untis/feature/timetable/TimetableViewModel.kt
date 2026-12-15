@@ -13,6 +13,7 @@ import com.sapuseven.untis.core.domain.repository.CustomHomeworkRepository
 import com.sapuseven.untis.core.domain.repository.ElementRepository
 import com.sapuseven.untis.core.domain.repository.UserProfileRepository
 import com.sapuseven.untis.core.domain.repository.UserRepository
+import com.sapuseven.untis.core.domain.service.AutoAlarmService
 import com.sapuseven.untis.core.domain.service.HomeworkNotificationService
 import com.sapuseven.untis.core.domain.timetable.GetTimeGridUnitListUseCase
 import com.sapuseven.untis.core.domain.timetable.GetTimetableUseCase
@@ -66,6 +67,7 @@ class TimetableViewModel @AssistedInject constructor(
 	private val getHomework: GetHomeworkUseCase,
 	private val customHomeworkRepository: CustomHomeworkRepository,
 	private val homeworkNotificationService: HomeworkNotificationService,
+	private val autoAlarmService: AutoAlarmService,
 	internal val weekLogicService: WeekLogicService,
 	clock: Clock,
 	elementRepository: ElementRepository,
@@ -99,6 +101,15 @@ class TimetableViewModel @AssistedInject constructor(
 		.filterNotNull()
 		.flatMapLatest { user -> customHomeworkRepository.observeCustomHomework(user.id) }
 		.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+	val completedHomeworkIds: StateFlow<Set<Long>> = activeUser
+		.filterNotNull()
+		.flatMapLatest { user -> customHomeworkRepository.observeCompletedHomeworkIds(user.id) }
+		.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptySet())
+
+	val locallyCancelledPeriodIds: StateFlow<Set<Long>> = userSettings
+		.map { it?.locallyCancelledPeriodIdsList?.toSet().orEmpty() }
+		.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptySet())
 
 	private val pageManager = activeUser
 		.filterNotNull()
@@ -394,6 +405,45 @@ class TimetableViewModel @AssistedInject constructor(
 		val user = activeUser.value ?: return@launch
 		customHomeworkRepository.deleteCustomHomework(user.id, homeworkId)
 		runCatching { homeworkNotificationService.syncHomeworkRemindersForUser(user) }
+	}
+
+	fun togglePeriodLocallyCancelled(periodId: Long) = viewModelScope.launch {
+		val user = activeUser.value ?: return@launch
+		userSettingsDataSource.updateSettings(user.id) {
+			val updated = locallyCancelledPeriodIdsList.toMutableSet()
+			if (!updated.add(periodId)) {
+				updated.remove(periodId)
+			}
+			clearLocallyCancelledPeriodIds()
+			addAllLocallyCancelledPeriodIds(updated)
+		}
+		if (userSettings.value?.autoAlarmEnable == true) {
+			runCatching { autoAlarmService.syncAlarmForUser(user) }
+		}
+	}
+
+	fun hidePeriod(periodId: Long) = viewModelScope.launch {
+		val user = activeUser.value ?: return@launch
+		userSettingsDataSource.updateSettings(user.id) {
+			val updated = hiddenPeriodIdsList.toMutableSet()
+			updated.add(periodId)
+			clearHiddenPeriodIds()
+			addAllHiddenPeriodIds(updated)
+		}
+		if (userSettings.value?.autoAlarmEnable == true) {
+			runCatching { autoAlarmService.syncAlarmForUser(user) }
+		}
+	}
+
+	fun clearHiddenAndLocallyCancelledPeriods() = viewModelScope.launch {
+		val user = activeUser.value ?: return@launch
+		userSettingsDataSource.updateSettings(user.id) {
+			clearHiddenPeriodIds()
+			clearLocallyCancelledPeriodIds()
+		}
+		if (userSettings.value?.autoAlarmEnable == true) {
+			runCatching { autoAlarmService.syncAlarmForUser(user) }
+		}
 	}
 
 	companion object {

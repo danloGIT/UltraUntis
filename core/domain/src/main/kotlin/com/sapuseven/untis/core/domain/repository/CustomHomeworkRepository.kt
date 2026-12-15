@@ -8,6 +8,8 @@ import kotlinx.datetime.LocalDate
 interface CustomHomeworkRepository {
 	fun observeCustomHomework(userId: Long): Flow<List<Homework>>
 
+	fun observeCompletedHomeworkIds(userId: Long): Flow<Set<Long>>
+
 	suspend fun addCustomHomework(
 		userId: Long,
 		subject: Element?,

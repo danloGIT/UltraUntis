@@ -1,4 +1,43 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
 	<string name="feature_login_scan_code">Scanner un code QR</string>
+	<string name="welcome_skip">Ignorer</string>
+	<string name="welcome_back">Retour</string>
+	<string name="welcome_next">Continuer</string>
+	<string name="welcome_finish">Ouvrir l’emploi du temps</string>
+	<string name="welcome_title_default">Bienvenue dans UltraUntis</string>
+	<string name="welcome_title_named">Bienvenue, %1$s</string>
+	<string name="welcome_subtitle_intro">Votre emploi du temps, vos réveils intelligents, rappels de devoirs et l’Info Center dans un espace épuré.</string>
+	<string name="welcome_visuals_title">Ultra Glass &amp; contours des cours</string>
+	<string name="welcome_visuals_desc">Réglez la translucidité du verre et la mise en évidence des cours spéciaux sans perdre les couleurs des matières.</string>
+	<string name="welcome_preview_exam">Examen</string>
+	<string name="welcome_preview_irregular">Rempl.</string>
+	<string name="welcome_preview_cancelled">Annulé</string>
+	<string name="welcome_feature_ultraglass">Ultra Glass</string>
+	<string name="welcome_feature_ultraglass_desc">Verre dépoli réfractif sur les panneaux et barres de navigation</string>
+	<string name="welcome_feature_ultraglass_blur">Intensité du flou givré</string>
+	<string name="welcome_feature_outlines">Contours colorés des cours</string>
+	<string name="welcome_feature_outlines_desc">Contours distincts pour les examens, remplacements et annulations</string>
+	<string name="welcome_feature_cancelled_glow">Lueur des cours annulés</string>
+	<string name="welcome_feature_cancelled_glow_desc">Douce lueur rouge autour des cours annulés</string>
+	<string name="welcome_alerts_title">Alertes &amp; réveils intelligents</string>
+	<string name="welcome_alerts_desc">Tout est désactivé par défaut. Activez uniquement les rappels souhaités.</string>
+	<string name="welcome_feature_autoalarm">Réveil automatique</string>
+	<string name="welcome_feature_autoalarm_desc">Programme automatiquement une alarme avant votre premier cours</string>
+	<string name="welcome_feature_next_alarm_notif">Notification du prochain réveil</string>
+	<string name="welcome_feature_next_alarm_notif_desc">Affiche votre prochaine heure de réveil en notification</string>
+	<string name="welcome_feature_homework_notif">Rappels de devoirs</string>
+	<string name="welcome_feature_homework_notif_desc">Vous prévient avant la date limite des devoirs incomplets</string>
+	<string name="welcome_feature_exam_notif">Rappels d’examens</string>
+	<string name="welcome_feature_exam_notif_desc">Envoie un rappel avant les prochains contrôles et examens</string>
+	<string name="welcome_feature_cancelled_notif">Alertes de cours annulés</string>
+	<string name="welcome_feature_cancelled_notif_desc">Prévient lorsqu’un cours prévu est annulé</string>
+	<string name="welcome_feature_irregular_notif">Alertes de remplacement &amp; salle</string>
+	<string name="welcome_feature_irregular_notif_desc">Prévient en cas de changement de salle, d’enseignant ou d’horaire</string>
+	<string name="welcome_feature_infocenter_notif">Alertes Info Center &amp; messages</string>
+	<string name="welcome_feature_infocenter_notif_desc">Prévient lorsque de nouveaux messages ou annonces arrivent</string>
+	<string name="welcome_ready_title">Tout est prêt</string>
+	<string name="welcome_ready_desc">Vous pouvez modifier chaque réglage à tout moment dans les Préférences : langue, couleurs, contours et identité de l’app.</string>
+	<string name="welcome_feature_disguise">Déguiser en Untis</string>
+	<string name="welcome_feature_disguise_desc">Utiliser l’icône et la couleur officielles d’Untis au lieu d’UltraUntis</string>
 </resources>

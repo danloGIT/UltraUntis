@@ -1,4 +1,43 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
 	<string name="feature_login_scan_code">Skanuj kod QR</string>
+	<string name="welcome_skip">Pomiń</string>
+	<string name="welcome_back">Wstecz</string>
+	<string name="welcome_next">Dalej</string>
+	<string name="welcome_finish">Otwórz plan lekcji</string>
+	<string name="welcome_title_default">Witamy w UltraUntis</string>
+	<string name="welcome_title_named">Witaj, %1$s</string>
+	<string name="welcome_subtitle_intro">Twój plan lekcji, inteligentne budziki, przypomnienia o zadaniach domowych i Info Center w jednym przejrzystym miejscu.</string>
+	<string name="welcome_visuals_title">Ultra Glass i obramowania lekcji</string>
+	<string name="welcome_visuals_desc">Dostosuj przezroczystość szkła i wyróżnienie wyjątkowych zajęć bez utraty kolorów przedmiotów.</string>
+	<string name="welcome_preview_exam">Egzamin</string>
+	<string name="welcome_preview_irregular">Zastęp.</string>
+	<string name="welcome_preview_cancelled">Odwołane</string>
+	<string name="welcome_feature_ultraglass">Ultra Glass</string>
+	<string name="welcome_feature_ultraglass_desc">Matowe szkło z załamaniem światła na panelach i paskach nawigacji</string>
+	<string name="welcome_feature_ultraglass_blur">Siła rozmycia szkła</string>
+	<string name="welcome_feature_outlines">Kolorowe obramowania lekcji</string>
+	<string name="welcome_feature_outlines_desc">Wyraźne ramki dla sprawdzianów, zastępstw i odwołanych zajęć</string>
+	<string name="welcome_feature_cancelled_glow">Poświata odwołanych lekcji</string>
+	<string name="welcome_feature_cancelled_glow_desc">Delikatna czerwona poświata wokół odwołanych zajęć</string>
+	<string name="welcome_alerts_title">Powiadomienia i inteligentne budziki</string>
+	<string name="welcome_alerts_desc">Wszystko jest domyślnie wyłączone. Włącz tylko potrzebne przypomnienia.</string>
+	<string name="welcome_feature_autoalarm">Automatyczny budzik</string>
+	<string name="welcome_feature_autoalarm_desc">Automatycznie ustawia budzik przed pierwszą lekcją</string>
+	<string name="welcome_feature_next_alarm_notif">Powiadomienie o kolejnym budziku</string>
+	<string name="welcome_feature_next_alarm_notif_desc">Pokazuje zaplanowaną godzinę pobudki w powiadomieniu</string>
+	<string name="welcome_feature_homework_notif">Przypomnienia o zadaniach domowych</string>
+	<string name="welcome_feature_homework_notif_desc">Przypomina o nieukończonych zadaniach przed terminem</string>
+	<string name="welcome_feature_exam_notif">Przypomnienia o sprawdzianach</string>
+	<string name="welcome_feature_exam_notif_desc">Wysyła przypomnienie przed zbliżającymi się testami i egzaminami</string>
+	<string name="welcome_feature_cancelled_notif">Alerty o odwołanych lekcjach</string>
+	<string name="welcome_feature_cancelled_notif_desc">Informuje, gdy zaplanowana lekcja zostanie odwołana</string>
+	<string name="welcome_feature_irregular_notif">Alerty o zastępstwach i salach</string>
+	<string name="welcome_feature_irregular_notif_desc">Informuje o zmianie sali, nauczyciela lub szczegółów lekcji</string>
+	<string name="welcome_feature_infocenter_notif">Powiadomienia z Info Center</string>
+	<string name="welcome_feature_infocenter_notif_desc">Informuje o nowych wiadomościach szkolnych i ogłoszeniach</string>
+	<string name="welcome_ready_title">Wszystko gotowe</string>
+	<string name="welcome_ready_desc">Wszystkie opcje możesz zmienić w dowolnym momencie w Ustawieniach — w tym język, kolory motywu, ramki i wygląd aplikacji.</string>
+	<string name="welcome_feature_disguise">Zamaskuj jako Untis</string>
+	<string name="welcome_feature_disguise_desc">Użyj oficjalnej ikony i koloru Untis zamiast UltraUntis</string>
 </resources>

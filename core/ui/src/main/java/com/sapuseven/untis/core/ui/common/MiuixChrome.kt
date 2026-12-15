@@ -59,10 +59,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.drawOutline
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
@@ -174,9 +178,19 @@ fun UltraSurfaceCard(
 	content: @Composable ColumnScope.() -> Unit,
 ) {
 	val isDark = LocalIsDarkTheme.current
+	val inGlassOverlay = LocalInGlassOverlay.current
 	val shape = remember(cornerRadius) { SquircleShape(cornerRadius) }
-	val bg = backgroundColor ?: UltraPalette.card(isDark)
-	val border = UltraPalette.hairline(isDark)
+	val bg = when {
+		backgroundColor != null -> backgroundColor
+		inGlassOverlay && isDark -> UltraPalette.card(isDark).copy(alpha = 0.36f)
+		inGlassOverlay -> Color.White.copy(alpha = 0.48f)
+		else -> UltraPalette.card(isDark)
+	}
+	val border = when {
+		backgroundColor == null && inGlassOverlay && isDark -> Color.White.copy(alpha = 0.14f)
+		backgroundColor == null && inGlassOverlay -> Color.Black.copy(alpha = 0.10f)
+		else -> UltraPalette.hairline(isDark)
+	}
 	val performHaptic = rememberUltraHaptics()
 	val interactionSource = remember { MutableInteractionSource() }
 
@@ -399,6 +413,67 @@ fun UltraGlassIconButton(
 	}
 }
 
+/**
+ * Adds a crisp directional glowing edge to 2D buttons.
+ * In dark mode renders an illuminated top-left specular rim + subtle outer bloom;
+ * in light mode inverts to a realistic dark-tinted bevel + restrained accent rim.
+ */
+@Composable
+fun Modifier.ultraButtonEdgeGlow(
+	shape: Shape = RoundedCornerShape(14.dp),
+	glowColor: Color = MiuixTheme.colorScheme.primary,
+	isDark: Boolean = LocalIsDarkTheme.current,
+	enabled: Boolean = true,
+	intensity: Float = 1f,
+): Modifier {
+	val resolvedGlow = if (glowColor == Color.Unspecified) MiuixTheme.colorScheme.primary else glowColor
+	val factor = (if (enabled) 1f else 0.35f) * intensity.coerceIn(0f, 1.5f)
+	return this.drawWithCache {
+		val outline = shape.createOutline(size, layoutDirection, this)
+		val diagonalBrush = if (isDark) {
+			Brush.linearGradient(
+				colors = listOf(
+					Color.White.copy(alpha = (0.64f * factor).coerceIn(0f, 1f)),
+					resolvedGlow.copy(alpha = (0.76f * factor).coerceIn(0f, 1f)),
+					resolvedGlow.copy(alpha = (0.28f * factor).coerceIn(0f, 1f)),
+				),
+				start = Offset.Zero,
+				end = Offset(size.width, size.height),
+			)
+		} else {
+			Brush.linearGradient(
+				colors = listOf(
+					Color.Black.copy(alpha = (0.20f * factor).coerceIn(0f, 1f)),
+					resolvedGlow.copy(alpha = (0.36f * factor).coerceIn(0f, 1f)),
+					Color.Black.copy(alpha = (0.10f * factor).coerceIn(0f, 1f)),
+				),
+				start = Offset.Zero,
+				end = Offset(size.width, size.height),
+			)
+		}
+		val bloomStrokeWidth = 2.6.dp.toPx()
+		val rimStrokeWidth = 1.15.dp.toPx()
+		val bloomColor = if (isDark) {
+			resolvedGlow.copy(alpha = (0.28f * factor).coerceIn(0f, 1f))
+		} else {
+			resolvedGlow.copy(alpha = (0.12f * factor).coerceIn(0f, 1f))
+		}
+		onDrawWithContent {
+			drawContent()
+			drawOutline(
+				outline = outline,
+				color = bloomColor,
+				style = Stroke(width = bloomStrokeWidth),
+			)
+			drawOutline(
+				outline = outline,
+				brush = diagonalBrush,
+				style = Stroke(width = rimStrokeWidth),
+			)
+		}
+	}
+}
+
 data class UltraDockItem(
 	val label: String,
 	val icon: @Composable (tint: Color) -> Unit,
@@ -426,6 +501,7 @@ fun UltraGlassFloatingDock(
 	val scope = rememberCoroutineScope()
 	val speedScale = LocalAnimationSpeedScale.current
 	val animPos = remember { Animatable(clampedSelected.toFloat()) }
+	val dockPull = remember { Animatable(0f) }
 	var isDragging by remember { mutableStateOf(false) }
 	var dragPos by remember { mutableFloatStateOf(clampedSelected.toFloat()) }
 	var lastDragTab by remember { mutableIntStateOf(clampedSelected) }
@@ -435,8 +511,8 @@ fun UltraGlassFloatingDock(
 			animPos.animateTo(
 				targetValue = clampedSelected.toFloat(),
 				animationSpec = ultraSpring(
-					dampingRatio = 0.74f,
-					baseStiffness = 340f,
+					dampingRatio = 0.58f,
+					baseStiffness = 400f,
 					speedScale = speedScale,
 				),
 			)
@@ -450,15 +526,17 @@ fun UltraGlassFloatingDock(
 		currentPos > items.lastIndex -> currentPos - items.lastIndex
 		else -> 0f
 	}
-	val isMoving = isDragging || travelDelta > 0.04f
+	val isMoving = isDragging || travelDelta > 0.03f
 	val liftProgress by animateFloatAsState(
 		targetValue = if (isMoving) 1f else 0f,
-		animationSpec = ultraSpring(dampingRatio = 0.68f, baseStiffness = 480f, speedScale = speedScale),
+		animationSpec = ultraSpring(dampingRatio = 0.62f, baseStiffness = 460f, speedScale = speedScale),
 		label = "dockPillLift",
 	)
-	val velocitySquash = (abs(animPos.velocity) * 0.042f).coerceIn(0f, 0.18f)
-	val pillScaleX = 1f + velocitySquash + 0.04f * liftProgress + overscroll * 0.25f
-	val pillScaleY = (1f - velocitySquash * 0.65f - overscroll * 0.18f + 0.08f * liftProgress).coerceAtLeast(0.84f)
+	val velocitySquash = (abs(animPos.velocity) * 0.044f + abs(dockPull.value) * 0.055f).coerceIn(0f, 0.16f)
+	val pillScaleX = (1f + velocitySquash + 0.04f * liftProgress + overscroll * 0.18f).coerceAtMost(1.16f)
+	val pillScaleY = (1f - velocitySquash * 0.50f - overscroll * 0.12f + 0.045f * liftProgress).coerceIn(0.90f, 1.07f)
+	val dockPullValue = dockPull.value
+	val density = LocalDensity.current
 
 	val pillBrush = if (isDark) {
 		val topAlpha = (if (isOled) 0.28f else 0.26f) + 0.08f * liftProgress
@@ -475,13 +553,18 @@ fun UltraGlassFloatingDock(
 
 	BoxWithConstraints(
 		modifier = modifier
+			.graphicsLayer {
+				translationX = 0f
+				scaleX = (1f + abs(dockPullValue) * 0.038f).coerceAtMost(1.044f)
+				scaleY = (1f - abs(dockPullValue) * 0.024f).coerceAtLeast(0.972f)
+			}
 			.ultraLiquidGlass(
 				backdrop = backdrop,
 				shape = dockShape,
 				refractionHeight = 22.dp,
 				refractionAmount = 34.dp,
 				chromaticAberration = true,
-				reactiveStrength = 1.0f,
+				reactive = false,
 				fallbackColor = UltraPalette.card(isDark).copy(alpha = 0.96f),
 			)
 			.padding(6.dp)
@@ -489,19 +572,18 @@ fun UltraGlassFloatingDock(
 		val itemCount = items.size.coerceAtLeast(1)
 		val slotWidth = maxWidth / itemCount
 		val pillWidth = slotWidth.coerceAtLeast(1.dp)
-		val density = LocalDensity.current
 		val slotWidthPx = with(density) { slotWidth.toPx() }.coerceAtLeast(1f)
 		val maxIndex = (itemCount - 1).toFloat()
 
 		Box(
 			modifier = Modifier
-				.offset(x = slotWidth * currentPos.coerceIn(-0.18f, maxIndex + 0.18f))
+				.offset(x = slotWidth * currentPos.coerceIn(-0.08f, maxIndex + 0.08f))
 				.width(pillWidth)
 				.height(50.dp)
 				.graphicsLayer {
 					scaleX = pillScaleX
 					scaleY = pillScaleY
-					translationY = -2.dp.toPx() * liftProgress
+					translationY = -1.75.dp.toPx() * liftProgress
 				}
 				.clip(pillShape)
 				.background(pillBrush)
@@ -513,13 +595,15 @@ fun UltraGlassFloatingDock(
 				.fillMaxWidth()
 				.pointerInput(itemCount) {
 					fun rubberBand(raw: Float): Float = when {
-						raw < 0f -> -0.22f * tanh((-raw / 0.65f).toDouble()).toFloat()
-						raw > maxIndex -> maxIndex + 0.22f * tanh(((raw - maxIndex) / 0.65f).toDouble()).toFloat()
+						raw < 0f -> -0.10f * tanh((-raw / 0.60f).toDouble()).toFloat()
+						raw > maxIndex -> maxIndex + 0.10f * tanh(((raw - maxIndex) / 0.60f).toDouble()).toFloat()
 						else -> raw
 					}
+					var dragOriginX = 0f
 					detectHorizontalDragGestures(
 						onDragStart = { startOffset ->
 							isDragging = true
+							dragOriginX = startOffset.x
 							dragPos = rubberBand(startOffset.x / slotWidthPx - 0.5f)
 							lastDragTab = dragPos.roundToInt().coerceIn(0, itemCount - 1)
 							performHaptic(UltraHaptic.GestureStart)
@@ -527,6 +611,8 @@ fun UltraGlassFloatingDock(
 						onHorizontalDrag = { change, _ ->
 							change.consume()
 							dragPos = rubberBand(change.position.x / slotWidthPx - 0.5f)
+							val pullNorm = tanh(((change.position.x - dragOriginX) / (slotWidthPx * 1.4f)).toDouble()).toFloat()
+							scope.launch { dockPull.snapTo(pullNorm) }
 							val hoveringTab = dragPos.roundToInt().coerceIn(0, itemCount - 1)
 							if (hoveringTab != lastDragTab) {
 								lastDragTab = hoveringTab
@@ -542,7 +628,13 @@ fun UltraGlassFloatingDock(
 								animPos.snapTo(releasePos)
 								animPos.animateTo(
 									targetValue = targetIndex.toFloat(),
-									animationSpec = spring(dampingRatio = 0.74f, stiffness = 340f),
+									animationSpec = ultraSpring(dampingRatio = 0.58f, baseStiffness = 400f, speedScale = speedScale),
+								)
+							}
+							scope.launch {
+								dockPull.animateTo(
+									targetValue = 0f,
+									animationSpec = ultraSpring(dampingRatio = 0.56f, baseStiffness = 380f, speedScale = speedScale),
 								)
 							}
 							onSelect(targetIndex)
@@ -554,7 +646,13 @@ fun UltraGlassFloatingDock(
 								animPos.snapTo(releasePos)
 								animPos.animateTo(
 									targetValue = clampedSelected.toFloat(),
-									animationSpec = spring(dampingRatio = 0.74f, stiffness = 340f),
+									animationSpec = ultraSpring(dampingRatio = 0.58f, baseStiffness = 400f, speedScale = speedScale),
+								)
+							}
+							scope.launch {
+								dockPull.animateTo(
+									targetValue = 0f,
+									animationSpec = ultraSpring(dampingRatio = 0.56f, baseStiffness = 380f, speedScale = speedScale),
 								)
 							}
 						},

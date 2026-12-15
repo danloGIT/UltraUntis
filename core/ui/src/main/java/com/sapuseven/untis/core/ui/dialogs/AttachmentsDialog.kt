@@ -32,7 +32,8 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 @Composable
 fun AttachmentsDialog(
 	attachments: List<Attachment>,
-	onDismiss: () -> Unit
+	onDismiss: () -> Unit,
+	onAttachmentClick: ((Attachment) -> Unit)? = null,
 ) {
 	val uriHandler = LocalUriHandler.current
 
@@ -47,13 +48,20 @@ fun AttachmentsDialog(
 					.fillMaxWidth()
 					.heightIn(max = 320.dp)
 			) {
-				items(attachments) {
+				items(attachments) { attachment ->
 					Row(
 						verticalAlignment = Alignment.CenterVertically,
 						modifier = Modifier
 							.fillMaxWidth()
 							.clip(RoundedCornerShape(12.dp))
-							.clickable { uriHandler.openUri(it.url) }
+							.clickable {
+								if (onAttachmentClick != null) {
+									onAttachmentClick(attachment)
+									onDismiss()
+								} else if (attachment.url.isNotBlank()) {
+									uriHandler.openUri(attachment.url)
+								}
+							}
 							.padding(horizontal = 12.dp, vertical = 12.dp)
 					) {
 						Icon(
@@ -63,7 +71,7 @@ fun AttachmentsDialog(
 						)
 						Spacer(Modifier.width(12.dp))
 						Text(
-							text = it.name,
+							text = attachment.name,
 							style = MiuixTheme.textStyles.body1,
 							color = MiuixTheme.colorScheme.onSurface
 						)

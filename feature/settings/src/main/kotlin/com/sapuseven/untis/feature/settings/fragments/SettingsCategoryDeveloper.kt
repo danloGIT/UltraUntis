@@ -48,6 +48,7 @@ fun SettingsCategoryDeveloper(
 	viewModel: SettingsViewModel,
 	onLaunchTimetableStressTest: () -> Unit,
 	onLaunchInfoCenterStressTest: () -> Unit,
+	onRestartWelcome: () -> Unit = {},
 ) {
 	val context = LocalContext.current
 	val isDark = LocalIsDarkTheme.current
@@ -135,6 +136,20 @@ fun SettingsCategoryDeveloper(
 			onCheckedChange = { enabled ->
 				performHaptic(if (enabled) UltraHaptic.ToggleOn else UltraHaptic.ToggleOff)
 				viewModel.setDemoModeEnabled(enabled)
+			},
+		)
+	}
+
+	Spacer(Modifier.height(4.dp))
+
+	PreferenceGroup(stringResource(id = R.string.feature_settings_developer_onboarding_group)) {
+		Preference(
+			title = stringResource(id = R.string.feature_settings_developer_restart_welcome),
+			summary = stringResource(id = R.string.feature_settings_developer_restart_welcome_desc),
+			onClick = {
+				performHaptic(UltraHaptic.Confirm)
+				viewModel.resetOnboardingCompleted()
+				onRestartWelcome()
 			},
 		)
 	}

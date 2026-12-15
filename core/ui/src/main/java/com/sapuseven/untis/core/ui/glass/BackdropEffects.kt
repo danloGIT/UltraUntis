@@ -1,5 +1,7 @@
 package com.sapuseven.untis.core.ui.glass
 
+import android.graphics.RenderEffect as AndroidRenderEffect
+import android.graphics.RuntimeShader as AndroidRuntimeShader
 import android.os.Build
 import android.util.Log
 import androidx.annotation.FloatRange
@@ -21,6 +23,7 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.util.fastCoerceAtLeast
+import kotlin.math.ceil
 
 private const val TAG = "UltraGlass"
 
@@ -292,51 +295,86 @@ fun BackdropEffectScope.liquidGlass3D(
 	}
 }
 
+internal fun quinticStep(u: Float): Float {
+	val c = u.coerceIn(0f, 1f)
+	return c * c * c * (c * (c * 6f - 15f) + 10f)
+}
+
 fun BackdropEffectScope.progressiveFrostedBlur(
 	@FloatRange(from = 0.0) maxRadius: Float,
-	maxTintAlpha: Float,
 	frostedAtTop: Boolean,
-	isDark: Boolean,
-	surfaceTint: Color,
 ) {
-	if (!isRuntimeShaderSupported()) return
+	if (!isRenderEffectSupported()) return
 	if (!size.isRenderable()) return
 
 	val safeMaxR = if (maxRadius.isFinite()) maxRadius.coerceAtLeast(0f) else 0f
-	if (safeMaxR > padding) {
-		padding = safeMaxR
+	if (safeMaxR <= 0.5f) return
+
+	val pad = ceil(safeMaxR).coerceAtLeast(1f)
+	if (pad > padding) {
+		padding = pad
 	}
+
+	if (!isRuntimeShaderSupported()) {
+		blur(safeMaxR * 0.75f, TileMode.Clamp)
+		return
+	}
+
 	val layerW = (size.width + padding * 2f - 1f).coerceAtLeast(1f)
 	val layerH = (size.height + padding * 2f - 1f).coerceAtLeast(1f)
-	val direction = if (frostedAtTop) -1f else 1f
 
+	blur(safeMaxR, TileMode.Clamp)
 	runCatching {
-		val blurH = obtainRuntimeShader("ProgressiveBlurH", ProgressiveBlurHShaderString).apply {
+		val shader = obtainRuntimeShader("ProgressiveFrostMask", ProgressiveFrostMaskShaderString).apply {
 			setFloatUniform("size", size.width, size.height)
 			setFloatUniform("offset", -padding, -padding)
 			setFloatUniform("layerSize", layerW, layerH)
-			setFloatUniform("maxRadius", safeMaxR)
-			setFloatUniform("blurDirection", direction)
+			setFloatUniform("frostedAtTop", if (frostedAtTop) 1f else 0f)
 		}
-		effect(RuntimeShaderEffect(blurH, "content"))
-
-		val blurV = obtainRuntimeShader("ProgressiveBlurV", ProgressiveBlurVShaderString).apply {
-			setFloatUniform("size", size.width, size.height)
-			setFloatUniform("offset", -padding, -padding)
-			setFloatUniform("layerSize", layerW, layerH)
-			setFloatUniform("maxRadius", safeMaxR)
-			setFloatUniform("blurDirection", direction)
-			setFloatUniform("maxTintAlpha", maxTintAlpha.coerceIn(0f, 1f))
-			setFloatUniform("isDark", if (isDark) 1f else 0f)
-			setColorUniform("surfaceTint", surfaceTint.copy(alpha = 1f))
-		}
-		effect(RuntimeShaderEffect(blurV, "content"))
+		effect(RuntimeShaderEffect(shader, "content"))
 	}.onFailure {
-		Log.e(TAG, "progressiveFrostedBlur shader failed", it)
-		if (safeMaxR > 0.5f) {
-			blur(safeMaxR)
-		}
+		Log.e(TAG, "ProgressiveFrostMask shader failed", it)
 	}
+}
+
+internal fun createSubmenuEdgeBlurEffect(
+	widthPx: Float,
+	heightPx: Float,
+	topBlurPx: Float,
+	bottomBlurPx: Float,
+	blurRadiusPx: Float,
+): RenderEffect? {
+	if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return null
+	if (!isRuntimeShaderSupported()) return null
+	if (!widthPx.isFinite() || widthPx <= 4f) return null
+	if (!heightPx.isFinite() || heightPx <= 4f) return null
+	if (!blurRadiusPx.isFinite() || blurRadiusPx <= 0.5f) return null
+
+	val safeTop = if (topBlurPx.isFinite()) topBlurPx.coerceAtLeast(0f) else 0f
+	val safeBottom = if (bottomBlurPx.isFinite()) bottomBlurPx.coerceAtLeast(0f) else 0f
+	if (safeTop <= 0.5f && safeBottom <= 0.5f) return null
+	if (safeTop + safeBottom >= heightPx * 0.78f) return null
+
+	val safeBlur = blurRadiusPx.coerceIn(2f, 20f)
+	return runCatching {
+		val shaderH = AndroidRuntimeShader(SubmenuEdgeBlurHShaderString).apply {
+			setFloatUniform("size", widthPx, heightPx)
+			setFloatUniform("topHeight", safeTop)
+			setFloatUniform("bottomHeight", safeBottom)
+			setFloatUniform("maxRadius", safeBlur)
+		}
+		val shaderV = AndroidRuntimeShader(SubmenuEdgeBlurVShaderString).apply {
+			setFloatUniform("size", widthPx, heightPx)
+			setFloatUniform("topHeight", safeTop)
+			setFloatUniform("bottomHeight", safeBottom)
+			setFloatUniform("maxRadius", safeBlur)
+		}
+		val passH = AndroidRenderEffect.createRuntimeShaderEffect(shaderH, "content")
+		val passV = AndroidRenderEffect.createRuntimeShaderEffect(shaderV, "content")
+		AndroidRenderEffect.createChainEffect(passV, passH).asComposeRenderEffect()
+	}.onFailure {
+		Log.e(TAG, "createSubmenuEdgeBlurEffect shader failed", it)
+	}.getOrNull()
 }
 
 private fun sanitizeRadius(radius: Float, maxRadius: Float): Float =

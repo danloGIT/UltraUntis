@@ -1,11 +1,17 @@
 package com.sapuseven.untis.feature.infocenter.pages.messages
 
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -19,11 +25,15 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.fromHtml
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImagePainter
 import coil.compose.rememberAsyncImagePainter
 import com.sapuseven.untis.core.model.timetable.Attachment
+import com.sapuseven.untis.core.ui.branding.LocalIsDarkTheme
+import com.sapuseven.untis.core.ui.common.UltraPalette
 import com.sapuseven.untis.core.ui.common.ultraShimmer
 import com.sapuseven.untis.feature.infocenter.R
+import com.sapuseven.untis.feature.infocenter.pages.TabularMetricText
 import com.sapuseven.untis.feature.infocenter.pages.isValidDisplayTimestamp
 import kotlinx.datetime.Clock
 import kotlinx.datetime.LocalDateTime
@@ -47,88 +57,113 @@ internal fun MessagePreview(
 	time: LocalDateTime? = null,
 	unread: Boolean = false,
 	attachments: List<Attachment>? = null,
+	hasAttachments: Boolean = false,
 	onShowAttachments: () -> Unit = {}
 ) {
-	val textContent = @Composable {
-		Column {
-			subject.takeIf { it.isNotBlank() }?.let {
-				Text(
-					text = subject,
-					maxLines = 1,
-					overflow = TextOverflow.Ellipsis,
-					fontWeight = if (unread) FontWeight.Bold else FontWeight.Medium,
-					style = MiuixTheme.textStyles.body1,
-					color = MiuixTheme.colorScheme.onSurface
-				)
-			}
-			body?.let {
-				Text(
-					text = AnnotatedString.fromHtml(body),
-					maxLines = 1,
-					overflow = TextOverflow.Ellipsis,
-					fontWeight = if (unread) FontWeight.SemiBold else FontWeight.Normal,
-					style = MiuixTheme.textStyles.body2,
-					color = MiuixTheme.colorScheme.onSurfaceVariantSummary
-				)
-			}
-		}
-	}
-
+	val isDark = LocalIsDarkTheme.current
 	Row(
+		verticalAlignment = Alignment.Top,
 		modifier = modifier
 			.fillMaxWidth()
-			.padding(horizontal = 16.dp, vertical = 14.dp),
+			.padding(horizontal = 16.dp, vertical = 12.dp),
 	) {
 		imageUrl?.let {
 			val painter = rememberAsyncImagePainter(imageUrl, contentScale = ContentScale.Crop)
-
 			Image(
 				painter = painter,
 				contentScale = ContentScale.Crop,
 				contentDescription = null,
 				modifier = Modifier
-					.padding(end = 14.dp)
-					.size(40.dp)
-					.clip(shape = CircleShape)
-					.ultraShimmer(visible = painter.state !is AsyncImagePainter.State.Success, cornerRadius = 20.dp)
+					.padding(end = 12.dp, top = 2.dp)
+					.size(36.dp)
+					.clip(CircleShape)
+					.ultraShimmer(visible = painter.state !is AsyncImagePainter.State.Success, cornerRadius = 18.dp)
 			)
 		}
 
-		Column(modifier = Modifier.weight(1f)) {
-			sender?.let {
-				Text(
-					text = sender,
-					maxLines = 1,
-					overflow = TextOverflow.Ellipsis,
-					style = MiuixTheme.textStyles.title4,
-					color = MiuixTheme.colorScheme.onSurface
-				)
-			}
-			textContent()
-		}
-
 		Column(
-			horizontalAlignment = Alignment.End,
-			modifier = Modifier.padding(start = 12.dp)
+			verticalArrangement = Arrangement.spacedBy(4.dp),
+			modifier = Modifier.weight(1f),
 		) {
-			time?.takeIf(::isValidDisplayTimestamp)?.let { validTime ->
-				Text(
-					text = if (validTime.date == Clock.System.todayIn(TimeZone.currentSystemDefault()))
-						validTime.toJavaLocalDateTime().format(DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT))
-					else
-						validTime.toJavaLocalDateTime().format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM)),
-					style = MiuixTheme.textStyles.footnote1,
-					color = MiuixTheme.colorScheme.onSurfaceVariantSummary
-				)
-			}
-			attachments?.takeIf { it.isNotEmpty() }?.let {
-				IconButton(onClick = { onShowAttachments() }) {
-					Icon(
-						painter = painterResource(id = R.drawable.feature_infocenter_attachments),
-						contentDescription = stringResource(id = R.string.feature_infocenter_messages_attachments),
-						tint = MiuixTheme.colorScheme.primary
+			Row(
+				verticalAlignment = Alignment.CenterVertically,
+				horizontalArrangement = Arrangement.SpaceBetween,
+				modifier = Modifier.fillMaxWidth()
+			) {
+				Row(
+					verticalAlignment = Alignment.CenterVertically,
+					horizontalArrangement = Arrangement.spacedBy(6.dp),
+					modifier = Modifier.weight(1f)
+				) {
+					if (unread) {
+						Box(
+							modifier = Modifier
+								.size(7.dp)
+								.clip(CircleShape)
+								.background(MiuixTheme.colorScheme.primary)
+						)
+					}
+					val headerLabel = sender?.takeIf { it.isNotBlank() }
+						?: stringResource(id = R.string.feature_infocenter_page_messagesofday)
+					Text(
+						text = headerLabel,
+						maxLines = 1,
+						overflow = TextOverflow.Ellipsis,
+						fontSize = 12.5.sp,
+						fontWeight = if (unread) FontWeight.SemiBold else FontWeight.Medium,
+						color = if (unread) MiuixTheme.colorScheme.primary else UltraPalette.textSecondary(isDark),
 					)
 				}
+
+				time?.takeIf(::isValidDisplayTimestamp)?.let { validTime ->
+					Spacer(Modifier.width(8.dp))
+					val timeText = if (validTime.date == Clock.System.todayIn(TimeZone.currentSystemDefault())) {
+						validTime.toJavaLocalDateTime().format(DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT))
+					} else {
+						validTime.toJavaLocalDateTime().format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM))
+					}
+					TabularMetricText(
+						text = timeText,
+						fontSize = 11.5.sp,
+						fontWeight = if (unread) FontWeight.SemiBold else FontWeight.Normal,
+						color = if (unread) MiuixTheme.colorScheme.primary else UltraPalette.textMuted(isDark),
+					)
+				}
+			}
+
+			subject.takeIf { it.isNotBlank() }?.let {
+				Text(
+					text = it,
+					maxLines = 1,
+					overflow = TextOverflow.Ellipsis,
+					fontSize = 15.sp,
+					fontWeight = if (unread) FontWeight.Bold else FontWeight.SemiBold,
+					color = UltraPalette.textPrimary(isDark),
+				)
+			}
+
+			body?.takeIf { it.isNotBlank() }?.let {
+				Text(
+					text = AnnotatedString.fromHtml(it),
+					maxLines = 2,
+					overflow = TextOverflow.Ellipsis,
+					fontSize = 13.sp,
+					lineHeight = 18.sp,
+					color = UltraPalette.textSecondary(isDark),
+				)
+			}
+		}
+
+		if (hasAttachments || !attachments.isNullOrEmpty()) {
+			IconButton(
+				onClick = onShowAttachments,
+				modifier = Modifier.padding(start = 4.dp)
+			) {
+				Icon(
+					painter = painterResource(id = R.drawable.feature_infocenter_attachments),
+					contentDescription = stringResource(id = R.string.feature_infocenter_messages_attachments),
+					tint = MiuixTheme.colorScheme.primary,
+				)
 			}
 		}
 	}

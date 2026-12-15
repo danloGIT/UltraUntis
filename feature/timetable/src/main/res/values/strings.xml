@@ -432,4 +432,8 @@
 	<string name="feature_timetable_automute_zen_rule_name">School - %1$s</string>
 	<string name="feature_timetable_preference_automute_preferences">Auto-mute preferences</string>
 	<string name="feature_timetable_infocenter_messages_details_error">Error loading message details</string>
+	<string name="feature_timetable_lesson_actions_title">Local Lesson Controls</string>
+	<string name="feature_timetable_lesson_action_mark_cancelled">Mark as cancelled</string>
+	<string name="feature_timetable_lesson_action_restore_cancelled">Restore lesson</string>
+	<string name="feature_timetable_lesson_action_hide">Hide lesson</string>
 </resources>

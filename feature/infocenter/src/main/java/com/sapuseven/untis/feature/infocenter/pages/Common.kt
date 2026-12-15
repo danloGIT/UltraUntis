@@ -11,11 +11,17 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.sapuseven.untis.core.ui.branding.LocalIsDarkTheme
 import com.sapuseven.untis.core.ui.common.MessageBubble
+import com.sapuseven.untis.core.ui.common.UltraPalette
 import com.sapuseven.untis.core.ui.common.UltraSurfaceCard
 import com.sapuseven.untis.core.ui.common.ultraShimmer
 import com.sapuseven.untis.feature.infocenter.R
@@ -24,11 +30,13 @@ import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toInstant
 import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.basic.Text
 
 @Composable
 internal fun InfoCenterCard(
 	modifier: Modifier = Modifier,
 	insideMargin: PaddingValues = PaddingValues(0.dp),
+	backgroundColor: Color? = null,
 	onClick: (() -> Unit)? = null,
 	content: @Composable ColumnScope.() -> Unit,
 ) {
@@ -36,8 +44,45 @@ internal fun InfoCenterCard(
 		modifier = modifier,
 		cornerRadius = 16.dp,
 		insideMargin = insideMargin,
+		backgroundColor = backgroundColor,
 		onClick = onClick,
 		content = content,
+	)
+}
+
+@Composable
+internal fun TabularMetricText(
+	text: String,
+	color: Color,
+	fontSize: androidx.compose.ui.unit.TextUnit = 12.sp,
+	fontWeight: FontWeight = FontWeight.Medium,
+	modifier: Modifier = Modifier,
+) {
+	Text(
+		text = text,
+		style = TextStyle(
+			fontFeatureSettings = "tnum",
+			fontSize = fontSize,
+			fontWeight = fontWeight,
+		),
+		color = color,
+		modifier = modifier,
+	)
+}
+
+@Composable
+internal fun EditorialKickerText(
+	text: String,
+	isDark: Boolean = LocalIsDarkTheme.current,
+	color: Color = UltraPalette.textMuted(isDark),
+	modifier: Modifier = Modifier,
+) {
+	Text(
+		text = text,
+		fontSize = 11.5.sp,
+		fontWeight = FontWeight.Medium,
+		color = color,
+		modifier = modifier,
 	)
 }
 

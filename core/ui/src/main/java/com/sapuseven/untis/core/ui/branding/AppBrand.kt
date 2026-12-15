@@ -207,6 +207,30 @@ fun BrandWordmark(
 }
 
 /**
+ * Modern wide vector wordmark matching the About / Settings editorial banner (`ultrauntis` or disguised `untis`).
+ */
+@Composable
+fun BrandWideWordmark(
+	modifier: Modifier = Modifier,
+	brand: AppBrand = LocalAppBrand.current,
+	isDarkTheme: Boolean = LocalIsDarkTheme.current,
+	height: Dp = 36.dp,
+) {
+	val wordmarkRes = when {
+		brand.isOfficialUntis && isDarkTheme -> R.drawable.ic_brand_untis_wordmark_light
+		brand.isOfficialUntis -> R.drawable.ic_brand_untis_wordmark_aubergine
+		isDarkTheme -> R.drawable.ic_brand_ultrauntis_wordmark_light
+		else -> R.drawable.ic_brand_ultrauntis_wordmark_aubergine
+	}
+	Image(
+		painter = painterResource(id = wordmarkRes),
+		contentDescription = stringResource(brand.appNameRes),
+		contentScale = ContentScale.FillHeight,
+		modifier = modifier.height(height),
+	)
+}
+
+/**
  * Wide editorial brand banner displaying the full custom wide `ultrauntis` (or official `untis`)
  * vector wordmark spanning cleanly across the Settings header and About screen.
  */

@@ -13,6 +13,7 @@ import com.sapuseven.untis.core.domain.service.AutoAlarmService
 import com.sapuseven.untis.core.domain.service.AutoMuteService
 import com.sapuseven.untis.core.domain.service.EventNotificationService
 import com.sapuseven.untis.core.domain.service.HomeworkNotificationService
+import com.sapuseven.untis.core.domain.service.InfoCenterNotificationService
 import com.sapuseven.untis.core.domain.updater.AppUpdateState
 import com.sapuseven.untis.core.domain.updater.AppUpdater
 import com.sapuseven.untis.core.domain.worker.TimetableActionService
@@ -39,6 +40,7 @@ class SettingsViewModel @Inject constructor(
 	internal val autoAlarmService: AutoAlarmService,
 	internal val homeworkNotificationService: HomeworkNotificationService,
 	internal val eventNotificationService: EventNotificationService,
+	internal val infoCenterNotificationService: InfoCenterNotificationService,
 	internal val appUpdater: AppUpdater,
 	private val timetableActionService: TimetableActionService,
 	private val userRepository: UserRepository,
@@ -106,6 +108,12 @@ class SettingsViewModel @Inject constructor(
 	fun setDemoModeEnabled(enabled: Boolean) = viewModelScope.launch {
 		globalSettingsDataSource.updateSettings {
 			demoModeEnable = enabled
+		}
+	}
+
+	fun resetOnboardingCompleted() = viewModelScope.launch {
+		globalSettingsDataSource.updateSettings {
+			onboardingCompleted = false
 		}
 	}
 
@@ -213,6 +221,22 @@ class SettingsViewModel @Inject constructor(
 			initialValue = false
 		)
 
+	val infoCenterNotificationsEnabled: StateFlow<Boolean> = userSettingsDataSource.getSettings()
+		.map { it.infoCenterNotificationsEnable }
+		.stateIn(
+			scope = viewModelScope,
+			started = SharingStarted.WhileSubscribed(5_000),
+			initialValue = false
+		)
+
+	val hiddenOrLocallyCancelledCount: StateFlow<Int> = userSettingsDataSource.getSettings()
+		.map { (it.hiddenPeriodIdsList + it.locallyCancelledPeriodIdsList).toSet().size }
+		.stateIn(
+			scope = viewModelScope,
+			started = SharingStarted.WhileSubscribed(5_000),
+			initialValue = 0
+		)
+
 	fun setDisguiseAsUntis(enabled: Boolean) = viewModelScope.launch {
 		globalSettingsDataSource.updateSettings {
 			disguiseAsUntis = enabled
@@ -275,15 +299,13 @@ class SettingsViewModel @Inject constructor(
 		}
 	}
 
-	suspend fun refreshAutoAlarm(): Boolean {
+	suspend fun refreshAutoAlarm(forceSystemClockSync: Boolean = false): Boolean {
 		val user = userRepository.observeActiveUser().firstOrNull() ?: return false
-		return autoAlarmService.syncAlarmForUser(user) != null
+		return autoAlarmService.syncAlarmForUser(user, forceSystemClockSync = forceSystemClockSync).isNotEmpty()
 	}
 
-	suspend fun syncToSystemClock(): Boolean {
-		val user = userRepository.observeActiveUser().firstOrNull() ?: return false
-		val info = autoAlarmService.syncAlarmForUser(user) ?: return false
-		return autoAlarmService.openSystemClockWithAlarm(info)
+	suspend fun updateAutoAlarmCheckInterval(intervalHours: Int) {
+		autoAlarmService.updateCheckIntervalHours(intervalHours)
 	}
 
 	suspend fun toggleNotifications(enabled: Boolean) {
@@ -312,6 +334,35 @@ class SettingsViewModel @Inject constructor(
 	suspend fun syncHomeworkRemindersNow(): Int {
 		val user = userRepository.observeActiveUser().firstOrNull() ?: return 0
 		return homeworkNotificationService.syncHomeworkRemindersForUser(user)
+	}
+
+	suspend fun toggleInfoCenterNotifications(enabled: Boolean): Int {
+		val user = userRepository.observeActiveUser().firstOrNull() ?: return 0
+		userSettingsDataSource.updateSettings {
+			infoCenterNotificationsEnable = enabled
+		}
+		return if (enabled) {
+			infoCenterNotificationService.syncInfoCenterForUser(user)
+		} else {
+			infoCenterNotificationService.cancelForUser(user.id)
+			0
+		}
+	}
+
+	suspend fun syncInfoCenterNotificationsNow(): Int {
+		val user = userRepository.observeActiveUser().firstOrNull() ?: return 0
+		return infoCenterNotificationService.syncInfoCenterForUser(user)
+	}
+
+	suspend fun clearHiddenAndLocallyCancelledPeriods() {
+		val user = userRepository.observeActiveUser().firstOrNull() ?: return
+		userSettingsDataSource.updateSettings(user.id) {
+			clearHiddenPeriodIds()
+			clearLocallyCancelledPeriodIds()
+		}
+		if (userSettingsState.value?.autoAlarmEnable == true) {
+			runCatching { autoAlarmService.syncAlarmForUser(user) }
+		}
 	}
 
 	fun clearNotifications() {

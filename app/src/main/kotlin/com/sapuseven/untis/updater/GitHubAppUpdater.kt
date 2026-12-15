@@ -84,12 +84,28 @@ private sealed interface RedirectStep<out T> {
 }
 
 @Singleton
-class GitHubAppUpdater @Inject constructor(
-	@param:ApplicationContext private val context: Context,
+class GitHubAppUpdater internal constructor(
+	private val context: Context,
 	private val globalSettingsDataSource: GlobalSettingsDataSource,
 	private val httpClientEngineFactory: HttpClientEngineFactory<*>,
 	private val json: Json,
+	override val currentVersionName: String,
+	override val currentFlavor: String,
 ) : AppUpdater {
+	@Inject
+	constructor(
+		@ApplicationContext context: Context,
+		globalSettingsDataSource: GlobalSettingsDataSource,
+		httpClientEngineFactory: HttpClientEngineFactory<*>,
+		json: Json,
+	) : this(
+		context = context,
+		globalSettingsDataSource = globalSettingsDataSource,
+		httpClientEngineFactory = httpClientEngineFactory,
+		json = json,
+		currentVersionName = BuildConfig.VERSION_NAME,
+		currentFlavor = BuildConfig.FLAVOR.lowercase().ifBlank { "gms" },
+	)
 
 	companion object {
 		private const val GITHUB_LATEST_RELEASE_URL =
@@ -122,8 +138,6 @@ class GitHubAppUpdater @Inject constructor(
 	}
 
 	override val state: StateFlow<AppUpdateState> = _state.asStateFlow()
-	override val currentVersionName: String = BuildConfig.VERSION_NAME
-	override val currentFlavor: String = BuildConfig.FLAVOR.lowercase().ifBlank { "gms" }
 
 	override suspend fun checkForUpdatesIfDue() {
 		if (!startupCheckStarted.compareAndSet(false, true)) return
