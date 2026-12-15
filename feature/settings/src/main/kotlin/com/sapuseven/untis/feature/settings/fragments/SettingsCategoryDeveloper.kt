@@ -9,12 +9,18 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
@@ -22,6 +28,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -39,6 +46,7 @@ import com.sapuseven.untis.core.ui.preferences.SwitchPreference
 import com.sapuseven.untis.feature.settings.R
 import com.sapuseven.untis.feature.settings.SettingsViewModel
 import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.basic.TextField
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import java.util.Locale
 
@@ -55,6 +63,10 @@ fun SettingsCategoryDeveloper(
 	val performHaptic = rememberUltraHaptics()
 	val devState by DeveloperStressCoordinator.state.collectAsStateWithLifecycle()
 	val demoMode by viewModel.demoModeEnabled.collectAsStateWithLifecycle()
+	val fakeUserCount by viewModel.fakeUserCount.collectAsStateWithLifecycle()
+	val totalUserCount by viewModel.totalUserCount.collectAsStateWithLifecycle()
+	var showUltraGlassBenchmark by remember { mutableStateOf(false) }
+	var fakeUserCountInput by remember { mutableStateOf("5") }
 
 	PreferenceGroup("Scroll-Jank Stress Tests") {
 		UltraSwitchPreference(
@@ -84,6 +96,15 @@ fun SettingsCategoryDeveloper(
 				performHaptic(UltraHaptic.Confirm)
 				DeveloperStressCoordinator.startInfoCenterStressTest()
 				onLaunchInfoCenterStressTest()
+			},
+		)
+
+		Preference(
+			title = "Run Ultra Glass Benchmark",
+			summary = "Unfrosted elastic 3D Ultra Glass sweep over ultrauntis logo & Ultra Glass + live Dynamic Blur cycle with FPS telemetry",
+			onClick = {
+				performHaptic(UltraHaptic.Confirm)
+				showUltraGlassBenchmark = true
 			},
 		)
 
@@ -152,6 +173,80 @@ fun SettingsCategoryDeveloper(
 				onRestartWelcome()
 			},
 		)
+	}
+
+	Spacer(Modifier.height(4.dp))
+
+	PreferenceGroup("Test Users Generator") {
+		Column(
+			verticalArrangement = Arrangement.spacedBy(10.dp),
+			modifier = Modifier
+				.fillMaxWidth()
+				.padding(horizontal = 16.dp, vertical = 12.dp),
+		) {
+			Text(
+				text = "$fakeUserCount fake • $totalUserCount total profiles (for testing User List & Profile Switcher)",
+				fontSize = 12.5.sp,
+				color = UltraPalette.textSecondary(isDark),
+			)
+			Row(
+				verticalAlignment = Alignment.CenterVertically,
+				horizontalArrangement = Arrangement.spacedBy(8.dp),
+				modifier = Modifier.fillMaxWidth(),
+			) {
+				TextField(
+					value = fakeUserCountInput,
+					onValueChange = { raw ->
+						fakeUserCountInput = raw.filter { it.isDigit() }.take(3)
+					},
+					label = "Count (1–100)",
+					useLabelAsPlaceholder = true,
+					singleLine = true,
+					keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+					modifier = Modifier.weight(1f),
+				)
+				StressPresetChip(
+					label = "Add Fake Users",
+					onClick = {
+						val count = fakeUserCountInput.toIntOrNull()?.coerceIn(1, 100) ?: 5
+						fakeUserCountInput = count.toString()
+						performHaptic(UltraHaptic.Confirm)
+						viewModel.addFakeUsers(count) { added ->
+							Toast.makeText(context, "Added $added fake test user(s)", Toast.LENGTH_SHORT).show()
+						}
+					},
+				)
+			}
+			FlowRow(
+				horizontalArrangement = Arrangement.spacedBy(8.dp),
+				verticalArrangement = Arrangement.spacedBy(8.dp),
+				modifier = Modifier.fillMaxWidth(),
+			) {
+				listOf(1, 5, 10, 25).forEach { preset ->
+					StressPresetChip(
+						label = "+$preset",
+						onClick = {
+							fakeUserCountInput = preset.toString()
+							performHaptic(UltraHaptic.Tap)
+							viewModel.addFakeUsers(preset) { added ->
+								Toast.makeText(context, "Added $added fake test user(s)", Toast.LENGTH_SHORT).show()
+							}
+						},
+					)
+				}
+				if (fakeUserCount > 0) {
+					StressPresetChip(
+						label = "Remove Fake ($fakeUserCount)",
+						onClick = {
+							performHaptic(UltraHaptic.Tap)
+							viewModel.clearFakeUsers { removed ->
+								Toast.makeText(context, "Removed $removed fake test user(s)", Toast.LENGTH_SHORT).show()
+							}
+						},
+					)
+				}
+			}
+		}
 	}
 
 	Spacer(Modifier.height(4.dp))
@@ -327,6 +422,11 @@ fun SettingsCategoryDeveloper(
 			)
 		}
 	}
+
+	UltraGlassBenchmarkOverlay(
+		show = showUltraGlassBenchmark,
+		onDismiss = { showUltraGlassBenchmark = false },
+	)
 }
 
 @Composable

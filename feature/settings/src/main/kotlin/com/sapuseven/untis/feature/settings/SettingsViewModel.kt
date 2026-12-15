@@ -19,15 +19,41 @@ import com.sapuseven.untis.core.domain.updater.AppUpdater
 import com.sapuseven.untis.core.domain.worker.TimetableActionService
 import com.sapuseven.untis.core.model.timetable.Element
 import com.sapuseven.untis.core.model.timetable.ElementType
+import com.sapuseven.untis.core.model.timetable.School
+import com.sapuseven.untis.core.model.timetable.SchoolApi
+import com.sapuseven.untis.core.model.timetable.TimeGrid
+import com.sapuseven.untis.core.model.timetable.TimeGridDay
+import com.sapuseven.untis.core.model.timetable.TimeGridUnit
+import com.sapuseven.untis.core.model.user.User
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import kotlinx.datetime.DayOfWeek
+import kotlinx.datetime.LocalTime
 import javax.inject.Inject
+
+internal const val FAKE_TEST_SCHOOL_NAME = "__ultra_fake_test_school__"
+
+private val FAKE_USER_NAMES = listOf(
+	"Lukas Weber",
+	"Hannah Becker",
+	"Jonas Hoffmann",
+	"Mia Schäfer",
+	"Leon Koch",
+	"Emma Bauer",
+	"Noah Klein",
+	"Sofia Wolf",
+	"Paul Schröder",
+	"Lina Neumann",
+)
 
 @SuppressLint("NewApi")
 @HiltViewModel
@@ -81,6 +107,22 @@ class SettingsViewModel @Inject constructor(
 			initialValue = false,
 		)
 
+	val fakeUserCount: StateFlow<Int> = userRepository.observeAllUsers()
+		.map { users -> users.count { it.school.name == FAKE_TEST_SCHOOL_NAME } }
+		.stateIn(
+			scope = viewModelScope,
+			started = SharingStarted.WhileSubscribed(5_000),
+			initialValue = 0,
+		)
+
+	val totalUserCount: StateFlow<Int> = userRepository.observeAllUsers()
+		.map { it.size }
+		.stateIn(
+			scope = viewModelScope,
+			started = SharingStarted.WhileSubscribed(5_000),
+			initialValue = 0,
+		)
+
 	val includePreReleases: StateFlow<Boolean> = globalSettingsDataSource.getSettings()
 		.map { if (it.hasUpdateIncludePreReleases()) it.updateIncludePreReleases else false }
 		.stateIn(
@@ -115,6 +157,71 @@ class SettingsViewModel @Inject constructor(
 		globalSettingsDataSource.updateSettings {
 			onboardingCompleted = false
 		}
+	}
+
+	fun addFakeUsers(count: Int, onDone: (Int) -> Unit = {}) = viewModelScope.launch {
+		val safeCount = count.coerceIn(1, 100)
+		withContext(Dispatchers.IO) {
+			val existingUsers = userRepository.observeAllUsers().first()
+			val existingFakeCount = existingUsers.count { it.school.name == FAKE_TEST_SCHOOL_NAME }
+			val templateGrid = existingUsers.firstOrNull()?.timeGrid ?: defaultFakeTimeGrid()
+			val school = School(
+				name = FAKE_TEST_SCHOOL_NAME,
+				displayName = "UltraUntis Test Lab",
+				address = "Demo Campus",
+				api = SchoolApi(
+					base = "https://example.invalid",
+					jsonRpc = "https://example.invalid",
+					rest = "https://example.invalid",
+					restAuth = "https://example.invalid",
+				),
+			)
+			for (i in 1..safeCount) {
+				val index = existingFakeCount + i
+				val sampleName = FAKE_USER_NAMES[(index - 1) % FAKE_USER_NAMES.size]
+				val fakeUser = User(
+					id = 0L,
+					name = "fake_user_$index",
+					displayName = "$sampleName #$index",
+					school = school,
+					credentials = null,
+					element = null,
+					rights = emptyList(),
+					timeGrid = templateGrid,
+					classIds = emptyList(),
+				)
+				userRepository.updateUser(fakeUser)
+			}
+		}
+		onDone(safeCount)
+	}
+
+	fun clearFakeUsers(onDone: (Int) -> Unit = {}) = viewModelScope.launch {
+		val removed = withContext(Dispatchers.IO) {
+			val fakeUsers = userRepository.observeAllUsers().first().filter { it.school.name == FAKE_TEST_SCHOOL_NAME }
+			fakeUsers.forEach { userRepository.deleteUser(it.id) }
+			fakeUsers.size
+		}
+		onDone(removed)
+	}
+
+	private fun defaultFakeTimeGrid(): TimeGrid {
+		val units = listOf(
+			TimeGridUnit("1", LocalTime(7, 45), LocalTime(8, 30)),
+			TimeGridUnit("2", LocalTime(8, 30), LocalTime(9, 15)),
+			TimeGridUnit("3", LocalTime(9, 35), LocalTime(10, 20)),
+			TimeGridUnit("4", LocalTime(10, 20), LocalTime(11, 5)),
+			TimeGridUnit("5", LocalTime(11, 25), LocalTime(12, 10)),
+			TimeGridUnit("6", LocalTime(12, 10), LocalTime(12, 55)),
+		)
+		val days = listOf(
+			DayOfWeek.MONDAY,
+			DayOfWeek.TUESDAY,
+			DayOfWeek.WEDNESDAY,
+			DayOfWeek.THURSDAY,
+			DayOfWeek.FRIDAY,
+		).map { TimeGridDay(dayOfWeek = it, units = units) }
+		return TimeGrid(days = days)
 	}
 
 	fun applyRenderingPreset(

@@ -84,6 +84,9 @@ fun Modifier.ultraLiquidGlass(
 	enableShadow: Boolean = true,
 	reactive: Boolean = true,
 	reactiveStrength: Float = 1f,
+	externalPullX: Float = 0f,
+	externalPullY: Float = 0f,
+	externalPress: Float = 0f,
 	fallbackColor: Color = Color.Unspecified,
 ): Modifier {
 	val isDark = LocalIsDarkTheme.current
@@ -138,6 +141,9 @@ fun Modifier.ultraLiquidGlass(
 		var pullX by remember { mutableFloatStateOf(0f) }
 		var pullY by remember { mutableFloatStateOf(0f) }
 		var pressAmount by remember { mutableFloatStateOf(0f) }
+		val extPullXState = remember { mutableFloatStateOf(0f) }.apply { floatValue = externalPullX }
+		val extPullYState = remember { mutableFloatStateOf(0f) }.apply { floatValue = externalPullY }
+		val extPressState = remember { mutableFloatStateOf(0f) }.apply { floatValue = externalPress }
 		var pressJob by remember { mutableStateOf<Job?>(null) }
 		var releaseJob by remember { mutableStateOf<Job?>(null) }
 		val strength = reactiveStrength.coerceIn(0f, 1.5f)
@@ -232,9 +238,9 @@ fun Modifier.ultraLiquidGlass(
 
 		val elasticLayerBlock: (GraphicsLayerScope.() -> Unit)? = if (reactive) {
 			{
-				val px = pullX
-				val py = pullY
-				val pr = pressAmount
+				val px = (pullX + extPullXState.floatValue).coerceIn(-1.4f, 1.4f)
+				val py = (pullY + extPullYState.floatValue).coerceIn(-1.4f, 1.4f)
+				val pr = (pressAmount + extPressState.floatValue).coerceIn(0f, 1.2f)
 				val absX = abs(px)
 				val absY = abs(py)
 				val maxExpandPx = with(density) { 8.5.dp.toPx() }
@@ -288,6 +294,9 @@ fun Modifier.ultraLiquidGlass(
 					blur(blurPx)
 				}
 				if (isRuntimeShaderSupported()) {
+					val combinedPullX = (pullX + extPullXState.floatValue).coerceIn(-1.4f, 1.4f)
+					val combinedPullY = (pullY + extPullYState.floatValue).coerceIn(-1.4f, 1.4f)
+					val combinedPress = (pressAmount + extPressState.floatValue).coerceIn(0f, 1.2f)
 					liquidGlass3D(
 						bevelDepth = bevelPx,
 						thickness = thicknessPx,
@@ -296,9 +305,9 @@ fun Modifier.ultraLiquidGlass(
 						isDark = isDark,
 						surfaceTint = baseTint,
 						surfaceTintAlpha = tintAlpha,
-						pullOffsetX = if (reactive) pullX * strength * 0.85f else 0f,
-						pullOffsetY = if (reactive) pullY * strength * 0.85f else 0f,
-						pressAmount = if (reactive) pressAmount * strength else 0f,
+						pullOffsetX = if (reactive) combinedPullX * strength * 0.85f else 0f,
+						pullOffsetY = if (reactive) combinedPullY * strength * 0.85f else 0f,
+						pressAmount = if (reactive) combinedPress * strength else 0f,
 					)
 				}
 			}

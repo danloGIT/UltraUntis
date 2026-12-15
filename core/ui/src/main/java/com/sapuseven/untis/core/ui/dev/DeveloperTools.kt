@@ -138,6 +138,7 @@ enum class StressTestTarget(val label: String) {
 	NONE("Idle"),
 	TIMETABLE("Timetable Fling"),
 	INFOCENTER("Info Center Scroll"),
+	ULTRA_GLASS("Ultra Glass Benchmark"),
 }
 
 data class StressTestSummary(
@@ -182,6 +183,10 @@ object DeveloperStressCoordinator {
 
 	fun startInfoCenterStressTest() {
 		startStressTest(StressTestTarget.INFOCENTER)
+	}
+
+	fun startUltraGlassBenchmark() {
+		startStressTest(StressTestTarget.ULTRA_GLASS)
 	}
 
 	private fun startStressTest(target: StressTestTarget) {

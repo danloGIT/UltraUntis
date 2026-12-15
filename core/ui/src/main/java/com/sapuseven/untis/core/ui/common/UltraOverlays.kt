@@ -208,6 +208,40 @@ fun UltraOverlayHost(
 	}
 }
 
+/**
+ * Registers an arbitrary full-screen overlay inside the active [UltraOverlayHost] so it covers
+ * scaffolds/top bars while staying beneath app-level chrome such as [FpsOverlayHud].
+ */
+@Composable
+fun UltraFullScreenOverlay(
+	show: Boolean,
+	onDismissRequest: (() -> Unit)? = null,
+	content: @Composable () -> Unit,
+) {
+	val overlayHost = LocalUltraOverlayHost.current
+	val overlayKey = remember { Any() }
+	if (!show) return
+
+	if (overlayHost != null) {
+		SideEffect {
+			overlayHost.register(overlayKey, content)
+		}
+		DisposableEffect(overlayHost, overlayKey) {
+			onDispose { overlayHost.unregister(overlayKey) }
+		}
+	} else {
+		Dialog(
+			onDismissRequest = { onDismissRequest?.invoke() },
+			properties = DialogProperties(
+				usePlatformDefaultWidth = false,
+				decorFitsSystemWindows = false,
+			),
+		) {
+			content()
+		}
+	}
+}
+
 @Composable
 fun UltraDialog(
 	show: Boolean,

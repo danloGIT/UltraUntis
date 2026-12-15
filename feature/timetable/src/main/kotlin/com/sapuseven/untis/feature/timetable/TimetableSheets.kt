@@ -44,6 +44,7 @@ import com.sapuseven.untis.core.ui.common.UltraBottomSheet
 import com.sapuseven.untis.core.ui.common.UltraDialog
 import com.sapuseven.untis.core.ui.common.UltraHaptic
 import com.sapuseven.untis.core.ui.common.UltraPalette
+import com.sapuseven.untis.core.ui.common.UltraProgressiveBlurContainer
 import com.sapuseven.untis.core.ui.common.UltraSurfaceCard
 import com.sapuseven.untis.core.ui.common.rememberUltraHaptics
 import com.sapuseven.untis.core.ui.dev.DemoDataMasker
@@ -84,6 +85,7 @@ internal fun TimetableSwitcherSheet(
 		show = show,
 		onDismissRequest = onDismiss,
 		title = stringResource(id = R.string.feature_timetable_navigation_timetables),
+		showEdgeBlur = false,
 		endAction = {
 			IconButton(onClick = onDismiss) {
 				Icon(
@@ -94,14 +96,22 @@ internal fun TimetableSwitcherSheet(
 			}
 		}
 	) {
-		Column(
-			verticalArrangement = Arrangement.spacedBy(12.dp),
-			modifier = Modifier
-				.fillMaxWidth()
-				.verticalScroll(rememberScrollState())
-				.navigationBarsPadding()
-				.padding(bottom = 8.dp)
+		val scrollState = rememberScrollState()
+		UltraProgressiveBlurContainer(
+			modifier = Modifier.fillMaxWidth(),
+			topBlurHeight = 24.dp,
+			bottomBlurHeight = 28.dp,
+			showTopBlur = scrollState.canScrollBackward,
+			showBottomBlur = scrollState.canScrollForward,
 		) {
+			Column(
+				verticalArrangement = Arrangement.spacedBy(12.dp),
+				modifier = Modifier
+					.fillMaxWidth()
+					.verticalScroll(scrollState)
+					.navigationBarsPadding()
+					.padding(bottom = 8.dp)
+			) {
 			SmallTitle(
 				text = stringResource(id = R.string.feature_timetable_favourites),
 				insideMargin = PaddingValues(horizontal = 4.dp, vertical = 4.dp)
@@ -249,6 +259,7 @@ internal fun TimetableSwitcherSheet(
 					.padding(top = 4.dp)
 			)
 		}
+		}
 	}
 }
 
@@ -267,6 +278,7 @@ internal fun TimetableProfileSheet(
 		show = show,
 		onDismissRequest = onDismiss,
 		title = stringResource(id = com.sapuseven.untis.core.ui.R.string.core_ui_profiles_show),
+		showEdgeBlur = false,
 		endAction = {
 			IconButton(onClick = onDismiss) {
 				Icon(
@@ -277,14 +289,22 @@ internal fun TimetableProfileSheet(
 			}
 		}
 	) {
-		Column(
-			verticalArrangement = Arrangement.spacedBy(12.dp),
-			modifier = Modifier
-				.fillMaxWidth()
-				.verticalScroll(rememberScrollState())
-				.navigationBarsPadding()
-				.padding(bottom = 8.dp)
+		val scrollState = rememberScrollState()
+		UltraProgressiveBlurContainer(
+			modifier = Modifier.fillMaxWidth(),
+			topBlurHeight = 24.dp,
+			bottomBlurHeight = 28.dp,
+			showTopBlur = scrollState.canScrollBackward,
+			showBottomBlur = scrollState.canScrollForward,
 		) {
+			Column(
+				verticalArrangement = Arrangement.spacedBy(12.dp),
+				modifier = Modifier
+					.fillMaxWidth()
+					.verticalScroll(scrollState)
+					.navigationBarsPadding()
+					.padding(bottom = 8.dp)
+			) {
 			UltraSurfaceCard(
 				cornerRadius = 16.dp,
 				insideMargin = PaddingValues(vertical = 4.dp),
@@ -385,6 +405,7 @@ internal fun TimetableProfileSheet(
 					)
 				}
 			}
+		}
 		}
 	}
 }
