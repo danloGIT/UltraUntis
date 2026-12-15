@@ -36,6 +36,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
@@ -161,7 +162,9 @@ private fun startActionSlot(
 		CompositionLocalProvider(LocalContentColor provides tint) {
 			Box(
 				contentAlignment = Alignment.Center,
-				modifier = Modifier.size(24.dp)
+				modifier = Modifier
+					.size(24.dp)
+					.alpha(if (enabled) 1f else 0.38f)
 			) {
 				icon()
 			}

@@ -166,7 +166,8 @@ fun SettingsCategoryStyling(viewModel: SettingsViewModel) {
 			leadingContent = {
 				Icon(
 					painter = painterResource(R.drawable.settings_timetable_format_paint),
-					contentDescription = null
+					contentDescription = null,
+					tint = Color(0xFFFF4F79)
 				)
 			},
 			enabledCondition = { !it.useSystemThemeColor || Build.VERSION.SDK_INT < Build.VERSION_CODES.S },
@@ -198,7 +199,8 @@ fun SettingsCategoryStyling(viewModel: SettingsViewModel) {
 			leadingContent = {
 				Icon(
 					painter = painterResource(R.drawable.settings_timetable_brightness_medium),
-					contentDescription = null
+					contentDescription = null,
+					tint = Color(0xFFFF9F0A)
 				)
 			},
 			entries = stringArrayResource(id = R.array.feature_settings_preference_dark_theme_values),
@@ -214,7 +216,8 @@ fun SettingsCategoryStyling(viewModel: SettingsViewModel) {
 			leadingContent = {
 				Icon(
 					painter = painterResource(R.drawable.settings_timetable_format_oled),
-					contentDescription = null
+					contentDescription = null,
+					tint = Color(0xFF7C4DFF)
 				)
 			},
 			enabledCondition = { it.darkTheme != DarkTheme.LIGHT },
@@ -284,7 +287,8 @@ fun SettingsCategoryStyling(viewModel: SettingsViewModel) {
 			leadingContent = {
 				Icon(
 					painter = painterResource(R.drawable.settings_reset),
-					contentDescription = null
+					contentDescription = null,
+					tint = Color(0xFFFF453A)
 				)
 			},
 			dialogTitle = stringResource(R.string.feature_settings_preference_dialog_colors_reset_title),

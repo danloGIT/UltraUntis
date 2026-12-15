@@ -3,6 +3,7 @@ package com.sapuseven.untis.feature.settings.navigation
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -14,6 +15,7 @@ import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -31,8 +33,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
@@ -120,68 +126,83 @@ fun SettingsScreen(
 				},
 				bottomContent = {
 					val fieldShape = remember { SquircleShape(14.dp) }
-					Row(
-						verticalAlignment = Alignment.CenterVertically,
+					val searchFocusRequester = remember { FocusRequester() }
+					val keyboardController = LocalSoftwareKeyboardController.current
+					BasicTextField(
+						value = searchQuery,
+						onValueChange = { searchQuery = it },
+						singleLine = true,
+						cursorBrush = SolidColor(MiuixTheme.colorScheme.primary),
+						textStyle = TextStyle(
+							color = UltraPalette.textPrimary(isDark),
+							fontSize = 14.sp,
+							fontWeight = FontWeight.Medium,
+						),
 						modifier = Modifier
 							.fillMaxWidth()
 							.padding(start = 12.dp, end = 12.dp, bottom = 10.dp)
-							.clip(fieldShape)
-							.background(UltraPalette.raised(isDark).copy(alpha = if (isDark) 0.90f else 0.92f))
-							.border(0.75.dp, UltraPalette.hairline(isDark), fieldShape)
-							.padding(horizontal = 12.dp, vertical = 10.dp),
-					) {
-						Icon(
-							imageVector = MiuixIcons.Glass.Search,
-							contentDescription = null,
-							tint = UltraPalette.textMuted(isDark),
-							modifier = Modifier.size(18.dp),
-						)
-						Spacer(Modifier.width(10.dp))
-						Box(modifier = Modifier.weight(1f)) {
-							if (searchQuery.isEmpty()) {
-								Text(
-									text = stringResource(id = R.string.feature_settings_search_placeholder),
-									fontSize = 14.sp,
-									color = UltraPalette.textMuted(isDark),
-									maxLines = 1,
-									overflow = TextOverflow.Ellipsis,
-								)
-							}
-							BasicTextField(
-								value = searchQuery,
-								onValueChange = { searchQuery = it },
-								singleLine = true,
-								cursorBrush = SolidColor(MiuixTheme.colorScheme.primary),
-								textStyle = TextStyle(
-									color = UltraPalette.textPrimary(isDark),
-									fontSize = 14.sp,
-									fontWeight = FontWeight.Medium,
-								),
-								modifier = Modifier.fillMaxWidth(),
-							)
-						}
-						if (searchQuery.isNotEmpty()) {
-							Spacer(Modifier.width(8.dp))
-							Box(
-								contentAlignment = Alignment.Center,
+							.focusRequester(searchFocusRequester),
+						decorationBox = { innerTextField ->
+							Row(
+								verticalAlignment = Alignment.CenterVertically,
 								modifier = Modifier
-									.size(22.dp)
-									.clip(CircleShape)
-									.background(UltraPalette.hairline(isDark))
-									.clickable {
-										performHaptic(UltraHaptic.Tick)
-										searchQuery = ""
-									},
+									.fillMaxWidth()
+									.heightIn(min = 44.dp)
+									.clip(fieldShape)
+									.background(UltraPalette.raised(isDark).copy(alpha = if (isDark) 0.90f else 0.92f))
+									.border(0.75.dp, UltraPalette.hairline(isDark), fieldShape)
+									.clickable(
+										interactionSource = remember { MutableInteractionSource() },
+										indication = null,
+									) {
+										searchFocusRequester.requestFocus()
+										keyboardController?.show()
+									}
+									.padding(horizontal = 12.dp, vertical = 10.dp),
 							) {
 								Icon(
-									imageVector = MiuixIcons.Glass.Close,
-									contentDescription = stringResource(id = R.string.feature_settings_search_clear),
-									tint = UltraPalette.textPrimary(isDark),
-									modifier = Modifier.size(14.dp),
+									imageVector = MiuixIcons.Glass.Search,
+									contentDescription = null,
+									tint = UltraPalette.textMuted(isDark),
+									modifier = Modifier.size(18.dp),
 								)
+								Spacer(Modifier.width(10.dp))
+								Box(modifier = Modifier.weight(1f)) {
+									if (searchQuery.isEmpty()) {
+										Text(
+											text = stringResource(id = R.string.feature_settings_search_placeholder),
+											fontSize = 14.sp,
+											color = UltraPalette.textMuted(isDark),
+											maxLines = 1,
+											overflow = TextOverflow.Ellipsis,
+										)
+									}
+									innerTextField()
+								}
+								if (searchQuery.isNotEmpty()) {
+									Spacer(Modifier.width(8.dp))
+									Box(
+										contentAlignment = Alignment.Center,
+										modifier = Modifier
+											.size(22.dp)
+											.clip(CircleShape)
+											.background(UltraPalette.hairline(isDark))
+											.clickable {
+												performHaptic(UltraHaptic.Tick)
+												searchQuery = ""
+											},
+									) {
+										Icon(
+											imageVector = MiuixIcons.Glass.Close,
+											contentDescription = stringResource(id = R.string.feature_settings_search_clear),
+											tint = UltraPalette.textPrimary(isDark),
+											modifier = Modifier.size(14.dp),
+										)
+									}
+								}
 							}
-						}
-					}
+						},
+					)
 				},
 			)
 		},
@@ -258,6 +279,7 @@ fun SettingsScreen(
 							key = SettingsRoute.General,
 							title = stringResource(id = R.string.feature_settings_preferences_general),
 							summary = stringResource(id = R.string.feature_settings_preferences_general_summary),
+							iconBackgroundColor = Color(0xFF2F7CF6),
 							icon = {
 								Icon(
 									painter = painterResource(id = R.drawable.feature_settings_general),
@@ -272,6 +294,7 @@ fun SettingsScreen(
 							key = SettingsRoute.Styling,
 							title = stringResource(id = R.string.feature_settings_preferences_styling),
 							summary = stringResource(id = R.string.feature_settings_preferences_styling_summary),
+							iconBackgroundColor = Color(0xFFFF4F79),
 							icon = {
 								Icon(
 									painter = painterResource(id = R.drawable.settings_styling),
@@ -286,6 +309,7 @@ fun SettingsScreen(
 							key = SettingsRoute.Timetable(),
 							title = stringResource(id = R.string.feature_settings_preferences_timetable),
 							summary = stringResource(id = R.string.feature_settings_preferences_timetable_summary),
+							iconBackgroundColor = Color(0xFF1DB974),
 							icon = {
 								Icon(
 									painter = painterResource(id = R.drawable.settings_timetable),
@@ -300,6 +324,7 @@ fun SettingsScreen(
 							key = SettingsRoute.Notifications,
 							title = stringResource(id = R.string.feature_settings_preferences_notifications),
 							summary = stringResource(id = R.string.feature_settings_preferences_notifications_summary),
+							iconBackgroundColor = Color(0xFFFF8A1F),
 							icon = {
 								Icon(
 									painter = painterResource(id = R.drawable.settings_notifications),
@@ -324,6 +349,7 @@ fun SettingsScreen(
 							key = SettingsRoute.About,
 							title = stringResource(id = R.string.feature_settings_preferences_info),
 							summary = stringResource(id = R.string.feature_settings_preferences_info_summary),
+							iconBackgroundColor = Color(0xFF5856D6),
 							icon = {
 								Icon(
 									painter = painterResource(id = R.drawable.feature_settings_info),

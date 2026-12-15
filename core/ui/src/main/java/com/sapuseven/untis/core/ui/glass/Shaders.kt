@@ -21,11 +21,14 @@ float sdRoundedRect(float2 coord, float2 halfSize, float radius) {
 float2 gradSdRoundedRect(float2 coord, float2 halfSize, float radius) {
     float2 cornerCoord = abs(coord) - (halfSize - float2(radius));
     if (cornerCoord.x >= 0.0 || cornerCoord.y >= 0.0) {
-        return sign(coord) * normalize(max(cornerCoord, 0.0));
-    } else {
-        float gradX = step(cornerCoord.y, cornerCoord.x);
-        return sign(coord) * float2(gradX, 1.0 - gradX);
+        float2 q = max(cornerCoord, 0.0);
+        float len = length(q);
+        if (len > 0.0001) {
+            return sign(coord) * (q / len);
+        }
     }
+    float gradX = step(cornerCoord.y, cornerCoord.x);
+    return sign(coord) * float2(gradX, 1.0 - gradX);
 }"""
 
 internal const val LiquidGlass3DShaderString = """
@@ -234,7 +237,7 @@ half4 main(float2 coord) {
         weightSum += w;
     }
     float4 blurred = acc / max(weightSum, 0.001);
-    float fade = 1.0 - smoothstep(0.42, 1.0, s);
+    float fade = 1.0 - smoothstep(0.62, 1.0, s);
     return half4(blurred.rgb * fade, blurred.a * fade);
 }"""
 

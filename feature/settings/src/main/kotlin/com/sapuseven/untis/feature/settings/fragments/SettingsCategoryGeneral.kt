@@ -11,6 +11,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -110,7 +111,7 @@ fun SettingsCategoryGeneral(viewModel: SettingsViewModel) {
 		SwitchPreference(
 			title = stringResource(R.string.feature_settings_preference_fast_animations_enable),
 			summary = stringResource(R.string.feature_settings_preference_fast_animations_enable_desc),
-			leadingContent = { Icon(painterResource(R.drawable.feature_settings_general_animation), null) },
+			leadingContent = { Icon(painterResource(R.drawable.feature_settings_general_animation), null, tint = Color(0xFFFF8A1F)) },
 			settingsDataSource = viewModel.globalSettingsDataSource,
 			value = { it.fastAnimations },
 			onValueChange = { fastAnimations = it },
@@ -119,7 +120,7 @@ fun SettingsCategoryGeneral(viewModel: SettingsViewModel) {
 		SwitchPreference(
 			title = stringResource(R.string.feature_settings_preference_shared_transitions_enable),
 			summary = stringResource(R.string.feature_settings_preference_shared_transitions_enable_desc),
-			leadingContent = { Icon(painterResource(R.drawable.feature_settings_general_animation), null) },
+			leadingContent = { Icon(painterResource(R.drawable.feature_settings_general_animation), null, tint = Color(0xFFAF52DE)) },
 			settingsDataSource = viewModel.userSettingsDataSource,
 			value = { it.enableSharedTransitions },
 			onValueChange = { enableSharedTransitions = it },
@@ -136,7 +137,7 @@ fun SettingsCategoryGeneral(viewModel: SettingsViewModel) {
 	PreferenceGroup(stringResource(id = R.string.feature_settings_preference_category_language)) {
 		ListPreference(
 			title = stringResource(id = R.string.feature_settings_preference_app_language),
-			leadingContent = { Icon(painterResource(R.drawable.feature_settings_general_language), null) },
+			leadingContent = { Icon(painterResource(R.drawable.feature_settings_general_language), null, tint = Color(0xFF00B894)) },
 			entries = langEntries,
 			entryLabels = langLabels,
 			settingsDataSource = viewModel.globalSettingsDataSource,

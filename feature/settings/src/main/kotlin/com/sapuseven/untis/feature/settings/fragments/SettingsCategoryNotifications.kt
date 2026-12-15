@@ -11,6 +11,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringArrayResource
@@ -281,7 +282,8 @@ fun SettingsCategoryNotifications(viewModel: SettingsViewModel) {
 			leadingContent = {
 				Icon(
 					painter = painterResource(com.sapuseven.untis.core.ui.R.drawable.core_ui_subject),
-					contentDescription = null
+					contentDescription = null,
+					tint = Color(0xFF2F7CF6)
 				)
 			},
 			entries = stringArrayResource(id = R.array.feature_settings_preference_notifications_visibility_values),
@@ -297,7 +299,8 @@ fun SettingsCategoryNotifications(viewModel: SettingsViewModel) {
 			leadingContent = {
 				Icon(
 					painter = painterResource(com.sapuseven.untis.core.ui.R.drawable.core_ui_rooms),
-					contentDescription = null
+					contentDescription = null,
+					tint = Color(0xFF1DB974)
 				)
 			},
 			entries = stringArrayResource(id = R.array.feature_settings_preference_notifications_visibility_values),
@@ -313,7 +316,8 @@ fun SettingsCategoryNotifications(viewModel: SettingsViewModel) {
 			leadingContent = {
 				Icon(
 					painter = painterResource(com.sapuseven.untis.core.ui.R.drawable.core_ui_teachers),
-					contentDescription = null
+					contentDescription = null,
+					tint = Color(0xFFFF8A1F)
 				)
 			},
 			entries = stringArrayResource(id = R.array.feature_settings_preference_notifications_visibility_values),
@@ -329,7 +333,8 @@ fun SettingsCategoryNotifications(viewModel: SettingsViewModel) {
 			leadingContent = {
 				Icon(
 					painter = painterResource(com.sapuseven.untis.core.ui.R.drawable.core_ui_classes),
-					contentDescription = null
+					contentDescription = null,
+					tint = Color(0xFFAF52DE)
 				)
 			},
 			entries = stringArrayResource(id = R.array.feature_settings_preference_notifications_visibility_values),
@@ -587,7 +592,8 @@ fun SettingsCategoryNotifications(viewModel: SettingsViewModel) {
 			leadingContent = {
 				Icon(
 					painter = painterResource(R.drawable.settings_notifications_clear_all),
-					contentDescription = null
+					contentDescription = null,
+					tint = Color(0xFFFF453A)
 				)
 			}
 		)

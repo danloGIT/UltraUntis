@@ -138,11 +138,11 @@ fun UltraProgressiveBlurContainer(
 	val density = LocalDensity.current
 	var containerWidthPx by remember { mutableFloatStateOf(0f) }
 	var containerHeightPx by remember { mutableFloatStateOf(0f) }
-	val edgeBlurPx = with(density) { (glassConfig.dynamicBlurDp * 0.55f).coerceIn(3f, 12f).dp.toPx() }
+	val edgeBlurPx = with(density) { (glassConfig.dynamicBlurDp * 0.75f).coerceIn(4f, 18f).dp.toPx() }
 	val topPx = if (showTopBlur) with(density) { topBlurHeight.toPx() } else 0f
 	val bottomPx = if (showBottomBlur) with(density) { bottomBlurHeight.toPx() } else 0f
 	val edgeEffect = remember(containerWidthPx, containerHeightPx, topPx, bottomPx, edgeBlurPx, enableEdgeBlur) {
-		if (enableEdgeBlur) {
+		if (enableEdgeBlur && (topPx > 0.5f || bottomPx > 0.5f)) {
 			createSubmenuEdgeBlurEffect(
 				widthPx = containerWidthPx,
 				heightPx = containerHeightPx,
@@ -364,6 +364,7 @@ fun UltraBottomSheet(
 	allowDismiss: Boolean = true,
 	showEdgeBlur: Boolean = true,
 	useGlass: Boolean = true,
+	reactiveGlass: Boolean = true,
 	content: @Composable () -> Unit,
 ) {
 	val overlayHost = LocalUltraOverlayHost.current
@@ -478,6 +479,7 @@ fun UltraBottomSheet(
 									refractionAmount = 28.dp,
 									chromaticAberration = true,
 									isOverlay = true,
+									reactive = reactiveGlass,
 									reactiveStrength = 0.55f,
 									fallbackColor = UltraPalette.card(isDark).copy(alpha = 0.96f),
 								)

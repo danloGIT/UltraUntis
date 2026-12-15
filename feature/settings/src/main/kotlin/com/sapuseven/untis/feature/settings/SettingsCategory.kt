@@ -1,7 +1,6 @@
 package com.sapuseven.untis.feature.settings
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -16,6 +15,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -35,6 +35,7 @@ fun <T : Any> SettingsCategory(
 	title: String,
 	summary: String? = null,
 	icon: (@Composable () -> Unit)? = null,
+	iconBackgroundColor: Color? = null,
 	showDivider: Boolean = false,
 	onNavigate: (T) -> Unit,
 ) {
@@ -54,11 +55,11 @@ fun <T : Any> SettingsCategory(
 					modifier = Modifier
 						.size(36.dp)
 						.clip(SquircleShape(10.dp))
-						.background(UltraPalette.raised(isDark))
-						.border(0.75.dp, UltraPalette.hairline(isDark), SquircleShape(10.dp))
+						.background(iconBackgroundColor ?: UltraPalette.raised(isDark))
 				) {
-					CompositionLocalProvider(LocalContentColor provides UltraPalette.textSecondary(isDark)) {
-						Box(modifier = Modifier.size(18.dp), contentAlignment = Alignment.Center) {
+					val iconTint = if (iconBackgroundColor != null) Color.White else UltraPalette.textSecondary(isDark)
+					CompositionLocalProvider(LocalContentColor provides iconTint) {
+						Box(modifier = Modifier.size(20.dp), contentAlignment = Alignment.Center) {
 							icon()
 						}
 					}

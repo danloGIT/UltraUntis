@@ -20,6 +20,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.painterResource
@@ -132,7 +133,8 @@ fun SettingsCategoryAbout(
 			leadingContent = {
 				Icon(
 					painter = painterResource(R.drawable.feature_settings_info),
-					contentDescription = null
+					contentDescription = null,
+					tint = Color(0xFF2F7CF6)
 				)
 			}
 		)
@@ -149,6 +151,7 @@ fun SettingsCategoryAbout(
 					Icon(
 						painter = painterResource(com.sapuseven.untis.core.ui.R.drawable.core_ui_debug),
 						contentDescription = null,
+						tint = Color(0xFFFF8A1F),
 						modifier = Modifier.size(22.dp),
 					)
 				}
@@ -162,7 +165,8 @@ fun SettingsCategoryAbout(
 			leadingContent = {
 				Icon(
 					painter = painterResource(R.drawable.settings_about_contributor),
-					contentDescription = null
+					contentDescription = null,
+					tint = Color(0xFFFF4F79)
 				)
 			}
 		)
@@ -174,7 +178,8 @@ fun SettingsCategoryAbout(
 			leadingContent = {
 				Icon(
 					painter = painterResource(R.drawable.settings_info_github),
-					contentDescription = null
+					contentDescription = null,
+					tint = Color(0xFF5856D6)
 				)
 			}
 		)
@@ -186,7 +191,8 @@ fun SettingsCategoryAbout(
 			leadingContent = {
 				Icon(
 					painter = painterResource(R.drawable.settings_info_github),
-					contentDescription = null
+					contentDescription = null,
+					tint = Color(0xFF1DB974)
 				)
 			}
 		)
@@ -198,7 +204,8 @@ fun SettingsCategoryAbout(
 			leadingContent = {
 				Icon(
 					painter = painterResource(R.drawable.settings_about_contributor),
-					contentDescription = null
+					contentDescription = null,
+					tint = Color(0xFFAF52DE)
 				)
 			}
 		)
@@ -210,7 +217,8 @@ fun SettingsCategoryAbout(
 			leadingContent = {
 				Icon(
 					painter = painterResource(R.drawable.settings_about_library),
-					contentDescription = null
+					contentDescription = null,
+					tint = Color(0xFF00B8D4)
 				)
 			}
 		)
@@ -249,7 +257,8 @@ fun SettingsCategoryAbout(
 			leadingContent = {
 				Icon(
 					painter = painterResource(R.drawable.feature_settings_info),
-					contentDescription = null
+					contentDescription = null,
+					tint = Color(0xFF30D158)
 				)
 			}
 		)
@@ -275,7 +284,8 @@ fun SettingsCategoryAbout(
 			leadingContent = {
 				Icon(
 					painter = painterResource(R.drawable.settings_about_contributor),
-					contentDescription = null
+					contentDescription = null,
+					tint = Color(0xFFFF9F0A)
 				)
 			}
 		)

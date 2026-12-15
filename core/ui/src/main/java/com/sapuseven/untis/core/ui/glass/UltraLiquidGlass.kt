@@ -115,8 +115,8 @@ fun Modifier.ultraLiquidGlass(
 	val tintAlpha = remember(isDark, isOverlay, tintColor, frostFactor) {
 		when {
 			tintColor != null -> tintColor.alpha
-			isOverlay && isDark -> 0.54f + 0.18f * frostFactor
-			isOverlay -> 0.62f + 0.18f * frostFactor
+			isOverlay && isDark -> 0.42f + 0.16f * frostFactor
+			isOverlay -> 0.50f + 0.16f * frostFactor
 			isDark -> 0.22f + 0.22f * frostFactor
 			else -> 0.30f + 0.24f * frostFactor
 		}

@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -45,6 +46,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.sapuseven.untis.core.domain.timetable.classes
@@ -120,8 +122,10 @@ internal fun PeriodDetailsBottomSheet(
 		show = show && periods.isNotEmpty(),
 		onDismissRequest = onDismiss,
 		title = stringResource(id = R.string.feature_timetable_lesson_details),
+		insideMargin = DpSize(0.dp, 8.dp),
 		showEdgeBlur = false,
-		useGlass = false,
+		useGlass = true,
+		reactiveGlass = false,
 		endAction = {
 			IconButton(onClick = onDismiss) {
 				Icon(
@@ -169,6 +173,7 @@ internal fun PeriodDetailsBottomSheet(
 					modifier = Modifier
 						.fillMaxWidth()
 						.horizontalScroll(rememberScrollState())
+						.padding(horizontal = 24.dp)
 				) {
 					periods.forEachIndexed { idx, candidate ->
 						val selected = idx == pagerState.currentPage
@@ -205,38 +210,34 @@ internal fun PeriodDetailsBottomSheet(
 				}
 			}
 
-			UltraProgressiveBlurContainer(
+			HorizontalPager(
+				state = pagerState,
+				beyondViewportPageCount = 1,
+				contentPadding = PaddingValues(horizontal = 24.dp),
+				pageSpacing = 14.dp,
+				verticalAlignment = Alignment.Top,
 				modifier = Modifier
 					.fillMaxWidth()
 					.weight(1f, fill = false),
-				topBlurHeight = 22.dp,
-				bottomBlurHeight = 26.dp,
-			) {
-				HorizontalPager(
-					state = pagerState,
-					beyondViewportPageCount = 1,
-					verticalAlignment = Alignment.Top,
-					modifier = Modifier.fillMaxWidth(),
-				) { pageIndex ->
-					val period = periods.getOrNull(pageIndex) ?: return@HorizontalPager
-					PeriodDetailsPageContent(
-						period = period,
-						customHomeworks = customHomeworks,
-						completedHomeworkIds = completedHomeworkIds,
-						isLocallyCancelled = period.id in locallyCancelledPeriodIds,
-						isDark = isDark,
-						hasFooter = periods.size > 1,
-						onElementClick = onElementClick,
-						onOpenAttachments = { attachmentsDialog = it },
-						onOpenAddHomework = { subj, periodDate ->
-							addHomeworkContext = subj to periodDate
-						},
-						onToggleCustomHomework = onToggleCustomHomework,
-						onDeleteCustomHomework = onDeleteCustomHomework,
-						onToggleLocallyCancelled = { onTogglePeriodLocallyCancelled(period.id) },
-						onHideLesson = { onHidePeriod(period.id) },
-					)
-				}
+			) { pageIndex ->
+				val period = periods.getOrNull(pageIndex) ?: return@HorizontalPager
+				PeriodDetailsPageContent(
+					period = period,
+					customHomeworks = customHomeworks,
+					completedHomeworkIds = completedHomeworkIds,
+					isLocallyCancelled = period.id in locallyCancelledPeriodIds,
+					isDark = isDark,
+					hasFooter = periods.size > 1,
+					onElementClick = onElementClick,
+					onOpenAttachments = { attachmentsDialog = it },
+					onOpenAddHomework = { subj, periodDate ->
+						addHomeworkContext = subj to periodDate
+					},
+					onToggleCustomHomework = onToggleCustomHomework,
+					onDeleteCustomHomework = onDeleteCustomHomework,
+					onToggleLocallyCancelled = { onTogglePeriodLocallyCancelled(period.id) },
+					onHideLesson = { onHidePeriod(period.id) },
+				)
 			}
 
 			if (periods.size > 1) {
@@ -245,7 +246,7 @@ internal fun PeriodDetailsBottomSheet(
 					horizontalArrangement = Arrangement.SpaceBetween,
 					modifier = Modifier
 						.fillMaxWidth()
-						.padding(start = 8.dp, end = 8.dp, top = 2.dp, bottom = 16.dp)
+						.padding(start = 24.dp, end = 24.dp, top = 2.dp, bottom = 16.dp)
 				) {
 					Text(
 						text = stringResource(id = com.sapuseven.untis.core.ui.R.string.core_ui_swipe_between_lessons),
@@ -359,14 +360,24 @@ private fun PeriodDetailsPageContent(
 		}
 	}
 
-	Column(
-		verticalArrangement = Arrangement.spacedBy(12.dp),
+	val scrollState = rememberScrollState()
+	UltraProgressiveBlurContainer(
 		modifier = Modifier
 			.fillMaxWidth()
-			.verticalScroll(rememberScrollState())
-			.then(if (!hasFooter) Modifier.navigationBarsPadding() else Modifier)
-			.padding(top = 6.dp, bottom = 14.dp)
+			.heightIn(min = 220.dp),
+		topBlurHeight = 28.dp,
+		bottomBlurHeight = 32.dp,
+		showTopBlur = scrollState.canScrollBackward,
+		showBottomBlur = scrollState.canScrollForward,
 	) {
+		Column(
+			verticalArrangement = Arrangement.spacedBy(12.dp),
+			modifier = Modifier
+				.fillMaxWidth()
+				.verticalScroll(scrollState)
+				.then(if (!hasFooter) Modifier.navigationBarsPadding() else Modifier)
+				.padding(top = 6.dp, bottom = 16.dp)
+		) {
 		// Editorial Hero Card
 		UltraSurfaceCard(
 			cornerRadius = 16.dp,
@@ -878,6 +889,7 @@ private fun PeriodDetailsPageContent(
 				)
 			}
 		}
+	}
 	}
 }
 

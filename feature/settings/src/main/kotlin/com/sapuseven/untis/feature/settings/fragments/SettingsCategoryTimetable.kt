@@ -6,6 +6,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -38,7 +39,8 @@ fun SettingsCategoryTimetable(
 			leadingContent = {
 				Icon(
 					painter = painterResource(id = R.drawable.settings_account_personal),
-					contentDescription = null
+					contentDescription = null,
+					tint = Color(0xFF2F7CF6)
 				)
 			},
 			settingsDataSource = viewModel.userSettingsDataSource,
@@ -54,7 +56,8 @@ fun SettingsCategoryTimetable(
 			leadingContent = {
 				Icon(
 					painter = painterResource(id = R.drawable.settings_hide_timestamps),
-					contentDescription = null
+					contentDescription = null,
+					tint = Color(0xFFFF8A1F)
 				)
 			},
 			settingsDataSource = viewModel.userSettingsDataSource,
@@ -67,7 +70,8 @@ fun SettingsCategoryTimetable(
 			leadingContent = {
 				Icon(
 					painter = painterResource(id = R.drawable.settings_hide_cancelled),
-					contentDescription = null
+					contentDescription = null,
+					tint = Color(0xFFFF453A)
 				)
 			},
 			settingsDataSource = viewModel.userSettingsDataSource,
@@ -81,7 +85,8 @@ fun SettingsCategoryTimetable(
 			leadingContent = {
 				Icon(
 					painter = painterResource(id = R.drawable.settings_detect_irregular),
-					contentDescription = null
+					contentDescription = null,
+					tint = Color(0xFFAF52DE)
 				)
 			},
 			settingsDataSource = viewModel.userSettingsDataSource,
@@ -94,7 +99,8 @@ fun SettingsCategoryTimetable(
 			leadingContent = {
 				Icon(
 					painter = painterResource(id = R.drawable.settings_zoom_gesture),
-					contentDescription = null
+					contentDescription = null,
+					tint = Color(0xFF00B894)
 				)
 			},
 			settingsDataSource = viewModel.userSettingsDataSource,
@@ -107,7 +113,8 @@ fun SettingsCategoryTimetable(
 			leadingContent = {
 				Icon(
 					painter = painterResource(R.drawable.settings_zoom_level),
-					contentDescription = null
+					contentDescription = null,
+					tint = Color(0xFF0A84FF)
 				)
 			},
 			unit = "%",
@@ -143,7 +150,8 @@ fun SettingsCategoryTimetable(
 			leadingContent = {
 				Icon(
 					painter = painterResource(id = R.drawable.settings_timetable_range),
-					contentDescription = null
+					contentDescription = null,
+					tint = Color(0xFF30D158)
 				)
 			},
 			settingsDataSource = viewModel.userSettingsDataSource,
@@ -157,7 +165,8 @@ fun SettingsCategoryTimetable(
 			leadingContent = {
 				Icon(
 					painter = painterResource(id = R.drawable.settings_timetable_range_reset),
-					contentDescription = null
+					contentDescription = null,
+					tint = Color(0xFFFF6B35)
 				)
 			},
 			settingsDataSource = viewModel.userSettingsDataSource,
@@ -172,7 +181,8 @@ fun SettingsCategoryTimetable(
 			leadingContent = {
 				Icon(
 					painter = painterResource(R.drawable.settings_timetable_padding),
-					contentDescription = null
+					contentDescription = null,
+					tint = Color(0xFF5E5CE6)
 				)
 			},
 			unit = "dp",
@@ -186,7 +196,8 @@ fun SettingsCategoryTimetable(
 			leadingContent = {
 				Icon(
 					painter = painterResource(R.drawable.settings_timetable_rounded_corner),
-					contentDescription = null
+					contentDescription = null,
+					tint = Color(0xFFFF4F79)
 				)
 			},
 			unit = "dp",
@@ -202,7 +213,8 @@ fun SettingsCategoryTimetable(
 			leadingContent = {
 				Icon(
 					painter = painterResource(R.drawable.settings_timetable_align_center),
-					contentDescription = null
+					contentDescription = null,
+					tint = Color(0xFF00C7BE)
 				)
 			},
 			settingsDataSource = viewModel.userSettingsDataSource,
@@ -215,7 +227,8 @@ fun SettingsCategoryTimetable(
 			leadingContent = {
 				Icon(
 					painter = painterResource(R.drawable.settings_timetable_format_bold),
-					contentDescription = null
+					contentDescription = null,
+					tint = Color(0xFFFF9F0A)
 				)
 			},
 			settingsDataSource = viewModel.userSettingsDataSource,
@@ -228,7 +241,8 @@ fun SettingsCategoryTimetable(
 			leadingContent = {
 				Icon(
 					painter = painterResource(R.drawable.settings_timetable_font_size),
-					contentDescription = null
+					contentDescription = null,
+					tint = Color(0xFF32ADE6)
 				)
 			},
 			unit = "sp",
@@ -242,7 +256,8 @@ fun SettingsCategoryTimetable(
 			leadingContent = {
 				Icon(
 					painter = painterResource(R.drawable.settings_timetable_font_size),
-					contentDescription = null
+					contentDescription = null,
+					tint = Color(0xFFBF5AF2)
 				)
 			},
 			unit = "sp",
