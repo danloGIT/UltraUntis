@@ -342,6 +342,8 @@ internal fun createSubmenuEdgeBlurEffect(
 	heightPx: Float,
 	topBlurPx: Float,
 	bottomBlurPx: Float,
+	leftBlurPx: Float = 0f,
+	rightBlurPx: Float = 0f,
 	blurRadiusPx: Float,
 ): RenderEffect? {
 	if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return null
@@ -352,12 +354,21 @@ internal fun createSubmenuEdgeBlurEffect(
 
 	val safeTop = if (topBlurPx.isFinite()) topBlurPx.coerceAtLeast(0f) else 0f
 	val safeBottom = if (bottomBlurPx.isFinite()) bottomBlurPx.coerceAtLeast(0f) else 0f
-	val maxCombined = heightPx * 0.48f
-	val combined = safeTop + safeBottom
-	val scaleFactor = if (combined > maxCombined && combined > 0f) maxCombined / combined else 1f
-	val clampedTop = safeTop * scaleFactor
-	val clampedBottom = safeBottom * scaleFactor
-	if (clampedTop <= 0.5f && clampedBottom <= 0.5f) return null
+	val maxCombinedV = heightPx * 0.48f
+	val combinedV = safeTop + safeBottom
+	val scaleFactorV = if (combinedV > maxCombinedV && combinedV > 0f) maxCombinedV / combinedV else 1f
+	val clampedTop = safeTop * scaleFactorV
+	val clampedBottom = safeBottom * scaleFactorV
+
+	val safeLeft = if (leftBlurPx.isFinite()) leftBlurPx.coerceAtLeast(0f) else 0f
+	val safeRight = if (rightBlurPx.isFinite()) rightBlurPx.coerceAtLeast(0f) else 0f
+	val maxCombinedH = widthPx * 0.48f
+	val combinedH = safeLeft + safeRight
+	val scaleFactorH = if (combinedH > maxCombinedH && combinedH > 0f) maxCombinedH / combinedH else 1f
+	val clampedLeft = safeLeft * scaleFactorH
+	val clampedRight = safeRight * scaleFactorH
+
+	if (clampedTop <= 0.5f && clampedBottom <= 0.5f && clampedLeft <= 0.5f && clampedRight <= 0.5f) return null
 
 	val safeBlur = blurRadiusPx.coerceIn(3f, 24f)
 	return runCatching {
@@ -365,12 +376,16 @@ internal fun createSubmenuEdgeBlurEffect(
 			setFloatUniform("size", widthPx, heightPx)
 			setFloatUniform("topHeight", clampedTop)
 			setFloatUniform("bottomHeight", clampedBottom)
+			setFloatUniform("leftWidth", clampedLeft)
+			setFloatUniform("rightWidth", clampedRight)
 			setFloatUniform("maxRadius", safeBlur)
 		}
 		val shaderV = AndroidRuntimeShader(SubmenuEdgeBlurVShaderString).apply {
 			setFloatUniform("size", widthPx, heightPx)
 			setFloatUniform("topHeight", clampedTop)
 			setFloatUniform("bottomHeight", clampedBottom)
+			setFloatUniform("leftWidth", clampedLeft)
+			setFloatUniform("rightWidth", clampedRight)
 			setFloatUniform("maxRadius", safeBlur)
 		}
 		val passH = AndroidRenderEffect.createRuntimeShaderEffect(shaderH, "content")

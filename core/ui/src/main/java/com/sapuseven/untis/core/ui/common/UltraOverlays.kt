@@ -59,12 +59,14 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
@@ -121,6 +123,10 @@ fun UltraProgressiveBlurContainer(
 	bottomBlurHeight: Dp = 24.dp,
 	showTopBlur: Boolean = true,
 	showBottomBlur: Boolean = true,
+	startBlurWidth: Dp = 0.dp,
+	endBlurWidth: Dp = 0.dp,
+	showStartBlur: Boolean = false,
+	showEndBlur: Boolean = false,
 	content: @Composable () -> Unit,
 ) {
 	val glassConfig = LocalLiquidGlassConfig.current
@@ -136,18 +142,25 @@ fun UltraProgressiveBlurContainer(
 	}
 
 	val density = LocalDensity.current
+	val isLtr = LocalLayoutDirection.current == LayoutDirection.Ltr
 	var containerWidthPx by remember { mutableFloatStateOf(0f) }
 	var containerHeightPx by remember { mutableFloatStateOf(0f) }
 	val edgeBlurPx = with(density) { (glassConfig.dynamicBlurDp * 0.75f).coerceIn(4f, 18f).dp.toPx() }
 	val topPx = if (showTopBlur) with(density) { topBlurHeight.toPx() } else 0f
 	val bottomPx = if (showBottomBlur) with(density) { bottomBlurHeight.toPx() } else 0f
-	val edgeEffect = remember(containerWidthPx, containerHeightPx, topPx, bottomPx, edgeBlurPx, enableEdgeBlur) {
-		if (enableEdgeBlur && (topPx > 0.5f || bottomPx > 0.5f)) {
+	val startPx = if (showStartBlur) with(density) { startBlurWidth.toPx() } else 0f
+	val endPx = if (showEndBlur) with(density) { endBlurWidth.toPx() } else 0f
+	val leftPx = if (isLtr) startPx else endPx
+	val rightPx = if (isLtr) endPx else startPx
+	val edgeEffect = remember(containerWidthPx, containerHeightPx, topPx, bottomPx, leftPx, rightPx, edgeBlurPx, enableEdgeBlur) {
+		if (enableEdgeBlur && (topPx > 0.5f || bottomPx > 0.5f || leftPx > 0.5f || rightPx > 0.5f)) {
 			createSubmenuEdgeBlurEffect(
 				widthPx = containerWidthPx,
 				heightPx = containerHeightPx,
 				topBlurPx = topPx,
 				bottomBlurPx = bottomPx,
+				leftBlurPx = leftPx,
+				rightBlurPx = rightPx,
 				blurRadiusPx = edgeBlurPx,
 			)
 		} else {
@@ -162,6 +175,7 @@ fun UltraProgressiveBlurContainer(
 				containerHeightPx = it.height.toFloat()
 			}
 			.graphicsLayer {
+				clip = true
 				if (edgeEffect != null) {
 					renderEffect = edgeEffect
 					compositingStrategy = CompositingStrategy.Offscreen

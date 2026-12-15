@@ -167,21 +167,33 @@ uniform shader content;
 uniform float2 size;
 uniform float topHeight;
 uniform float bottomHeight;
+uniform float leftWidth;
+uniform float rightWidth;
 uniform float maxRadius;
 
-float edgeFactor(float y, float h, float topH, float botH) {
-    float topT = (topH > 1.0) ? clamp(1.0 - y / topH, 0.0, 1.0) : 0.0;
-    float botT = (botH > 1.0) ? clamp(1.0 - (h - y) / botH, 0.0, 1.0) : 0.0;
-    float raw = max(topT, botT);
+half4 safeSample(float2 p, float2 sz) {
+    if (p.x < 0.0 || p.x > sz.x || p.y < 0.0 || p.y > sz.y) {
+        return half4(0.0);
+    }
+    return content.eval(p);
+}
+
+float edgeFactor(float2 p, float2 sz, float topH, float botH, float leftW, float rightW) {
+    float topT = (topH > 1.0) ? clamp(1.0 - p.y / topH, 0.0, 1.0) : 0.0;
+    float botT = (botH > 1.0) ? clamp(1.0 - (sz.y - p.y) / botH, 0.0, 1.0) : 0.0;
+    float leftT = (leftW > 1.0) ? clamp(1.0 - p.x / leftW, 0.0, 1.0) : 0.0;
+    float rightT = (rightW > 1.0) ? clamp(1.0 - (sz.x - p.x) / rightW, 0.0, 1.0) : 0.0;
+    float raw = max(max(topT, botT), max(leftT, rightT));
     return raw * raw * raw * (raw * (raw * 6.0 - 15.0) + 10.0);
 }
 
 half4 main(float2 coord) {
-    float2 minC = float2(0.5);
-    float2 maxC = max(size - float2(0.5), float2(1.0));
-    float s = edgeFactor(coord.y, size.y, topHeight, bottomHeight);
+    if (coord.x < 0.0 || coord.x > size.x || coord.y < 0.0 || coord.y > size.y) {
+        return half4(0.0);
+    }
+    float s = edgeFactor(coord, size, topHeight, bottomHeight, leftWidth, rightWidth);
     if (s <= 0.001) {
-        return content.eval(clamp(coord, minC, maxC));
+        return safeSample(coord, size);
     }
 
     float radius = maxRadius * s;
@@ -194,7 +206,7 @@ half4 main(float2 coord) {
     for (int i = -8; i <= 8; i++) {
         float d = float(i) * tapStep;
         float w = exp(-(d * d) * invTwoSigmaSq);
-        acc += float4(content.eval(clamp(coord + float2(d, 0.0), minC, maxC))) * w;
+        acc += float4(safeSample(coord + float2(d, 0.0), size)) * w;
         weightSum += w;
     }
     return half4(acc / max(weightSum, 0.001));
@@ -206,21 +218,33 @@ uniform shader content;
 uniform float2 size;
 uniform float topHeight;
 uniform float bottomHeight;
+uniform float leftWidth;
+uniform float rightWidth;
 uniform float maxRadius;
 
-float edgeFactor(float y, float h, float topH, float botH) {
-    float topT = (topH > 1.0) ? clamp(1.0 - y / topH, 0.0, 1.0) : 0.0;
-    float botT = (botH > 1.0) ? clamp(1.0 - (h - y) / botH, 0.0, 1.0) : 0.0;
-    float raw = max(topT, botT);
+half4 safeSample(float2 p, float2 sz) {
+    if (p.x < 0.0 || p.x > sz.x || p.y < 0.0 || p.y > sz.y) {
+        return half4(0.0);
+    }
+    return content.eval(p);
+}
+
+float edgeFactor(float2 p, float2 sz, float topH, float botH, float leftW, float rightW) {
+    float topT = (topH > 1.0) ? clamp(1.0 - p.y / topH, 0.0, 1.0) : 0.0;
+    float botT = (botH > 1.0) ? clamp(1.0 - (sz.y - p.y) / botH, 0.0, 1.0) : 0.0;
+    float leftT = (leftW > 1.0) ? clamp(1.0 - p.x / leftW, 0.0, 1.0) : 0.0;
+    float rightT = (rightW > 1.0) ? clamp(1.0 - (sz.x - p.x) / rightW, 0.0, 1.0) : 0.0;
+    float raw = max(max(topT, botT), max(leftT, rightT));
     return raw * raw * raw * (raw * (raw * 6.0 - 15.0) + 10.0);
 }
 
 half4 main(float2 coord) {
-    float2 minC = float2(0.5);
-    float2 maxC = max(size - float2(0.5), float2(1.0));
-    float s = edgeFactor(coord.y, size.y, topHeight, bottomHeight);
+    if (coord.x < 0.0 || coord.x > size.x || coord.y < 0.0 || coord.y > size.y) {
+        return half4(0.0);
+    }
+    float s = edgeFactor(coord, size, topHeight, bottomHeight, leftWidth, rightWidth);
     if (s <= 0.001) {
-        return content.eval(clamp(coord, minC, maxC));
+        return safeSample(coord, size);
     }
 
     float radius = maxRadius * s;
@@ -233,7 +257,7 @@ half4 main(float2 coord) {
     for (int i = -8; i <= 8; i++) {
         float d = float(i) * tapStep;
         float w = exp(-(d * d) * invTwoSigmaSq);
-        acc += float4(content.eval(clamp(coord + float2(0.0, d), minC, maxC))) * w;
+        acc += float4(safeSample(coord + float2(0.0, d), size)) * w;
         weightSum += w;
     }
     float4 blurred = acc / max(weightSum, 0.001);

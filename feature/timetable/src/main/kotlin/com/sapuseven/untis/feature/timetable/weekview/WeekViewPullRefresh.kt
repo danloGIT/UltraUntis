@@ -194,7 +194,8 @@ fun WeekViewPullRefreshIndicator(
 			.background(backgroundColor)
 	) {
 		Row(
-			Modifier
+			verticalAlignment = Alignment.CenterVertically,
+			modifier = Modifier
 				.align(Alignment.Center)
 				.alpha(
 					when {
@@ -203,14 +204,15 @@ fun WeekViewPullRefreshIndicator(
 						else -> (state.distanceFraction - .2f).coerceIn(0f, 1f)
 					}
 				)
-				.requiredHeight(IntrinsicSize.Max)
 		) {
 			if (!refreshing || collapsing) {
 				Icon(
 					imageVector = MiuixIcons.Glass.Refresh,
 					contentDescription = "Refresh",
 					tint = contentColor,
-					modifier = Modifier.rotate(iconRotation)
+					modifier = Modifier
+						.size(18.dp)
+						.rotate(iconRotation)
 				)
 			} else {
 				SmallCircularProgressIndicator(color = contentColor)

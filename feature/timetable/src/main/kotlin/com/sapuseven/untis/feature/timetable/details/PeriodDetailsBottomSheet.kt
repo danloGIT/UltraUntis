@@ -210,34 +210,44 @@ internal fun PeriodDetailsBottomSheet(
 				}
 			}
 
-			HorizontalPager(
-				state = pagerState,
-				beyondViewportPageCount = 1,
-				contentPadding = PaddingValues(horizontal = 24.dp),
-				pageSpacing = 14.dp,
-				verticalAlignment = Alignment.Top,
+			UltraProgressiveBlurContainer(
 				modifier = Modifier
 					.fillMaxWidth()
 					.weight(1f, fill = false),
-			) { pageIndex ->
-				val period = periods.getOrNull(pageIndex) ?: return@HorizontalPager
-				PeriodDetailsPageContent(
-					period = period,
-					customHomeworks = customHomeworks,
-					completedHomeworkIds = completedHomeworkIds,
-					isLocallyCancelled = period.id in locallyCancelledPeriodIds,
-					isDark = isDark,
-					hasFooter = periods.size > 1,
-					onElementClick = onElementClick,
-					onOpenAttachments = { attachmentsDialog = it },
-					onOpenAddHomework = { subj, periodDate ->
-						addHomeworkContext = subj to periodDate
-					},
-					onToggleCustomHomework = onToggleCustomHomework,
-					onDeleteCustomHomework = onDeleteCustomHomework,
-					onToggleLocallyCancelled = { onTogglePeriodLocallyCancelled(period.id) },
-					onHideLesson = { onHidePeriod(period.id) },
-				)
+				showTopBlur = false,
+				showBottomBlur = false,
+				startBlurWidth = 22.dp,
+				endBlurWidth = 22.dp,
+				showStartBlur = periods.size > 1,
+				showEndBlur = periods.size > 1,
+			) {
+				HorizontalPager(
+					state = pagerState,
+					beyondViewportPageCount = 1,
+					contentPadding = PaddingValues(horizontal = 24.dp),
+					pageSpacing = 28.dp,
+					verticalAlignment = Alignment.Top,
+					modifier = Modifier.fillMaxWidth(),
+				) { pageIndex ->
+					val period = periods.getOrNull(pageIndex) ?: return@HorizontalPager
+					PeriodDetailsPageContent(
+						period = period,
+						customHomeworks = customHomeworks,
+						completedHomeworkIds = completedHomeworkIds,
+						isLocallyCancelled = period.id in locallyCancelledPeriodIds,
+						isDark = isDark,
+						hasFooter = periods.size > 1,
+						onElementClick = onElementClick,
+						onOpenAttachments = { attachmentsDialog = it },
+						onOpenAddHomework = { subj, periodDate ->
+							addHomeworkContext = subj to periodDate
+						},
+						onToggleCustomHomework = onToggleCustomHomework,
+						onDeleteCustomHomework = onDeleteCustomHomework,
+						onToggleLocallyCancelled = { onTogglePeriodLocallyCancelled(period.id) },
+						onHideLesson = { onHidePeriod(period.id) },
+					)
+				}
 			}
 
 			if (periods.size > 1) {
