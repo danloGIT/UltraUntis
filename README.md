@@ -44,7 +44,7 @@ The official Untis app is slow, clunky, barebones on animations, barely customiz
 
 ## Roadmap
 
-- **`v1.0.4`** *(Dec. 18)*: Fixes for automatic lesson alarms and better in-app stability testing tools.
+- **`v1.0.7`** *(Dec. 29)*: Info Center fixes, and small Animation overhaul (Most of the things have been adressed in previous versions).
 - **`v1.1.0`** *(Q1 2027)*: Glow and cross-out thickness settings, local rules to hide/ignore lessons, pinch-to-zoom day counts, custom lesson renaming, and local cancellation detection via notifications.
 - **`v2.0.0`** *(Alpha: Q1 2027 · Stable: Q2 2027)*: Public transit integration (starting with VVS), reworked Settings & Info Center Plus, home screen widgets, older Android support, and an addon system (AddStore).
 
