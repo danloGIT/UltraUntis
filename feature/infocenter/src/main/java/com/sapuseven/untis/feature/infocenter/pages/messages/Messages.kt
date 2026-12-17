@@ -296,7 +296,7 @@ fun InfoCenterMessages(viewModel: InfoCenterViewModel = hiltViewModel()) {
 						}
 
 						items(state.errors) {
-							InfoCenterError(it)
+							InfoCenterError(it, onRetry = viewModel::refreshAll)
 						}
 
 						if (displayMessages.isEmpty()) {

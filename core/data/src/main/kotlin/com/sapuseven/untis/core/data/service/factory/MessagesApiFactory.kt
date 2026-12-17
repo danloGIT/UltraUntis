@@ -24,4 +24,8 @@ class MessagesApiFactory @Inject constructor(
 			}
 		}
 	}
+
+	fun invalidate(userId: Long) {
+		cache.remove(userId)
+	}
 }

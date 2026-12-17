@@ -60,6 +60,21 @@ class MessagesWriteClient @Inject constructor(
 		}
 	}
 
+	private fun invalidateClient(userId: Long) {
+		clients.remove(userId)
+	}
+
+	private suspend fun executeWithAuthRetry(
+		user: User,
+		block: suspend (HttpClient) -> HttpResponse,
+	): HttpResponse {
+		val first = block(clientFor(user))
+		if (first.status != HttpStatusCode.Unauthorized) return first
+		tokenProvider.invalidateToken(user.id)
+		invalidateClient(user.id)
+		return block(clientFor(user))
+	}
+
 	private fun restBaseUrl(user: User): String = user.school.api.rest.trimEnd('/')
 
 	suspend fun sendMessage(
@@ -88,20 +103,24 @@ class MessagesWriteClient @Inject constructor(
 		)
 
 		if (attachments.isEmpty()) {
-			val response = clientFor(user).post(endpoint) {
-				contentType(ContentType.Application.Json)
-				setBody(json.encodeToString(SendMessageRequest.serializer(), payload))
+			val response = executeWithAuthRetry(user) { client ->
+				client.post(endpoint) {
+					contentType(ContentType.Application.Json)
+					setBody(json.encodeToString(SendMessageRequest.serializer(), payload))
+				}
 			}
 			return@runSuspendCatching parseMessageResponse(response, baseUrl)
 		}
 
 		val payloadJson = json.encodeToString(SendMessageRequest.serializer(), payload)
-		val multipartResponse = postMultipartMessage(
-			client = clientFor(user),
-			endpoint = endpoint,
-			messageJson = payloadJson,
-			attachments = attachments,
-		)
+		val multipartResponse = executeWithAuthRetry(user) { client ->
+			postMultipartMessage(
+				client = client,
+				endpoint = endpoint,
+				messageJson = payloadJson,
+				attachments = attachments,
+			)
+		}
 		if (multipartResponse.status.isSuccess()) {
 			return@runSuspendCatching parseMessageResponse(multipartResponse, baseUrl)
 		}
@@ -112,9 +131,11 @@ class MessagesWriteClient @Inject constructor(
 			val uploaded = uploadAttachments(clientFor(user), baseUrl, attachments)
 			if (uploaded.isNotEmpty()) {
 				val payloadWithStorage = payload.copy(storageAttachments = uploaded)
-				val fallbackResponse = clientFor(user).post(endpoint) {
-					contentType(ContentType.Application.Json)
-					setBody(json.encodeToString(SendMessageRequest.serializer(), payloadWithStorage))
+				val fallbackResponse = executeWithAuthRetry(user) { client ->
+					client.post(endpoint) {
+						contentType(ContentType.Application.Json)
+						setBody(json.encodeToString(SendMessageRequest.serializer(), payloadWithStorage))
+					}
 				}
 				return@runSuspendCatching parseMessageResponse(fallbackResponse, baseUrl)
 			}
@@ -137,20 +158,24 @@ class MessagesWriteClient @Inject constructor(
 		val payload = ReplyMessageRequest(content = cleanContent.ifEmpty { " " })
 
 		if (attachments.isEmpty()) {
-			val response = clientFor(user).post(endpoint) {
-				contentType(ContentType.Application.Json)
-				setBody(json.encodeToString(ReplyMessageRequest.serializer(), payload))
+			val response = executeWithAuthRetry(user) { client ->
+				client.post(endpoint) {
+					contentType(ContentType.Application.Json)
+					setBody(json.encodeToString(ReplyMessageRequest.serializer(), payload))
+				}
 			}
 			return@runSuspendCatching parseMessageResponse(response, baseUrl)
 		}
 
 		val payloadJson = json.encodeToString(ReplyMessageRequest.serializer(), payload)
-		val multipartResponse = postMultipartMessage(
-			client = clientFor(user),
-			endpoint = endpoint,
-			messageJson = payloadJson,
-			attachments = attachments,
-		)
+		val multipartResponse = executeWithAuthRetry(user) { client ->
+			postMultipartMessage(
+				client = client,
+				endpoint = endpoint,
+				messageJson = payloadJson,
+				attachments = attachments,
+			)
+		}
 		if (multipartResponse.status.isSuccess()) {
 			return@runSuspendCatching parseMessageResponse(multipartResponse, baseUrl)
 		}
@@ -161,9 +186,11 @@ class MessagesWriteClient @Inject constructor(
 			val uploaded = uploadAttachments(clientFor(user), baseUrl, attachments)
 			if (uploaded.isNotEmpty()) {
 				val payloadWithStorage = payload.copy(storageAttachments = uploaded)
-				val fallbackResponse = clientFor(user).post(endpoint) {
-					contentType(ContentType.Application.Json)
-					setBody(json.encodeToString(ReplyMessageRequest.serializer(), payloadWithStorage))
+				val fallbackResponse = executeWithAuthRetry(user) { client ->
+					client.post(endpoint) {
+						contentType(ContentType.Application.Json)
+						setBody(json.encodeToString(ReplyMessageRequest.serializer(), payloadWithStorage))
+					}
 				}
 				return@runSuspendCatching parseMessageResponse(fallbackResponse, baseUrl)
 			}
@@ -176,7 +203,9 @@ class MessagesWriteClient @Inject constructor(
 		user: User,
 		messageId: Long,
 	): Result<Unit> = runSuspendCatching {
-		val response = clientFor(user).delete("${restBaseUrl(user)}/view/v1/messages/$messageId")
+		val response = executeWithAuthRetry(user) { client ->
+			client.delete("${restBaseUrl(user)}/view/v1/messages/$messageId")
+		}
 		if (!response.status.isSuccess()) {
 			throw IllegalStateException(extractErrorMessage(response))
 		}
@@ -191,11 +220,12 @@ class MessagesWriteClient @Inject constructor(
 		val candidates = buildDownloadCandidates(attachment, baseUrl)
 		require(candidates.isNotEmpty()) { "Attachment has no downloadable URL" }
 
-		val client = clientFor(user)
 		var lastErrorResponse: HttpResponse? = null
 
 		for ((index, candidateUrl) in candidates.withIndex()) {
-			val response = client.get(candidateUrl)
+			val response = executeWithAuthRetry(user) { client ->
+				client.get(candidateUrl)
+			}
 			if (response.status.isSuccess()) {
 				val bytes = response.readRawBytes()
 				val headerFileName = extractFilenameFromContentDisposition(

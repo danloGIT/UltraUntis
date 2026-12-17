@@ -28,6 +28,7 @@ import com.sapuseven.untis.feature.infocenter.pages.messages.Message
 import com.sapuseven.untis.feature.infocenter.pages.messages.MessageDetailsState
 import com.sapuseven.untis.feature.infocenter.pages.messages.MessagesUiState
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -35,6 +36,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onStart
@@ -123,24 +125,36 @@ class InfoCenterViewModel @Inject constructor(
 		Triple(user, folder, refreshCount > 0)
 	}.flatMapLatest { (user, folder, force) ->
 		if (folder == MessageFolder.SENT) {
-			getDirectMessages.sent(user, forceRefresh = force).map { sent ->
-				MessagesUiState.Success(
-					errors = listOfNotNull(sent.exceptionOrNull()),
-					messages = sent.getOrDefault(emptyList()).map(Message::Direct),
-					folder = MessageFolder.SENT,
-				)
-			}
+			getDirectMessages.sent(user, forceRefresh = force)
+				.keepLastSuccessWithError()
+				.map { (sent, err) ->
+					MessagesUiState.Success(
+						errors = listOfNotNull(err),
+						messages = sent?.getOrDefault(emptyList()).orEmpty().map(Message::Direct),
+						folder = MessageFolder.SENT,
+					)
+				}
 		} else {
 			combine(
-				getMessagesOfDay(user),
-				getDirectMessages(user, forceRefresh = force),
+				getMessagesOfDay(user)
+					.keepLastSuccessWithError()
+					.map<Pair<Result<List<com.sapuseven.untis.core.model.messages.MessageOfDay>>?, Throwable?>, Pair<Result<List<com.sapuseven.untis.core.model.messages.MessageOfDay>>?, Throwable?>?> { it }
+					.onStart { emit(null) },
+				getDirectMessages(user, forceRefresh = force)
+					.keepLastSuccessWithError()
+					.map<Pair<Result<List<com.sapuseven.untis.core.model.messages.DirectMessage>>?, Throwable?>, Pair<Result<List<com.sapuseven.untis.core.model.messages.DirectMessage>>?, Throwable?>?> { it }
+					.onStart { emit(null) },
 			) { day, direct ->
-				MessagesUiState.Success(
-					errors = listOfNotNull(day.exceptionOrNull(), direct.exceptionOrNull()),
-					messages = day.getOrDefault(emptyList()).map(Message::Day) +
-						direct.getOrDefault(emptyList()).map(Message::Direct),
-					folder = MessageFolder.INBOX,
-				)
+				if (day == null && direct == null) {
+					MessagesUiState.Loading
+				} else {
+					MessagesUiState.Success(
+						errors = listOfNotNull(day?.second, direct?.second),
+						messages = day?.first?.getOrDefault(emptyList()).orEmpty().map(Message::Day) +
+							direct?.first?.getOrDefault(emptyList()).orEmpty().map(Message::Direct),
+						folder = MessageFolder.INBOX,
+					)
+				}
 			}
 		}
 	}.stateIn(
@@ -170,11 +184,20 @@ class InfoCenterViewModel @Inject constructor(
 										fullDirectMessage = direct,
 									)
 								},
-								onFailure = {
-									MessageDetailsState.Error(
-										message,
-										it.message ?: "Unknown error"
-									)
+								onFailure = { error ->
+									val fallbackDirect = (message as? Message.Direct)?.directMessage
+									if (!message.content.isNullOrBlank()) {
+										MessageDetailsState.Success(
+											message = message,
+											fullContent = message.content,
+											fullDirectMessage = fallbackDirect,
+										)
+									} else {
+										MessageDetailsState.Error(
+											message,
+											error.message ?: "Unknown error"
+										)
+									}
 								}
 							)
 						}
@@ -196,10 +219,32 @@ class InfoCenterViewModel @Inject constructor(
 			initialValue = MessagesUiState.Loading
 		)
 
-	val eventsState = currentUser
-		.filterNotNull()
+	val eventsState = combine(
+		currentUser.filterNotNull(),
+		_refreshTrigger,
+	) { user, _ -> user }
 		.flatMapLatest { user ->
-			combine(getExams(user), getHomework(user), EventsUiState::Success)
+			combine(
+				getExams(user)
+					.keepLastSuccessResult()
+					.map<Result<List<com.sapuseven.untis.core.model.timetable.Exam>>, Result<List<com.sapuseven.untis.core.model.timetable.Exam>>?> { it }
+					.onStart { emit(null) },
+				getHomework(user)
+					.keepLastSuccessResult()
+					.map<Result<List<com.sapuseven.untis.core.model.timetable.Homework>>, Result<List<com.sapuseven.untis.core.model.timetable.Homework>>?> { it }
+					.onStart { emit(null) },
+			) { exams, homework ->
+				if (exams == null && homework == null) {
+					EventsUiState.Loading
+				} else {
+					EventsUiState.Success(
+						exams = exams ?: Result.success(emptyList()),
+						homework = homework ?: Result.success(emptyList()),
+						examsLoading = exams == null,
+						homeworkLoading = homework == null,
+					)
+				}
+			}
 		}.stateIn(
 			scope = viewModelScope,
 			started = SharingStarted.WhileSubscribed(5_000),
@@ -217,11 +262,18 @@ class InfoCenterViewModel @Inject constructor(
 			initialValue = HomeworkStats(),
 		)
 
-	val absencesState = shouldShowAbsences
+	val absencesState = combine(
+		shouldShowAbsences,
+		_refreshTrigger,
+	) { hasRight, _ -> hasRight }
 		.flatMapLatest { hasRight ->
 			if (!hasRight) flowOf(AbsencesUiState.Hidden)
 			else currentUser.filterNotNull().flatMapLatest { user ->
-				combine(getAbsences(user), getExcuses(user), AbsencesUiState::Success)
+				combine(
+					getAbsences(user).keepLastSuccessResult(),
+					getExcuses(user),
+					AbsencesUiState::Success,
+				)
 			}
 		}.stateIn(
 			scope = viewModelScope,
@@ -229,17 +281,44 @@ class InfoCenterViewModel @Inject constructor(
 			initialValue = AbsencesUiState.Loading
 		)
 
-	val officeHoursState = shouldShowOfficeHours
+	val officeHoursState = combine(
+		shouldShowOfficeHours,
+		_refreshTrigger,
+	) { hasRight, _ -> hasRight }
 		.flatMapLatest { hasRight ->
 			if (!hasRight) flowOf(OfficeHoursUiState.Hidden)
 			else currentUser.filterNotNull().flatMapLatest { user ->
-				getOfficeHours(user).map { OfficeHoursUiState.Success(it) }
+				getOfficeHours(user).keepLastSuccessResult().map { OfficeHoursUiState.Success(it) }
 			}
 		}.stateIn(
 			scope = viewModelScope,
 			started = SharingStarted.WhileSubscribed(5_000),
 			initialValue = OfficeHoursUiState.Loading
 		)
+
+	private fun <T> Flow<Result<T>>.keepLastSuccessResult(): Flow<Result<T>> = flow {
+		var lastSuccess: Result<T>? = null
+		collect { result ->
+			if (result.isSuccess) {
+				lastSuccess = result
+				emit(result)
+			} else {
+				emit(lastSuccess ?: result)
+			}
+		}
+	}
+
+	private fun <T> Flow<Result<T>>.keepLastSuccessWithError(): Flow<Pair<Result<T>?, Throwable?>> = flow {
+		var lastSuccess: Result<T>? = null
+		collect { result ->
+			if (result.isSuccess) {
+				lastSuccess = result
+				emit(result to null)
+			} else {
+				emit(lastSuccess to result.exceptionOrNull())
+			}
+		}
+	}
 
 	fun selectMessageFolder(folder: MessageFolder) {
 		_selectedMessage.value = null
@@ -248,6 +327,13 @@ class InfoCenterViewModel @Inject constructor(
 
 	fun refreshMessages() {
 		_refreshTrigger.value++
+	}
+
+	fun refreshAll() {
+		_refreshTrigger.value++
+		if (_selectedMessage.value != null) {
+			_detailsRefreshTrigger.value++
+		}
 	}
 
 	fun loadComposerMetadata() = viewModelScope.launch {

@@ -37,6 +37,12 @@ class TokenProviderImpl @Inject constructor(
 			refreshed
 		}
 
+	override suspend fun invalidateToken(userId: Long) {
+		mutex.withLock {
+			tokens.remove(userId)
+		}
+	}
+
 	private suspend fun loadToken(user: User) = runCatching {
 		api.getAuthToken(user.school.api.jsonRpc, user.credentials?.user, user.credentials?.key)
 	}

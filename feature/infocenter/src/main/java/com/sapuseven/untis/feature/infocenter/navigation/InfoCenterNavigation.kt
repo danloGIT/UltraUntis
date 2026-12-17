@@ -83,7 +83,7 @@ fun NavGraphBuilder.infoCenterScreen(
 	}
 }
 
-internal fun NavGraphBuilder.infoCenterPages() {
+internal fun NavGraphBuilder.infoCenterPages(sharedViewModel: InfoCenterViewModel? = null) {
 	val pages = listOf(
 		InfoCenterRoute.Messages,
 		InfoCenterRoute.Events,
@@ -103,7 +103,7 @@ internal fun NavGraphBuilder.infoCenterPages() {
 		enterTransition = { slideIntoContainer(slideDirection()) },
 		exitTransition = { slideOutOfContainer(slideDirection()) },
 	) {
-		val viewModel = hiltViewModel<InfoCenterViewModel>()
+		val viewModel = sharedViewModel ?: hiltViewModel<InfoCenterViewModel>()
 		InfoCenterMessages(viewModel)
 	}
 
@@ -111,7 +111,7 @@ internal fun NavGraphBuilder.infoCenterPages() {
 		enterTransition = { slideIntoContainer(slideDirection()) },
 		exitTransition = { slideOutOfContainer(slideDirection()) },
 	) {
-		val viewModel = hiltViewModel<InfoCenterViewModel>()
+		val viewModel = sharedViewModel ?: hiltViewModel<InfoCenterViewModel>()
 		val state by viewModel.eventsState.collectAsStateWithLifecycle()
 		val subjects by viewModel.subjects.collectAsStateWithLifecycle()
 		val homeworkStats by viewModel.homeworkStats.collectAsStateWithLifecycle()
@@ -122,6 +122,7 @@ internal fun NavGraphBuilder.infoCenterPages() {
 			onAddCustomHomework = viewModel::addCustomHomework,
 			onToggleCustomHomework = viewModel::toggleCustomHomework,
 			onDeleteCustomHomework = viewModel::deleteCustomHomework,
+			onRetry = viewModel::refreshAll,
 		)
 	}
 
@@ -129,18 +130,18 @@ internal fun NavGraphBuilder.infoCenterPages() {
 		enterTransition = { slideIntoContainer(slideDirection()) },
 		exitTransition = { slideOutOfContainer(slideDirection()) },
 	) {
-		val viewModel = hiltViewModel<InfoCenterViewModel>()
+		val viewModel = sharedViewModel ?: hiltViewModel<InfoCenterViewModel>()
 		val state by viewModel.absencesState.collectAsStateWithLifecycle()
-		InfoCenterAbsences(state)
+		InfoCenterAbsences(state, onRetry = viewModel::refreshAll)
 	}
 
 	composable<InfoCenterRoute.OfficeHours>(
 		enterTransition = { slideIntoContainer(slideDirection()) },
 		exitTransition = { slideOutOfContainer(slideDirection()) },
 	) {
-		val viewModel = hiltViewModel<InfoCenterViewModel>()
+		val viewModel = sharedViewModel ?: hiltViewModel<InfoCenterViewModel>()
 		val state by viewModel.officeHoursState.collectAsStateWithLifecycle()
-		InfoCenterOfficeHours(state)
+		InfoCenterOfficeHours(state, onRetry = viewModel::refreshAll)
 	}
 }
 

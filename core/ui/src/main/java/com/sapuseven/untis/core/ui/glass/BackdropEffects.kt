@@ -373,10 +373,6 @@ internal fun createSubmenuEdgeBlurEffect(
 	leftBlurPx: Float = 0f,
 	rightBlurPx: Float = 0f,
 	blurRadiusPx: Float,
-	topLeftCornerPx: Float = 0f,
-	topRightCornerPx: Float = 0f,
-	bottomRightCornerPx: Float = 0f,
-	bottomLeftCornerPx: Float = 0f,
 	renderScale: Float = 1.0f,
 	shaderHolder: SubmenuEdgeBlurShaderHolder? = null,
 ): RenderEffect? {
@@ -404,12 +400,6 @@ internal fun createSubmenuEdgeBlurEffect(
 
 	if (clampedTop <= 0.5f && clampedBottom <= 0.5f && clampedLeft <= 0.5f && clampedRight <= 0.5f) return null
 
-	val maxCornerPx = (minOf(widthPx, heightPx) * 0.5f).coerceAtLeast(0f)
-	val tlCorner = sanitizeRadius(topLeftCornerPx, maxCornerPx)
-	val trCorner = sanitizeRadius(topRightCornerPx, maxCornerPx)
-	val brCorner = sanitizeRadius(bottomRightCornerPx, maxCornerPx)
-	val blCorner = sanitizeRadius(bottomLeftCornerPx, maxCornerPx)
-
 	val maxBlurCap = if (renderScale >= 0.80f) 42f else 24f
 	val safeBlur = blurRadiusPx.coerceIn(3f, maxBlurCap)
 	return runCatching {
@@ -419,7 +409,6 @@ internal fun createSubmenuEdgeBlurEffect(
 			setFloatUniform("bottomHeight", clampedBottom)
 			setFloatUniform("leftWidth", clampedLeft)
 			setFloatUniform("rightWidth", clampedRight)
-			setFloatUniform("cornerRadii", tlCorner, trCorner, brCorner, blCorner)
 			setFloatUniform("maxRadius", safeBlur)
 		}
 		val shaderV = (shaderHolder?.obtainV() ?: AndroidRuntimeShader(SubmenuEdgeBlurVShaderString)).apply {
@@ -428,7 +417,6 @@ internal fun createSubmenuEdgeBlurEffect(
 			setFloatUniform("bottomHeight", clampedBottom)
 			setFloatUniform("leftWidth", clampedLeft)
 			setFloatUniform("rightWidth", clampedRight)
-			setFloatUniform("cornerRadii", tlCorner, trCorner, brCorner, blCorner)
 			setFloatUniform("maxRadius", safeBlur)
 		}
 		val passH = AndroidRenderEffect.createRuntimeShaderEffect(shaderH, "content")

@@ -111,6 +111,7 @@ fun InfoCenterEvents(
 	onAddCustomHomework: (subject: Element?, endDate: LocalDate, text: String) -> Unit = { _, _, _ -> },
 	onToggleCustomHomework: (homeworkId: Long, completed: Boolean) -> Unit = { _, _ -> },
 	onDeleteCustomHomework: (homeworkId: Long) -> Unit = {},
+	onRetry: () -> Unit = {},
 ) {
 	val infoPadding = LocalInfoCenterContentPadding.current
 	val scrollBehavior = LocalInfoCenterScrollBehavior.current
@@ -178,38 +179,42 @@ fun InfoCenterEvents(
 			when (state) {
 				EventsUiState.Loading -> item { InfoCenterLoading() }
 				is EventsUiState.Success -> {
-					state.exams.fold(
-						onSuccess = { examsList ->
-							if (state.isExamsEmpty) {
-								item {
-									Text(
-										text = stringResource(R.string.feature_infocenter_exams_empty),
-										style = MiuixTheme.textStyles.body1,
-										color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-										textAlign = TextAlign.Center,
-										modifier = Modifier
-											.fillMaxWidth()
-											.padding(12.dp)
-									)
+					if (state.examsLoading) {
+						item { InfoCenterLoading() }
+					} else {
+						state.exams.fold(
+							onSuccess = { examsList ->
+								if (state.isExamsEmpty) {
+									item {
+										Text(
+											text = stringResource(R.string.feature_infocenter_exams_empty),
+											style = MiuixTheme.textStyles.body1,
+											color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+											textAlign = TextAlign.Center,
+											modifier = Modifier
+												.fillMaxWidth()
+												.padding(12.dp)
+										)
+									}
+								} else {
+									itemsIndexed(examsList, key = { _, it -> "exam-${it.id}-${it.startDateTime}" }) { idx, item ->
+										ExamItem(
+											item = item,
+											isDark = isDark,
+											modifier = Modifier
+												.animateItem(
+													fadeInSpec = tween(ultraDuration(200, speedScale)),
+													fadeOutSpec = tween(ultraDuration(140, speedScale)),
+													placementSpec = ultraSpring(dampingRatio = 0.80f, baseStiffness = 380f, speedScale = speedScale),
+												)
+												.then(if (idx < 6) Modifier.ultraEntrance(index = idx + 1) else Modifier),
+										)
+									}
 								}
-							} else {
-								itemsIndexed(examsList, key = { _, it -> "exam-${it.id}-${it.startDateTime}" }) { idx, item ->
-									ExamItem(
-										item = item,
-										isDark = isDark,
-										modifier = Modifier
-											.animateItem(
-												fadeInSpec = tween(ultraDuration(200, speedScale)),
-												fadeOutSpec = tween(ultraDuration(140, speedScale)),
-												placementSpec = ultraSpring(dampingRatio = 0.80f, baseStiffness = 380f, speedScale = speedScale),
-											)
-											.then(if (idx < 6) Modifier.ultraEntrance(index = idx + 1) else Modifier),
-									)
-								}
-							}
-						},
-						onFailure = { item { InfoCenterError(it) } }
-					)
+							},
+							onFailure = { item { InfoCenterError(it, onRetry = onRetry) } }
+						)
+					}
 				}
 			}
 
@@ -224,44 +229,48 @@ fun InfoCenterEvents(
 			when (state) {
 				EventsUiState.Loading -> item { InfoCenterLoading() }
 				is EventsUiState.Success -> {
-					state.homework.fold(
-						onSuccess = { hwList ->
-							if (state.isHomeworkEmpty) {
-								item {
-									Text(
-										text = stringResource(R.string.feature_infocenter_homework_empty),
-										style = MiuixTheme.textStyles.body1,
-										color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-										textAlign = TextAlign.Center,
-										modifier = Modifier
-											.fillMaxWidth()
-											.padding(12.dp)
-									)
+					if (state.homeworkLoading) {
+						item { InfoCenterLoading() }
+					} else {
+						state.homework.fold(
+							onSuccess = { hwList ->
+								if (state.isHomeworkEmpty) {
+									item {
+										Text(
+											text = stringResource(R.string.feature_infocenter_homework_empty),
+											style = MiuixTheme.textStyles.body1,
+											color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+											textAlign = TextAlign.Center,
+											modifier = Modifier
+												.fillMaxWidth()
+												.padding(12.dp)
+										)
+									}
+								} else {
+									itemsIndexed(hwList, key = { _, hw -> hw.id }) { idx, item ->
+										HomeworkItem(
+											item = item,
+											today = today,
+											onToggleComplete = { completed ->
+												onToggleCustomHomework(item.id, completed)
+											},
+											onDelete = {
+												onDeleteCustomHomework(item.id)
+											},
+											modifier = Modifier
+												.animateItem(
+													fadeInSpec = tween(ultraDuration(200, speedScale)),
+													fadeOutSpec = tween(ultraDuration(140, speedScale)),
+													placementSpec = ultraSpring(dampingRatio = 0.80f, baseStiffness = 380f, speedScale = speedScale),
+												)
+												.then(if (idx < 6) Modifier.ultraEntrance(index = idx + 1) else Modifier),
+										)
+									}
 								}
-							} else {
-								itemsIndexed(hwList, key = { _, hw -> hw.id }) { idx, item ->
-									HomeworkItem(
-										item = item,
-										today = today,
-										onToggleComplete = { completed ->
-											onToggleCustomHomework(item.id, completed)
-										},
-										onDelete = {
-											onDeleteCustomHomework(item.id)
-										},
-										modifier = Modifier
-											.animateItem(
-												fadeInSpec = tween(ultraDuration(200, speedScale)),
-												fadeOutSpec = tween(ultraDuration(140, speedScale)),
-												placementSpec = ultraSpring(dampingRatio = 0.80f, baseStiffness = 380f, speedScale = speedScale),
-											)
-											.then(if (idx < 6) Modifier.ultraEntrance(index = idx + 1) else Modifier),
-									)
-								}
-							}
-						},
-						onFailure = { item { InfoCenterError(it) } }
-					)
+							},
+							onFailure = { item { InfoCenterError(it, onRetry = onRetry) } }
+						)
+					}
 				}
 			}
 		}
@@ -805,7 +814,9 @@ sealed interface EventsUiState {
 
 	data class Success(
 		val exams: Result<List<Exam>>,
-		val homework: Result<List<Homework>>
+		val homework: Result<List<Homework>>,
+		val examsLoading: Boolean = false,
+		val homeworkLoading: Boolean = false,
 	) : EventsUiState {
 		constructor(exams: List<Exam>, homework: List<Homework>) : this(
 			Result.success(exams),

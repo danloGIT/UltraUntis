@@ -72,6 +72,7 @@ import top.yukonga.miuix.kmp.basic.ScrollBehavior
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.glass.Back
 import top.yukonga.miuix.kmp.icon.glass.Filter
+import top.yukonga.miuix.kmp.icon.glass.Refresh
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 internal val LocalInfoCenterContentPadding = compositionLocalOf { PaddingValues(0.dp) }
@@ -174,6 +175,13 @@ fun InfoCenterScreen(
 						}
 					},
 					actions = {
+						UltraGlassIconButton(onClick = viewModel::refreshAll) {
+							Icon(
+								imageVector = MiuixIcons.Glass.Refresh,
+								contentDescription = null,
+								tint = MiuixTheme.colorScheme.onSurface
+							)
+						}
 						AnimatedVisibility(
 							visible = isCurrentRoute(InfoCenterRoute.Absences),
 							enter = fadeIn(tween(ultraDuration(200, speedScale))) +
@@ -270,7 +278,7 @@ fun InfoCenterScreen(
 						slideOutHorizontally(tween(ultraDuration(200, speedScale), easing = FastOutSlowInEasing)) { sign * it / 10 }
 				},
 			) {
-				infoCenterPages()
+				infoCenterPages(sharedViewModel = viewModel)
 			}
 		}
 	}

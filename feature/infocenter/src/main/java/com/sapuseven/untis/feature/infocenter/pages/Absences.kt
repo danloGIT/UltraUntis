@@ -59,7 +59,10 @@ import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 
 @Composable
-fun InfoCenterAbsences(uiState: AbsencesUiState) {
+fun InfoCenterAbsences(
+	uiState: AbsencesUiState,
+	onRetry: () -> Unit = {},
+) {
 	val infoPadding = LocalInfoCenterContentPadding.current
 	val scrollBehavior = LocalInfoCenterScrollBehavior.current
 	val scrollModifier = scrollBehavior?.let { Modifier.nestedScroll(it.nestedScrollConnection) } ?: Modifier
@@ -213,7 +216,7 @@ fun InfoCenterAbsences(uiState: AbsencesUiState) {
 								.fillMaxSize()
 								.padding(infoPadding)
 								.padding(horizontal = 12.dp, vertical = 8.dp)
-						) { InfoCenterError(it) }
+						) { InfoCenterError(it, onRetry = onRetry) }
 					}
 				)
 			}

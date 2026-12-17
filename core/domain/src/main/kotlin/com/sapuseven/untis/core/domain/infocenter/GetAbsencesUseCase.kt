@@ -25,11 +25,8 @@ class GetAbsencesUseCase @Inject constructor(
 	private val userSettingsRepository: UserSettingsDataSource,
 	private val clock: Clock = Clock.System,
 	private val zone: TimeZone = TimeZone.currentSystemDefault(),
-	getCurrentSchoolYear: GetCurrentSchoolYearUseCase
+	private val getCurrentSchoolYear: GetCurrentSchoolYearUseCase
 ) {
-	//private val currentSchoolYear =
-		//getCurrentSchoolYear() ?: SchoolYearEntity(startDate = LocalDate.now(), endDate = LocalDate.now())
-
 	@OptIn(ExperimentalCoroutinesApi::class)
 	operator fun invoke(user: User): Flow<Result<List<Absence>>> =
 		userSettingsRepository.getSettings().flatMapLatest { settings ->
@@ -41,11 +38,12 @@ class GetAbsencesUseCase @Inject constructor(
 				else -> 0
 			}
 
+			val today = clock.todayIn(zone)
 			val timeRange = if (daysAgo > 0) {
-				clock.todayIn(zone).minus(daysAgo, DateTimeUnit.DAY) to clock.todayIn(zone)
+				today.minus(daysAgo, DateTimeUnit.DAY) to today
 			} else {
-				clock.todayIn(zone).minus(daysAgo, DateTimeUnit.DAY) to clock.todayIn(zone)
-				//currentSchoolYear.startDate to currentSchoolYear.endDate
+				val schoolYear = runCatching { getCurrentSchoolYear(user) }.getOrNull()
+				(schoolYear?.startDate ?: today.minus(90, DateTimeUnit.DAY)) to (schoolYear?.endDate ?: today)
 			}
 
 			infoCenterRepository

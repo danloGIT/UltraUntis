@@ -134,8 +134,8 @@ data class GlassContainerCorners(
 val LocalGlassContainerCorners = compositionLocalOf { GlassContainerCorners() }
 
 /**
- * Wraps content inside glass overlays/submenus with native API 33+ progressive edge blur
- * curving with container squircle corners while keeping transparent pixels crystal clear.
+ * Wraps content inside glass overlays/submenus with native API 33+ rectangular progressive edge blur
+ * while keeping transparent pixels crystal clear.
  */
 @Composable
 fun UltraProgressiveBlurContainer(
@@ -148,24 +148,10 @@ fun UltraProgressiveBlurContainer(
 	endBlurWidth: Dp = 0.dp,
 	showStartBlur: Boolean = false,
 	showEndBlur: Boolean = false,
-	topCornerRadius: Dp = Dp.Unspecified,
-	bottomCornerRadius: Dp = Dp.Unspecified,
+	@Suppress("UNUSED_PARAMETER") topCornerRadius: Dp = Dp.Unspecified,
+	@Suppress("UNUSED_PARAMETER") bottomCornerRadius: Dp = Dp.Unspecified,
 	content: @Composable () -> Unit,
 ) {
-	val containerCorners = LocalGlassContainerCorners.current
-	val resolvedTopStart = if (topCornerRadius != Dp.Unspecified) topCornerRadius else containerCorners.topStart
-	val resolvedTopEnd = if (topCornerRadius != Dp.Unspecified) topCornerRadius else containerCorners.topEnd
-	val resolvedBottomEnd = if (bottomCornerRadius != Dp.Unspecified) bottomCornerRadius else containerCorners.bottomEnd
-	val resolvedBottomStart = if (bottomCornerRadius != Dp.Unspecified) bottomCornerRadius else containerCorners.bottomStart
-	val hasCornerClip = resolvedTopStart > 0.dp || resolvedTopEnd > 0.dp || resolvedBottomEnd > 0.dp || resolvedBottomStart > 0.dp
-	val clipShape = remember(resolvedTopStart, resolvedTopEnd, resolvedBottomEnd, resolvedBottomStart) {
-		if (hasCornerClip) {
-			SquircleShape(resolvedTopStart, resolvedTopEnd, resolvedBottomEnd, resolvedBottomStart)
-		} else {
-			null
-		}
-	}
-
 	val glassConfig = LocalLiquidGlassConfig.current
 	val anyEdgeActive = showTopBlur || showBottomBlur || showStartBlur || showEndBlur
 	val enableEdgeBlur = anyEdgeActive &&
@@ -191,10 +177,6 @@ fun UltraProgressiveBlurContainer(
 	val endPx = if (showEndBlur) with(density) { endBlurWidth.toPx() } else 0f
 	val leftPx = if (isLtr) startPx else endPx
 	val rightPx = if (isLtr) endPx else startPx
-	val tlCornerPx = with(density) { (if (isLtr) resolvedTopStart else resolvedTopEnd).toPx().coerceAtLeast(0f) }
-	val trCornerPx = with(density) { (if (isLtr) resolvedTopEnd else resolvedTopStart).toPx().coerceAtLeast(0f) }
-	val brCornerPx = with(density) { (if (isLtr) resolvedBottomEnd else resolvedBottomStart).toPx().coerceAtLeast(0f) }
-	val blCornerPx = with(density) { (if (isLtr) resolvedBottomStart else resolvedBottomEnd).toPx().coerceAtLeast(0f) }
 	val shaderHolder = remember { SubmenuEdgeBlurShaderHolder() }
 	val edgeEffect = remember(
 		containerWidthPx,
@@ -204,10 +186,6 @@ fun UltraProgressiveBlurContainer(
 		leftPx,
 		rightPx,
 		edgeBlurPx,
-		tlCornerPx,
-		trCornerPx,
-		brCornerPx,
-		blCornerPx,
 		glassConfig.renderScale,
 		enableEdgeBlur,
 	) {
@@ -220,10 +198,6 @@ fun UltraProgressiveBlurContainer(
 				leftBlurPx = leftPx,
 				rightBlurPx = rightPx,
 				blurRadiusPx = edgeBlurPx,
-				topLeftCornerPx = tlCornerPx,
-				topRightCornerPx = trCornerPx,
-				bottomRightCornerPx = brCornerPx,
-				bottomLeftCornerPx = blCornerPx,
 				renderScale = glassConfig.renderScale,
 				shaderHolder = shaderHolder,
 			)
@@ -240,9 +214,6 @@ fun UltraProgressiveBlurContainer(
 			}
 			.graphicsLayer {
 				clip = edgeEffect != null
-				if (edgeEffect != null && clipShape != null) {
-					shape = clipShape
-				}
 				if (edgeEffect != null) {
 					renderEffect = edgeEffect
 					compositingStrategy = CompositingStrategy.Offscreen

@@ -52,7 +52,10 @@ import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 
 @Composable
-fun InfoCenterOfficeHours(uiState: OfficeHoursUiState) {
+fun InfoCenterOfficeHours(
+	uiState: OfficeHoursUiState,
+	onRetry: () -> Unit = {},
+) {
 	val infoPadding = LocalInfoCenterContentPadding.current
 	val scrollBehavior = LocalInfoCenterScrollBehavior.current
 	val scrollModifier = scrollBehavior?.let { Modifier.nestedScroll(it.nestedScrollConnection) } ?: Modifier
@@ -191,7 +194,7 @@ fun InfoCenterOfficeHours(uiState: OfficeHoursUiState) {
 								.fillMaxSize()
 								.padding(infoPadding)
 								.padding(horizontal = 12.dp, vertical = 8.dp)
-						) { InfoCenterError(it) }
+						) { InfoCenterError(it, onRetry = onRetry) }
 					}
 				)
 			}

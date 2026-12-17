@@ -35,8 +35,8 @@ fun computeVersionCode(versionName: String): Int {
 	return 310_000_000 + major * 1_000_000 + minor * 10_000 + patch * 100 + preSlot
 }
 
-val appVersionName = "1.0.7-pre.2"
-val defaultVersionCode = computeVersionCode(appVersionName) // 311_000_732 (1.0.7 stable = 311_000_799)
+val appVersionName = "1.0.7-pre.3"
+val defaultVersionCode = computeVersionCode(appVersionName) // 311_000_733 (1.0.7 stable = 311_000_799)
 
 android {
 	namespace = "com.sapuseven.untis"
