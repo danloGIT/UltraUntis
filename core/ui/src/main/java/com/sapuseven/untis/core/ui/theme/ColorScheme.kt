@@ -2,15 +2,18 @@ package com.sapuseven.untis.core.ui.theme
 
 import androidx.compose.ui.graphics.Color
 
-val UntisAubergine = Color(0xFF592145)
-val UntisCoral = Color(0xFFFF5E3D)
+val EdupageDarkBlue = Color(0xFF0D47A1)
+val EdupageBlue = Color(0xFF2B8CFF)
+val EdupageOfficialBlue = Color(0xFF1565C0)
+val UntisAubergine = EdupageDarkBlue
+val UntisCoral = EdupageBlue
 val UntisClassicOrange = Color(0xFFFF9800)
 val UntisSunburstOrange = Color(0xFFF25C2A)
 
 val PresetThemeColors: List<Color> = listOf(
-	UntisAubergine,
-	UntisSunburstOrange,
-	UntisClassicOrange,
+	EdupageDarkBlue,
+	EdupageOfficialBlue,
+	EdupageBlue,
 	Color(0xFF3F51B5),
 	Color(0xFF009688),
 	Color(0xFF2E7D32),

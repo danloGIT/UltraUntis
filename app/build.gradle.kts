@@ -42,7 +42,7 @@ android {
 	namespace = "com.sapuseven.untis"
 
 	defaultConfig {
-		applicationId = "org.kardani.ultrauntis"
+		applicationId = "org.kardani.ultraedupage"
 		versionCode = providers.gradleProperty("versionCode").map(String::toInt).getOrElse(defaultVersionCode)
 		versionName = appVersionName
 

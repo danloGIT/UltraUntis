@@ -2,14 +2,14 @@
 <resources>
     <string name="feature_settings_app_desc">Eine alternative App für das Untis-Stundenplansystem.</string>
     <string name="feature_settings_category_app_identity">App-Identität</string>
-    <string name="feature_settings_preference_disguise_as_untis">Als Untis tarnen</string>
-    <string name="feature_settings_preference_disguise_as_untis_desc">Wechselt App-Symbol, App-Name und Design auf offizielles Untis. Der Startbildschirm braucht eventuell ein paar Sekunden zum Aktualisieren.</string>
-    <string name="feature_settings_preference_untis_logo_variant">Untis-Logo-Stil</string>
+    <string name="feature_settings_preference_disguise_as_untis">Als EduPage tarnen</string>
+    <string name="feature_settings_preference_disguise_as_untis_desc">Wechselt App-Symbol, App-Name und Design auf offizielles EduPage. Der Startbildschirm braucht eventuell ein paar Sekunden zum Aktualisieren.</string>
+    <string name="feature_settings_preference_untis_logo_variant">EduPage-Logo-Stil</string>
     <string name="feature_settings_preference_untis_logo_first">Klassische Uhr (Orange)</string>
     <string name="feature_settings_preference_untis_logo_second">Sonnenstrahl-U (Koralle)</string>
-    <string name="feature_settings_preference_untis_logo_third">Modernes Aubergine (un)</string>
-    <string name="feature_settings_toast_identity_switched_untis">Zu Untis gewechselt. Der Startbildschirm aktualisiert sich gleich.</string>
-    <string name="feature_settings_toast_identity_switched_ultrauntis">Zu UltraUntis gewechselt. Der Startbildschirm aktualisiert sich gleich.</string>
+    <string name="feature_settings_preference_untis_logo_third">Offizielles EduPage (Blau)</string>
+    <string name="feature_settings_toast_identity_switched_untis">Zu EduPage gewechselt. Der Startbildschirm aktualisiert sich gleich.</string>
+    <string name="feature_settings_toast_identity_switched_ultrauntis">Zu UltraEdupage gewechselt. Der Startbildschirm aktualisiert sich gleich.</string>
     <string name="feature_settings_preference_theme_color_dynamic">Dynamische Systemfarbe</string>
     <string name="feature_settings_preference_theme_color_dynamic_desc">Material-You-Farbe des Hintergrundbilds statt Untis-Aubergine verwenden</string>
     <string name="feature_settings_preferences_theme_color_untis_default">Untis-Aubergine (Standard)</string>
