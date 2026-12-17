@@ -138,12 +138,6 @@ fun RoomFinderScreen(
 						tintColor = MiuixTheme.colorScheme.primary.copy(alpha = 0.72f),
 						fallbackColor = MiuixTheme.colorScheme.primary,
 					)
-					.ultraGlowGradientSurface(
-						shape = CircleShape,
-						isPrimary = true,
-						isDark = LocalIsDarkTheme.current,
-						intensity = 0.85f,
-					)
 					.clip(CircleShape)
 					.clickable(
 						interactionSource = fabInteraction,
@@ -322,14 +316,7 @@ fun RoomFinderHourSelector(
 					) {
 						IconButton(
 							enabled = selectedIndex > 0,
-							onClick = { onSelectionChange(selectedIndex - 1) },
-							modifier = Modifier.ultraGlowGradientSurface(
-								shape = CircleShape,
-								isPrimary = false,
-								isDark = isDark,
-								enabled = selectedIndex > 0,
-								intensity = 0.72f,
-							),
+							onClick = { onSelectionChange(selectedIndex - 1) }
 						) {
 							Icon(
 								imageVector = MiuixIcons.Glass.ChevronBackward,
@@ -369,14 +356,7 @@ fun RoomFinderHourSelector(
 
 						IconButton(
 							enabled = selectedIndex < hours.lastIndex,
-							onClick = { onSelectionChange(selectedIndex + 1) },
-							modifier = Modifier.ultraGlowGradientSurface(
-								shape = CircleShape,
-								isPrimary = false,
-								isDark = isDark,
-								enabled = selectedIndex < hours.lastIndex,
-								intensity = 0.72f,
-							),
+							onClick = { onSelectionChange(selectedIndex + 1) }
 						) {
 							Icon(
 								imageVector = MiuixIcons.Glass.ChevronForward,

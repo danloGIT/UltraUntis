@@ -89,7 +89,13 @@ fun AddCustomHomeworkDialog(
 				cornerRadius = 16.dp,
 				modifier = Modifier
 					.fillMaxWidth()
-					.ultraGlowGradientSurface(shape = textFieldShape, isPrimary = false, isDark = isDark, intensity = 0.88f),
+					.ultraGlowGradientSurface(
+						shape = textFieldShape,
+						isPrimary = false,
+						hasStarkContrast = true,
+						isDark = isDark,
+						intensity = 0.70f,
+					),
 			)
 
 			if (subjects.isNotEmpty() || initialSubject != null) {
@@ -155,7 +161,6 @@ fun AddCustomHomeworkDialog(
 						.fillMaxWidth()
 						.clip(dateRowShape)
 						.background(UltraPalette.raised(isDark))
-						.ultraGlowGradientSurface(shape = dateRowShape, isPrimary = false, isDark = isDark, intensity = 0.72f)
 						.padding(horizontal = 6.dp, vertical = 2.dp)
 				) {
 					IconButton(
@@ -270,8 +275,9 @@ private fun SubjectPillChip(
 			.ultraGlowGradientSurface(
 				shape = chipShape,
 				isPrimary = selected,
+				hasStarkContrast = selected,
 				isDark = isDark,
-				intensity = if (selected) 0.92f else 0.72f,
+				intensity = 0.82f,
 			)
 			.clickable(onClick = onClick)
 			.padding(horizontal = 11.dp, vertical = 6.dp)

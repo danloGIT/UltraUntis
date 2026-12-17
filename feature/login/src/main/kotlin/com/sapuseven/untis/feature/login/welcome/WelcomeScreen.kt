@@ -83,7 +83,6 @@ import com.sapuseven.untis.core.ui.common.UltraSwitch
 import com.sapuseven.untis.core.ui.common.rememberUltraHaptics
 import com.sapuseven.untis.core.ui.common.ultraButtonEdgeGlow
 import com.sapuseven.untis.core.ui.common.ultraDuration
-import com.sapuseven.untis.core.ui.common.ultraGlowGradientSurface
 import com.sapuseven.untis.core.ui.common.ultraNoBounceSpring
 import com.sapuseven.untis.core.ui.common.ultraPressBounce
 import com.sapuseven.untis.core.ui.common.ultraPressScale
@@ -182,17 +181,10 @@ fun WelcomeScreen(
 						}
 					}
 
-					val skipShape = remember { SquircleShape(14.dp) }
 					Box(
 						modifier = Modifier
-							.ultraGlowGradientSurface(
-								shape = skipShape,
-								isPrimary = false,
-								isDark = isDark,
-								intensity = 0.72f,
-							)
-							.clip(skipShape)
-							.ultraPressBounce(pressedScale = 0.94f, shape = skipShape) {
+							.clip(SquircleShape(14.dp))
+							.ultraPressBounce(pressedScale = 0.94f, shape = SquircleShape(14.dp)) {
 								viewModel.finishOnboarding(onComplete)
 							}
 							.padding(horizontal = 12.dp, vertical = 6.dp)
@@ -577,12 +569,6 @@ private fun WelcomeVisualsPage(
 					reactive = false,
 					fallbackColor = UltraPalette.card(isDark),
 				)
-				.ultraGlowGradientSurface(
-					shape = glassCardShape,
-					isPrimary = false,
-					isDark = isDark,
-					intensity = 0.68f,
-				)
 				.padding(16.dp)
 		) {
 			Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
@@ -686,12 +672,6 @@ private fun WelcomeNotificationsPage(
 					reactive = false,
 					fallbackColor = UltraPalette.card(isDark),
 				)
-				.ultraGlowGradientSurface(
-					shape = glassCardShape,
-					isPrimary = false,
-					isDark = isDark,
-					intensity = 0.68f,
-				)
 				.padding(16.dp)
 		) {
 			Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -786,12 +766,6 @@ private fun WelcomeIdentityPage(
 					shape = glassCardShape,
 					reactive = false,
 					fallbackColor = UltraPalette.card(isDark),
-				)
-				.ultraGlowGradientSurface(
-					shape = glassCardShape,
-					isPrimary = false,
-					isDark = isDark,
-					intensity = 0.68f,
 				)
 				.padding(16.dp)
 		) {

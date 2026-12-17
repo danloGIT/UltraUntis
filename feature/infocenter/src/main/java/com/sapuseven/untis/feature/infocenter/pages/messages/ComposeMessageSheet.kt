@@ -46,6 +46,7 @@ import com.sapuseven.untis.core.ui.common.SquircleShape
 import com.sapuseven.untis.core.ui.common.UltraBottomSheet
 import com.sapuseven.untis.core.ui.common.UltraHaptic
 import com.sapuseven.untis.core.ui.common.UltraPalette
+import com.sapuseven.untis.core.ui.common.UltraProgressiveBlurContainer
 import com.sapuseven.untis.core.ui.common.UltraSurfaceCard
 import com.sapuseven.untis.core.ui.common.UltraSwitch
 import com.sapuseven.untis.core.ui.common.rememberUltraHaptics
@@ -131,6 +132,7 @@ internal fun ComposeMessageSheet(
 		show = show,
 		onDismissRequest = onDismiss,
 		title = stringResource(id = R.string.feature_infocenter_messages_compose),
+		showEdgeBlur = false,
 		endAction = {
 			IconButton(onClick = onDismiss) {
 				Icon(
@@ -141,14 +143,22 @@ internal fun ComposeMessageSheet(
 			}
 		},
 	) {
-		Column(
-			verticalArrangement = Arrangement.spacedBy(12.dp),
-			modifier = Modifier
-				.fillMaxWidth()
-				.verticalScroll(rememberScrollState())
-				.navigationBarsPadding()
-				.padding(bottom = 12.dp)
+		val scrollState = rememberScrollState()
+		UltraProgressiveBlurContainer(
+			modifier = Modifier.fillMaxWidth(),
+			topBlurHeight = 20.dp,
+			bottomBlurHeight = 24.dp,
+			showTopBlur = scrollState.canScrollBackward,
+			showBottomBlur = scrollState.canScrollForward,
 		) {
+			Column(
+				verticalArrangement = Arrangement.spacedBy(12.dp),
+				modifier = Modifier
+					.fillMaxWidth()
+					.verticalScroll(scrollState)
+					.navigationBarsPadding()
+					.padding(bottom = 12.dp)
+			) {
 			val displayError = errorMessage?.takeIf { it.isNotBlank() } ?: pickerError
 			if (!displayError.isNullOrBlank()) {
 				UltraSurfaceCard(
@@ -192,7 +202,13 @@ internal fun ComposeMessageSheet(
 					cornerRadius = 14.dp,
 					modifier = Modifier
 						.fillMaxWidth()
-						.ultraGlowGradientSurface(shape = searchFieldShape, isPrimary = false, isDark = isDark, intensity = 0.85f),
+						.ultraGlowGradientSurface(
+							shape = searchFieldShape,
+							isPrimary = false,
+							hasStarkContrast = true,
+							isDark = isDark,
+							intensity = 0.70f,
+						),
 				)
 
 				if (filteredRecipients.isEmpty() && !isLoadingRecipients) {
@@ -222,13 +238,9 @@ internal fun ComposeMessageSheet(
 									.ultraGlowGradientSurface(
 										shape = chipShape,
 										isPrimary = selected,
+										hasStarkContrast = selected,
 										isDark = isDark,
-										intensity = if (selected) 0.90f else 0.70f,
-									)
-									.border(
-										width = 1.dp,
-										color = if (selected) MiuixTheme.colorScheme.primary else UltraPalette.hairline(isDark),
-										shape = chipShape,
+										intensity = 0.82f,
 									)
 									.clickable {
 										performHaptic(UltraHaptic.Tick)
@@ -269,7 +281,13 @@ internal fun ComposeMessageSheet(
 				cornerRadius = 14.dp,
 				modifier = Modifier
 					.fillMaxWidth()
-					.ultraGlowGradientSurface(shape = msgFieldShape, isPrimary = false, isDark = isDark, intensity = 0.85f),
+					.ultraGlowGradientSurface(
+						shape = msgFieldShape,
+						isPrimary = false,
+						hasStarkContrast = true,
+						isDark = isDark,
+						intensity = 0.70f,
+					),
 			)
 
 			TextField(
@@ -282,7 +300,13 @@ internal fun ComposeMessageSheet(
 				cornerRadius = 14.dp,
 				modifier = Modifier
 					.fillMaxWidth()
-					.ultraGlowGradientSurface(shape = msgFieldShape, isPrimary = false, isDark = isDark, intensity = 0.85f),
+					.ultraGlowGradientSurface(
+						shape = msgFieldShape,
+						isPrimary = false,
+						hasStarkContrast = true,
+						isDark = isDark,
+						intensity = 0.70f,
+					),
 			)
 
 			val attachInteraction = remember { MutableInteractionSource() }
@@ -295,8 +319,6 @@ internal fun ComposeMessageSheet(
 					.ultraPressScale(attachInteraction, pressedScale = 0.98f)
 					.clip(attachShape)
 					.background(UltraPalette.raised(isDark))
-					.ultraGlowGradientSurface(shape = attachShape, isPrimary = false, isDark = isDark, intensity = 0.80f)
-					.border(0.75.dp, UltraPalette.hairline(isDark), attachShape)
 					.clickable(
 						interactionSource = attachInteraction,
 						indication = LocalIndication.current,
@@ -411,6 +433,7 @@ internal fun ComposeMessageSheet(
 					)
 				}
 			}
+		}
 		}
 	}
 }

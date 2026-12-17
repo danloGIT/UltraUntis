@@ -143,8 +143,9 @@ fun ElementPickerDialogFullscreen(
 								.ultraGlowGradientSurface(
 									shape = searchShape,
 									isPrimary = false,
+									hasStarkContrast = true,
 									isDark = isDark,
-									intensity = 0.88f,
+									intensity = 0.70f,
 								)
 						)
 
@@ -291,14 +292,10 @@ fun ElementPickerElements(
 							.ultraGlowGradientSurface(
 								shape = itemShape,
 								isPrimary = isChecked,
+								hasStarkContrast = isChecked,
 								isDark = isDark,
 								enabled = item.timetableAllowed,
-								intensity = if (isChecked) 0.85f else 0.62f,
-							)
-							.border(
-								width = 0.75.dp,
-								color = if (isChecked) MiuixTheme.colorScheme.primary else UltraPalette.hairline(isDark),
-								shape = itemShape
+								intensity = 0.78f,
 							)
 							.clickable(
 								interactionSource = interactionSource,
@@ -382,7 +379,6 @@ private fun ElementPickerSegmentedTabs(
 			.fillMaxWidth()
 			.clip(SquircleShape(12.dp))
 			.background(UltraPalette.raised(isDark))
-			.border(0.75.dp, UltraPalette.hairline(isDark), SquircleShape(12.dp))
 			.padding(4.dp)
 	) {
 		if (!hideTypeSelectionPersonal) {
@@ -469,20 +465,6 @@ private fun SegmentedTabChip(
 			.height(32.dp)
 			.clip(shape)
 			.background(if (selected) UltraPalette.card(isDark) else Color.Transparent)
-			.then(
-				if (selected) {
-					Modifier
-						.ultraGlowGradientSurface(
-							shape = shape,
-							isPrimary = false,
-							isDark = isDark,
-							intensity = 0.72f,
-						)
-						.border(0.75.dp, UltraPalette.hairline(isDark), shape)
-				} else {
-					Modifier
-				}
-			)
 			.clickable(onClick = onClick)
 			.padding(horizontal = 6.dp)
 	) {

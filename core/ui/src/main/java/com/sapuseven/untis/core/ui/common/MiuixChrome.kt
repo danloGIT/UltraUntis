@@ -1,5 +1,6 @@
 package com.sapuseven.untis.core.ui.common
 
+import android.graphics.BlurMaskFilter
 import android.os.Build
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateColorAsState
@@ -65,6 +66,8 @@ import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Paint
+import androidx.compose.ui.graphics.PaintingStyle
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
@@ -73,6 +76,8 @@ import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.nativePaint
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
@@ -218,8 +223,10 @@ fun UltraSurfaceCard(
 						Modifier.ultraGlowGradientSurface(
 							shape = shape,
 							isPrimary = false,
+							surfaceColor = bg,
+							backgroundColor = UltraPalette.canvas(isDark),
 							isDark = isDark,
-							intensity = if (onClick != null) 0.92f else 0.68f,
+							intensity = if (onClick != null) 0.85f else 0.65f,
 						)
 					} else {
 						Modifier
@@ -239,7 +246,7 @@ fun UltraSurfaceCard(
 						Modifier
 					}
 				)
-				.border(1.dp, border, shape)
+				.then(if (!glowSurfaceEnabled) Modifier.border(1.dp, border, shape) else Modifier)
 				.padding(insideMargin),
 			content = content,
 		)
@@ -395,7 +402,6 @@ fun UltraGlassIconButton(
 ) {
 	val isDark = LocalIsDarkTheme.current
 	val speedScale = LocalAnimationSpeedScale.current
-	val glowSurfaceEnabled = LocalUltraGlowSurfaceEnabled.current
 	val performHaptic = rememberUltraHaptics()
 	val interactionSource = remember { MutableInteractionSource() }
 	val pressed by interactionSource.collectIsPressedAsState()
@@ -423,18 +429,6 @@ fun UltraGlassIconButton(
 				reactiveStrength = 1.15f,
 				fallbackColor = UltraPalette.raised(isDark).copy(alpha = 0.88f),
 			)
-			.then(
-				if (glowSurfaceEnabled) {
-					Modifier.ultraGlowGradientSurface(
-						shape = CircleShape,
-						isPrimary = false,
-						isDark = isDark,
-						intensity = 0.80f,
-					)
-				} else {
-					Modifier
-				}
-			)
 			.clip(CircleShape)
 			.clickable(
 				interactionSource = interactionSource,
@@ -450,20 +444,36 @@ fun UltraGlassIconButton(
 }
 
 /**
- * Applies the luminous glass glaze (subtle vertical sheen + directional Fresnel edge glow)
- * inspired by the Free Rooms FAB across buttons, inputs, and interactive controls outside Settings.
- * Automatically becomes a no-op when [LocalUltraGlowSurfaceEnabled] is `false` (e.g. inside Settings).
+ * Applies a soft, diffused Free Rooms–style Ultra Glass optical glaze and inner rim glow
+ * ONLY when there is stark contrast against the surrounding background (drawing nothing when
+ * background colors are nearly identical), with zero crisp 2D stroke borders.
  */
 @Composable
 fun Modifier.ultraGlowGradientSurface(
 	shape: Shape = SquircleShape(14.dp),
 	accentColor: Color = MiuixTheme.colorScheme.primary,
 	isPrimary: Boolean = false,
+	hasStarkContrast: Boolean = isPrimary,
+	surfaceColor: Color = Color.Unspecified,
+	backgroundColor: Color = Color.Unspecified,
 	isDark: Boolean = LocalIsDarkTheme.current,
 	enabled: Boolean = true,
 	intensity: Float = 1f,
 ): Modifier {
 	if (!LocalUltraGlowSurfaceEnabled.current) return this
+	val isStarkContrast = if (surfaceColor != Color.Unspecified && backgroundColor != Color.Unspecified) {
+		val lumaDelta = abs(surfaceColor.luminance() - backgroundColor.luminance())
+		val chromaDelta = maxOf(
+			abs(surfaceColor.red - backgroundColor.red),
+			abs(surfaceColor.green - backgroundColor.green),
+			abs(surfaceColor.blue - backgroundColor.blue),
+		)
+		lumaDelta >= 0.14f || chromaDelta >= 0.22f
+	} else {
+		hasStarkContrast || isPrimary
+	}
+	if (!isStarkContrast) return this
+
 	val resolvedAccent = if (accentColor == Color.Unspecified) MiuixTheme.colorScheme.primary else accentColor
 	val factor = (if (enabled) 1f else 0.35f) * intensity.coerceIn(0f, 1.5f)
 	return this.drawWithCache {
@@ -472,102 +482,71 @@ fun Modifier.ultraGlowGradientSurface(
 		val sheenBrush = when {
 			isPrimary && isDark -> Brush.verticalGradient(
 				colors = listOf(
-					Color.White.copy(alpha = (0.24f * factor).coerceIn(0f, 0.45f)),
-					resolvedAccent.copy(alpha = (0.08f * factor).coerceIn(0f, 0.25f)),
-					Color.Black.copy(alpha = (0.14f * factor).coerceIn(0f, 0.30f)),
+					Color.White.copy(alpha = (0.20f * factor).coerceIn(0f, 0.38f)),
+					resolvedAccent.copy(alpha = (0.06f * factor).coerceIn(0f, 0.18f)),
+					Color.Black.copy(alpha = (0.10f * factor).coerceIn(0f, 0.24f)),
 				)
 			)
 			isPrimary -> Brush.verticalGradient(
 				colors = listOf(
-					Color.White.copy(alpha = (0.30f * factor).coerceIn(0f, 0.50f)),
+					Color.White.copy(alpha = (0.24f * factor).coerceIn(0f, 0.42f)),
 					Color.Transparent,
-					Color.Black.copy(alpha = (0.08f * factor).coerceIn(0f, 0.20f)),
+					Color.Black.copy(alpha = (0.06f * factor).coerceIn(0f, 0.16f)),
 				)
 			)
 			isDark -> Brush.verticalGradient(
 				colors = listOf(
-					Color.White.copy(alpha = (0.10f * factor).coerceIn(0f, 0.25f)),
-					resolvedAccent.copy(alpha = (0.045f * factor).coerceIn(0f, 0.14f)),
+					Color.White.copy(alpha = (0.09f * factor).coerceIn(0f, 0.20f)),
 					Color.Transparent,
+					Color.Black.copy(alpha = (0.06f * factor).coerceIn(0f, 0.14f)),
 				)
 			)
 			else -> Brush.verticalGradient(
 				colors = listOf(
-					Color.White.copy(alpha = (0.36f * factor).coerceIn(0f, 0.55f)),
-					resolvedAccent.copy(alpha = (0.03f * factor).coerceIn(0f, 0.12f)),
-					Color.Black.copy(alpha = (0.03f * factor).coerceIn(0f, 0.10f)),
+					Color.White.copy(alpha = (0.24f * factor).coerceIn(0f, 0.38f)),
+					Color.Transparent,
+					Color.Black.copy(alpha = (0.04f * factor).coerceIn(0f, 0.10f)),
 				)
 			)
 		}
-		val diagonalRimBrush = when {
-			isPrimary && isDark -> Brush.linearGradient(
-				colors = listOf(
-					Color.White.copy(alpha = (0.58f * factor).coerceIn(0f, 1f)),
-					resolvedAccent.copy(alpha = (0.68f * factor).coerceIn(0f, 1f)),
-					resolvedAccent.copy(alpha = (0.24f * factor).coerceIn(0f, 1f)),
-				),
-				start = Offset.Zero,
-				end = Offset(size.width, size.height),
-			)
-			isDark -> Brush.linearGradient(
-				colors = listOf(
-					Color.White.copy(alpha = (0.34f * factor).coerceIn(0f, 1f)),
-					resolvedAccent.copy(alpha = (0.34f * factor).coerceIn(0f, 1f)),
-					Color.White.copy(alpha = (0.10f * factor).coerceIn(0f, 1f)),
-				),
-				start = Offset.Zero,
-				end = Offset(size.width, size.height),
-			)
-			isPrimary -> Brush.linearGradient(
-				colors = listOf(
-					Color.White.copy(alpha = (0.48f * factor).coerceIn(0f, 1f)),
-					resolvedAccent.copy(alpha = (0.42f * factor).coerceIn(0f, 1f)),
-					Color.Black.copy(alpha = (0.14f * factor).coerceIn(0f, 1f)),
-				),
-				start = Offset.Zero,
-				end = Offset(size.width, size.height),
-			)
-			else -> Brush.linearGradient(
-				colors = listOf(
-					Color.Black.copy(alpha = (0.14f * factor).coerceIn(0f, 1f)),
-					resolvedAccent.copy(alpha = (0.28f * factor).coerceIn(0f, 1f)),
-					Color.Black.copy(alpha = (0.07f * factor).coerceIn(0f, 1f)),
-				),
-				start = Offset.Zero,
-				end = Offset(size.width, size.height),
-			)
+
+		val innerGlowRadiusPx = 5.dp.toPx().coerceAtLeast(1f)
+		val innerGlowPaint = Paint().apply {
+			style = PaintingStyle.Stroke
+			strokeWidth = 5.5.dp.toPx()
+			color = if (isDark) {
+				if (isPrimary) Color.White.copy(alpha = (0.28f * factor).coerceIn(0f, 0.45f))
+				else Color.White.copy(alpha = (0.18f * factor).coerceIn(0f, 0.32f))
+			} else {
+				if (isPrimary) Color.White.copy(alpha = (0.28f * factor).coerceIn(0f, 0.45f))
+				else Color.Black.copy(alpha = (0.075f * factor).coerceIn(0f, 0.16f))
+			}
+			nativePaint.maskFilter = BlurMaskFilter(innerGlowRadiusPx, BlurMaskFilter.Blur.NORMAL)
 		}
-		val bloomStrokeWidth = if (isPrimary) 2.6.dp.toPx() else 2.0.dp.toPx()
-		val rimStrokeWidth = if (isPrimary) 1.15.dp.toPx() else 0.95.dp.toPx()
-		val bloomColor = when {
-			isPrimary && isDark -> resolvedAccent.copy(alpha = (0.28f * factor).coerceIn(0f, 1f))
-			isPrimary -> resolvedAccent.copy(alpha = (0.13f * factor).coerceIn(0f, 1f))
-			isDark -> resolvedAccent.copy(alpha = (0.16f * factor).coerceIn(0f, 1f))
-			else -> resolvedAccent.copy(alpha = (0.08f * factor).coerceIn(0f, 1f))
+
+		val outerBloomPaint = if (isPrimary && enabled) {
+			Paint().apply {
+				style = PaintingStyle.Fill
+				color = resolvedAccent.copy(alpha = (if (isDark) 0.22f else 0.10f) * factor.coerceIn(0f, 1.2f))
+				nativePaint.maskFilter = BlurMaskFilter(8.dp.toPx().coerceAtLeast(1f), BlurMaskFilter.Blur.OUTER)
+			}
+		} else {
+			null
 		}
+
 		onDrawWithContent {
+			outerBloomPaint?.let { drawContext.canvas.drawOutline(outline, it) }
 			drawContent()
 			clipPath(clipShapePath) {
 				drawRect(brush = sheenBrush, size = size)
+				drawContext.canvas.drawOutline(outline, innerGlowPaint)
 			}
-			drawOutline(
-				outline = outline,
-				color = bloomColor,
-				style = Stroke(width = bloomStrokeWidth),
-			)
-			drawOutline(
-				outline = outline,
-				brush = diagonalRimBrush,
-				style = Stroke(width = rimStrokeWidth),
-			)
 		}
 	}
 }
 
 /**
- * Adds a crisp directional glowing edge + subtle Free Rooms glaze to 2D buttons.
- * In dark mode renders an illuminated top-left specular rim + subtle outer bloom;
- * in light mode inverts to a realistic dark-tinted bevel + restrained accent rim.
+ * Adds a soft diffused Free Rooms–style Ultra Glass optical glow to primary buttons.
  */
 @Composable
 fun Modifier.ultraButtonEdgeGlow(
@@ -580,6 +559,7 @@ fun Modifier.ultraButtonEdgeGlow(
 	shape = shape,
 	accentColor = glowColor,
 	isPrimary = true,
+	hasStarkContrast = true,
 	isDark = isDark,
 	enabled = enabled,
 	intensity = intensity,
@@ -587,6 +567,7 @@ fun Modifier.ultraButtonEdgeGlow(
 
 data class UltraDockItem(
 	val label: String,
+	val showPressHighlight: Boolean = false,
 	val icon: @Composable (tint: Color) -> Unit,
 )
 
@@ -990,15 +971,23 @@ fun UltraGlassFloatingDock(
 					animationSpec = ultraSmoothSpring(speedScale = speedScale),
 					label = "dockItemIconLift$index",
 				)
+				val itemInteraction = remember { MutableInteractionSource() }
 				Column(
 					horizontalAlignment = Alignment.CenterHorizontally,
 					verticalArrangement = Arrangement.Center,
 					modifier = Modifier
 						.weight(1f)
 						.height(50.dp)
-						.ultraPressBounce(pressedScale = 0.94f, shape = pillShape) {
-							onSelect(index)
-						}
+						.ultraPressScale(itemInteraction, pressedScale = 0.94f)
+						.clip(pillShape)
+						.clickable(
+							interactionSource = itemInteraction,
+							indication = if (item.showPressHighlight) LocalIndication.current else null,
+							onClick = {
+								performHaptic(UltraHaptic.Tap)
+								onSelect(index)
+							},
+						)
 						.padding(horizontal = 4.dp)
 				) {
 					Box(

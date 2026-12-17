@@ -405,8 +405,9 @@ private fun LoginGlassDock(
 					.ultraGlowGradientSurface(
 						shape = innerSquircle,
 						isPrimary = false,
+						hasStarkContrast = true,
 						isDark = isDark,
-						intensity = 0.90f,
+						intensity = 0.72f,
 					)
 					.onFocusChanged { if (it.isFocused) onSearchFocus() }
 			)
@@ -446,8 +447,9 @@ private fun LoginGlassDock(
 							.ultraGlowGradientSurface(
 								shape = innerSquircle,
 								isPrimary = false,
+								hasStarkContrast = true,
 								isDark = isDark,
-								intensity = 0.95f,
+								intensity = 0.78f,
 							),
 					)
 				}
@@ -472,10 +474,11 @@ private fun TimetableWeekVignette(isDark: Boolean) {
 			.ultraGlowGradientSurface(
 				shape = cardShape,
 				isPrimary = false,
+				surfaceColor = UltraPalette.card(isDark),
+				backgroundColor = UltraPalette.canvas(isDark),
 				isDark = isDark,
-				intensity = 0.72f,
+				intensity = 0.68f,
 			)
-			.border(1.dp, hairline, cardShape)
 	) {
 		Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
 			Row(

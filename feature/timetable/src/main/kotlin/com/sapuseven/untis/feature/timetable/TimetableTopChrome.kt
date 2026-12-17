@@ -171,7 +171,14 @@ internal fun TimetableTopChromeHeader(
 						.ultraPressScale(switcherInteraction, pressedScale = 0.97f)
 						.clip(switcherShape)
 						.background(UltraPalette.raised(isDark).copy(alpha = 0.52f))
-						.ultraGlowGradientSurface(shape = switcherShape, isPrimary = false, isDark = isDark, intensity = 0.80f)
+						.ultraGlowGradientSurface(
+							shape = switcherShape,
+							isPrimary = false,
+							surfaceColor = UltraPalette.raised(isDark).copy(alpha = 0.52f),
+							backgroundColor = UltraPalette.canvas(isDark),
+							isDark = isDark,
+							intensity = 0.72f,
+						)
 						.clickable(
 							interactionSource = switcherInteraction,
 							indication = LocalIndication.current,
@@ -216,15 +223,13 @@ internal fun TimetableTopChromeHeader(
 				verticalAlignment = Alignment.CenterVertically,
 				horizontalArrangement = Arrangement.spacedBy(8.dp)
 			) {
-				val searchShape = remember { SquircleShape(10.dp) }
 				Box(
 					contentAlignment = Alignment.Center,
 					modifier = Modifier
 						.size(36.dp)
-						.ultraGlowGradientSurface(shape = searchShape, isPrimary = false, isDark = isDark, intensity = 0.72f)
 						.ultraPressBounce(
 							pressedScale = 0.90f,
-							shape = searchShape,
+							shape = SquircleShape(10.dp),
 						) {
 							onShowElementPicker()
 						}

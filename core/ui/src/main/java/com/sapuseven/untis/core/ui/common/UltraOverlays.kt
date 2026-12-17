@@ -167,12 +167,14 @@ fun UltraProgressiveBlurContainer(
 	}
 
 	val glassConfig = LocalLiquidGlassConfig.current
-	val enableEdgeBlur = glassConfig.dynamicBlurEnabled &&
+	val anyEdgeActive = showTopBlur || showBottomBlur || showStartBlur || showEndBlur
+	val enableEdgeBlur = anyEdgeActive &&
+		glassConfig.dynamicBlurEnabled &&
 		glassConfig.dynamicBlurDp > 0.5f &&
 		isRenderEffectSupported() &&
 		Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
 	if (!enableEdgeBlur) {
-		Box(modifier = if (clipShape != null) modifier.clip(clipShape) else modifier) {
+		Box(modifier = modifier) {
 			content()
 		}
 		return
@@ -235,8 +237,8 @@ fun UltraProgressiveBlurContainer(
 				containerHeightPx = it.height.toFloat()
 			}
 			.graphicsLayer {
-				clip = true
-				if (clipShape != null) {
+				clip = edgeEffect != null
+				if (edgeEffect != null && clipShape != null) {
 					shape = clipShape
 				}
 				if (edgeEffect != null) {
@@ -555,7 +557,7 @@ fun UltraBottomSheet(
 	endAction: @Composable (() -> Unit)? = null,
 	insideMargin: DpSize = DpSize(16.dp, 8.dp),
 	allowDismiss: Boolean = true,
-	showEdgeBlur: Boolean = true,
+	showEdgeBlur: Boolean = false,
 	useGlass: Boolean = true,
 	reactiveGlass: Boolean = false,
 	edgeToEdge: Boolean = false,
@@ -583,20 +585,28 @@ fun UltraBottomSheet(
 		else -> UltraPalette.canvas(false)
 	}
 	val deviceCorners = rememberDeviceCornerRadii()
-	val outerHorizontalPad = if (edgeToEdge) 6.dp else 10.dp
-	val outerBottomPad = if (edgeToEdge) 6.dp else 10.dp
+	val outerHorizontalPad = if (edgeToEdge) 0.dp else 10.dp
+	val outerBottomPad = if (edgeToEdge) 0.dp else 10.dp
 	val topCorner = deviceCorners.sheetTopRadius(
 		inset = outerHorizontalPad,
 		fallback = if (edgeToEdge) 28.dp else 30.dp,
 		min = 24.dp,
 		max = 44.dp,
 	)
-	val bottomCorner = deviceCorners.sheetBottomRadius(
-		inset = outerBottomPad,
-		fallback = if (edgeToEdge) 28.dp else 30.dp,
-		min = 24.dp,
-		max = 44.dp,
-	)
+	val bottomCorner = if (edgeToEdge) {
+		if (deviceCorners.hasRoundedDisplay) {
+			deviceCorners.sheetBottomRadius(inset = 0.dp, fallback = 28.dp, min = 24.dp, max = 44.dp)
+		} else {
+			0.dp
+		}
+	} else {
+		deviceCorners.sheetBottomRadius(
+			inset = outerBottomPad,
+			fallback = 30.dp,
+			min = 24.dp,
+			max = 44.dp,
+		)
+	}
 	val sheetShape = remember(topCorner, bottomCorner) {
 		SquircleShape(
 			topStart = topCorner,
@@ -609,11 +619,13 @@ fun UltraBottomSheet(
 	val handleTopPad = (topCorner * 0.28f).coerceIn(9.dp, 13.dp)
 	val bottomCurveClearance = maxOf(insideMargin.height, (bottomCorner * 0.28f).coerceIn(8.dp, 14.dp))
 	val innerCorners = remember(topCorner, bottomCorner, insideMargin.width) {
+		val innerTop = (topCorner - insideMargin.width).coerceAtLeast(14.dp)
+		val innerBottom = if (bottomCorner > 0.dp) (bottomCorner - insideMargin.width).coerceAtLeast(14.dp) else 0.dp
 		GlassContainerCorners(
-			topStart = (topCorner - insideMargin.width).coerceAtLeast(14.dp),
-			topEnd = (topCorner - insideMargin.width).coerceAtLeast(14.dp),
-			bottomEnd = (bottomCorner - insideMargin.width).coerceAtLeast(14.dp),
-			bottomStart = (bottomCorner - insideMargin.width).coerceAtLeast(14.dp),
+			topStart = innerTop,
+			topEnd = innerTop,
+			bottomEnd = innerBottom,
+			bottomStart = innerBottom,
 		)
 	}
 	val scrimColor = Color.Black.copy(alpha = if (isDark && isOled) 0.68f else if (isDark) 0.54f else 0.32f)
@@ -674,8 +686,15 @@ fun UltraBottomSheet(
 				) + fadeOut(ultraTween(150, speedScale)),
 				modifier = Modifier
 					.align(Alignment.BottomCenter)
-					.navigationBarsPadding()
-					.padding(horizontal = outerHorizontalPad, vertical = outerBottomPad),
+					.then(
+						if (!edgeToEdge) {
+							Modifier
+								.navigationBarsPadding()
+								.padding(horizontal = outerHorizontalPad, vertical = outerBottomPad)
+						} else {
+							Modifier
+						}
+					),
 			) {
 				Column(
 					modifier = modifier
@@ -686,19 +705,33 @@ fun UltraBottomSheet(
 						.imePadding()
 						.then(
 							if (useGlass) {
-								Modifier.ultraLiquidGlass(
-									backdrop = backdrop,
-									shape = sheetShape,
-									blurRadius = 14.dp,
-									refractionHeight = 24.dp,
-									refractionAmount = 28.dp,
-									chromaticAberration = true,
-									isOverlay = true,
-									reactive = reactiveGlass,
-									reactiveStrength = 0.55f,
-									exportedBackdrop = surfaceBackdrop,
-									fallbackColor = UltraPalette.card(isDark).copy(alpha = 0.96f),
-								)
+								Modifier
+									.ultraLiquidGlass(
+										backdrop = backdrop,
+										shape = sheetShape,
+										blurRadius = 14.dp,
+										refractionHeight = 24.dp,
+										refractionAmount = 28.dp,
+										chromaticAberration = true,
+										isOverlay = true,
+										reactive = reactiveGlass,
+										reactiveStrength = 0.55f,
+										exportedBackdrop = surfaceBackdrop,
+										fallbackColor = UltraPalette.card(isDark).copy(alpha = 0.96f),
+									)
+									.then(
+										if (edgeToEdge) {
+											Modifier.ultraGlowGradientSurface(
+												shape = sheetShape,
+												isPrimary = false,
+												hasStarkContrast = true,
+												isDark = isDark,
+												intensity = 0.72f,
+											)
+										} else {
+											Modifier
+										}
+									)
 							} else {
 								Modifier
 									.shadow(

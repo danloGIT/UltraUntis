@@ -547,14 +547,15 @@ private fun InputField(
 			useLabelAsPlaceholder = true,
 			enabled = enabled,
 			trailingIcon = trailingIcon,
-			modifier = modifier
+				modifier = modifier
 				.fillMaxWidth()
 				.ultraGlowGradientSurface(
 					shape = fieldShape,
 					isPrimary = false,
+					hasStarkContrast = true,
 					isDark = isDark,
 					enabled = enabled,
-					intensity = 0.92f,
+					intensity = 0.72f,
 				)
 				.onFocusChanged {
 					if (it.isFocused) {

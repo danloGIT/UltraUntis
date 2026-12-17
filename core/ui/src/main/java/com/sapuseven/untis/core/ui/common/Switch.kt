@@ -120,12 +120,12 @@ fun UltraSwitch(
 		label = "ultraSwitchTrackColor",
 	)
 
-	val trackWidthDp = 50.dp
-	val trackHeightDp = 30.dp
-	val padPx = with(density) { 3.dp.toPx() }
-	val baseDotPx = with(density) { 24.dp.toPx() }
-	val maxStretchPx = with(density) { 5.5.dp.toPx() }
-	val maxSquashPx = with(density) { 0.6.dp.toPx() }
+	val trackWidthDp = 42.dp
+	val trackHeightDp = 25.dp
+	val padPx = with(density) { 2.5.dp.toPx() }
+	val baseDotPx = with(density) { 20.dp.toPx() }
+	val maxStretchPx = with(density) { 4.5.dp.toPx() }
+	val maxSquashPx = with(density) { 0.5.dp.toPx() }
 	val trackWidthPx = with(density) { trackWidthDp.toPx() }
 	val dragSpanPx = (trackWidthPx - padPx * 2f - baseDotPx).coerceAtLeast(1f)
 

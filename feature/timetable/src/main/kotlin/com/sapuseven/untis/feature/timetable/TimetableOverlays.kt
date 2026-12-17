@@ -168,12 +168,6 @@ internal fun BoxScope.TimetableJumpToTodayPill(
 					chromaticAberration = true,
 					fallbackColor = UltraPalette.raised(isDark).copy(alpha = 0.94f),
 				)
-				.ultraGlowGradientSurface(
-					shape = todayShape,
-					isPrimary = true,
-					isDark = isDark,
-					intensity = 0.80f,
-				)
 				.clip(todayShape)
 				.clickable(
 					interactionSource = todayInteraction,
@@ -215,6 +209,7 @@ internal fun BoxScope.TimetableFloatingDock(
 		add(
 			UltraDockItem(
 				label = scheduleLabel,
+				showPressHighlight = false,
 				icon = { tint ->
 					Icon(
 						imageVector = MiuixIcons.Glass.Date,
@@ -230,6 +225,7 @@ internal fun BoxScope.TimetableFloatingDock(
 			add(
 				UltraDockItem(
 					label = labelText,
+					showPressHighlight = true,
 					icon = { tint ->
 						Icon(
 							painter = painterResource(routeItem.icon),

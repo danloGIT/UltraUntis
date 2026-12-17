@@ -63,8 +63,9 @@ internal fun UserProfileAvatar(
 			.ultraGlowGradientSurface(
 				shape = CircleShape,
 				isPrimary = selected,
+				hasStarkContrast = selected,
 				isDark = isDark,
-				intensity = 0.78f,
+				intensity = 0.75f,
 			)
 	) {
 		if (!showPhoto) {

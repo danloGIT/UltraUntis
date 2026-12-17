@@ -192,8 +192,6 @@ internal fun MessageDetailsCard(
 							.ultraPressScale(backInteraction, pressedScale = 0.96f)
 							.clip(backShape)
 							.background(UltraPalette.raised(isDark))
-							.ultraGlowGradientSurface(shape = backShape, isPrimary = false, isDark = isDark, intensity = 0.78f)
-							.border(0.75.dp, UltraPalette.hairline(isDark), backShape)
 							.clickable(
 								interactionSource = backInteraction,
 								indication = LocalIndication.current,
@@ -344,7 +342,6 @@ internal fun MessageDetailsCard(
 											.then(replyModifier)
 											.clip(replyShape)
 											.background(UltraPalette.raised(isDark))
-											.border(0.75.dp, UltraPalette.hairline(isDark), replyShape)
 											.padding(12.dp)
 									) {
 										Row(
@@ -449,8 +446,6 @@ internal fun MessageDetailsCard(
 										.ultraPressScale(attachInteraction, pressedScale = 0.94f)
 										.clip(attachBtnShape)
 										.background(UltraPalette.raised(isDark))
-										.ultraGlowGradientSurface(shape = attachBtnShape, isPrimary = false, isDark = isDark, intensity = 0.80f)
-										.border(0.75.dp, UltraPalette.hairline(isDark), attachBtnShape)
 										.clickable(
 											interactionSource = attachInteraction,
 											indication = LocalIndication.current,
@@ -479,7 +474,13 @@ internal fun MessageDetailsCard(
 									cornerRadius = 14.dp,
 									modifier = Modifier
 										.weight(1f)
-										.ultraGlowGradientSurface(shape = replyFieldShape, isPrimary = false, isDark = isDark, intensity = 0.85f),
+										.ultraGlowGradientSurface(
+											shape = replyFieldShape,
+											isPrimary = false,
+											hasStarkContrast = true,
+											isDark = isDark,
+											intensity = 0.70f,
+										),
 								)
 								val sendEnabled = (replyDraft.isNotBlank() || replyAttachments.isNotEmpty()) && !isSendingReply
 								val replyBtnShape = SquircleShape(14.dp)

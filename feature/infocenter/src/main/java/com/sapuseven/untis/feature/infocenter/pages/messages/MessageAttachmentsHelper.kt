@@ -192,7 +192,6 @@ internal fun MessageAttachmentRow(
 			.ultraPressScale(interactionSource, pressedScale = 0.98f)
 			.clip(shape)
 			.background(UltraPalette.raised(isDark))
-			.border(0.75.dp, UltraPalette.hairline(isDark), shape)
 			.clickable(
 				interactionSource = interactionSource,
 				indication = LocalIndication.current,
@@ -279,7 +278,6 @@ internal fun PickedAttachmentsRow(
 				modifier = Modifier
 					.clip(chipShape)
 					.background(UltraPalette.raised(isDark))
-					.border(0.75.dp, UltraPalette.hairline(isDark), chipShape)
 					.padding(start = 10.dp, end = 6.dp, top = 6.dp, bottom = 6.dp)
 			) {
 				Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
