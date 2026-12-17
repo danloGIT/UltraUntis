@@ -248,11 +248,11 @@ half4 main(float2 coord) {
     float radius = maxRadius * s;
     float sigma = max(radius * 0.45, 0.6);
     float invTwoSigmaSq = 0.5 / (sigma * sigma);
-    float tapStep = radius / 4.0;
+    float tapStep = radius / 6.0;
 
     float4 acc = float4(safeSample(coord, size));
     float weightSum = 1.0;
-    for (int i = 1; i <= 4; i++) {
+    for (int i = 1; i <= 6; i++) {
         float d = float(i) * tapStep;
         float w = exp(-(d * d) * invTwoSigmaSq);
         acc += (float4(safeSample(coord + float2(d, 0.0), size)) +
@@ -322,11 +322,11 @@ half4 main(float2 coord) {
     float radius = maxRadius * s;
     float sigma = max(radius * 0.45, 0.6);
     float invTwoSigmaSq = 0.5 / (sigma * sigma);
-    float tapStep = radius / 4.0;
+    float tapStep = radius / 6.0;
 
     float4 acc = float4(safeSample(coord, size));
     float weightSum = 1.0;
-    for (int i = 1; i <= 4; i++) {
+    for (int i = 1; i <= 6; i++) {
         float d = float(i) * tapStep;
         float w = exp(-(d * d) * invTwoSigmaSq);
         acc += (float4(safeSample(coord + float2(0.0, d), size)) +

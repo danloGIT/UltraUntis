@@ -47,21 +47,42 @@ import kotlin.math.abs
 import kotlin.math.pow
 import kotlin.math.tanh
 
-internal fun computeGlassBackdropScale(effectiveBlurDp: Float): Float = when {
-	effectiveBlurDp <= 0.5f -> 1.0f
-	effectiveBlurDp < 3.0f -> 0.70f
-	effectiveBlurDp < 8.0f -> 0.50f
-	effectiveBlurDp < 15.0f -> 0.35f
-	effectiveBlurDp < 22.0f -> 0.25f
-	else -> 0.18f
+internal fun computeGlassBackdropScale(
+	effectiveBlurDp: Float,
+	renderScale: Float = 1.0f,
+): Float {
+	val quality = if (renderScale.isFinite()) renderScale.coerceIn(0.35f, 1.0f) else 1.0f
+	if (quality >= 0.99f || effectiveBlurDp <= 0.5f) return 1.0f
+	val lowTierScale = when {
+		effectiveBlurDp < 3.0f -> 0.72f
+		effectiveBlurDp < 8.0f -> 0.50f
+		effectiveBlurDp < 15.0f -> 0.35f
+		effectiveBlurDp < 22.0f -> 0.25f
+		else -> 0.20f
+	}
+	val t = ((quality - 0.35f) / 0.65f).coerceIn(0f, 1f)
+	return (lowTierScale + (1.0f - lowTierScale) * t).coerceIn(0.20f, 1.0f)
 }
 
-internal fun computeFrostedBarBackdropScale(maxBlurDp: Float): Float = when {
-	maxBlurDp < 4.0f -> 1.0f
-	maxBlurDp < 10.0f -> 0.50f
-	maxBlurDp < 18.0f -> 0.35f
-	else -> 0.25f
+internal fun computeFrostedBarBackdropScale(
+	maxBlurDp: Float,
+	renderScale: Float = 1.0f,
+): Float {
+	val quality = if (renderScale.isFinite()) renderScale.coerceIn(0.35f, 1.0f) else 1.0f
+	if (quality >= 0.99f || maxBlurDp < 4.0f) return 1.0f
+	val lowTierScale = when {
+		maxBlurDp < 10.0f -> 0.50f
+		maxBlurDp < 18.0f -> 0.35f
+		else -> 0.25f
+	}
+	val t = ((quality - 0.35f) / 0.65f).coerceIn(0f, 1f)
+	return (lowTierScale + (1.0f - lowTierScale) * t).coerceIn(0.25f, 1.0f)
 }
+
+internal fun computeConstantGlassBarBackdropScale(
+	blurDp: Float,
+	renderScale: Float = 1.0f,
+): Float = computeFrostedBarBackdropScale(blurDp, renderScale)
 
 @Immutable
 data class LiquidGlassConfig(
@@ -69,6 +90,7 @@ data class LiquidGlassConfig(
 	val blurDp: Float = 5f,
 	val dynamicBlurEnabled: Boolean = true,
 	val dynamicBlurDp: Float = 20f,
+	val renderScale: Float = 1.0f,
 )
 
 val LocalBackdrop = compositionLocalOf<Backdrop?> { null }
@@ -279,7 +301,7 @@ fun Modifier.ultraLiquidGlass(
 			null
 		}
 
-		val scale = computeGlassBackdropScale(effectiveBlurDp)
+		val scale = computeGlassBackdropScale(effectiveBlurDp, glassConfig.renderScale)
 		val blurPx = with(density) { effectiveBlurDp.dp.toPx() } * scale
 		val bevelPx = with(density) { refractionHeight.toPx() } * scale
 		val thicknessPx = with(density) { refractionAmount.toPx() } * scale
@@ -334,7 +356,7 @@ fun Modifier.ultraLiquidGlass(
 						bevelDepth = bevelPx,
 						thickness = thicknessPx,
 						ior = 1.50f,
-						dispersion = if (chromaticAberration && effectiveBlurDp < 18f) 0.048f else 0f,
+						dispersion = if (chromaticAberration && effectiveBlurDp < 22f) 0.048f else 0f,
 						isDark = isDark,
 						surfaceTint = baseTint,
 						surfaceTintAlpha = tintAlpha,
@@ -422,7 +444,7 @@ fun Modifier.ultraFrostedBar(
 		val configuredDynamicDp = glassConfig.dynamicBlurDp.coerceIn(0f, 28f)
 		val radiusScale = (blurRadius.value / 14f).coerceIn(0f, 2.5f)
 		val maxBlurDp = (configuredDynamicDp * radiusScale).coerceIn(0f, 28f)
-		val scale = computeFrostedBarBackdropScale(maxBlurDp)
+		val scale = computeFrostedBarBackdropScale(maxBlurDp, glassConfig.renderScale)
 		val maxBlurPx = with(density) { maxBlurDp.dp.toPx() } * scale
 		val frost = ((configuredDynamicDp * radiusScale) / 28f).coerceIn(0f, 1f)
 		val frostedAtTop = edge != EdgeSpecular.Top
@@ -500,6 +522,7 @@ fun Modifier.ultraConstantGlassBar(
 ): Modifier {
 	val isDark = LocalIsDarkTheme.current
 	val isOled = LocalIsOledTheme.current
+	val glassConfig = LocalLiquidGlassConfig.current
 	val density = LocalDensity.current
 
 	val baseScrim = remember(isDark, isOled, scrimColor) {
@@ -512,7 +535,7 @@ fun Modifier.ultraConstantGlassBar(
 	val scrimAlpha = if (isDark) darkScrimAlpha else lightScrimAlpha
 
 	if (backdrop != null && isRenderEffectSupported()) {
-		val scale = 0.35f
+		val scale = computeConstantGlassBarBackdropScale(blurRadius.value, glassConfig.renderScale)
 		val blurPx = with(density) { blurRadius.toPx().coerceAtLeast(1f) } * scale
 		val shapeLambda = remember(shape) { { shape } }
 		val onDrawBackdropLambda: DrawScope.(DrawScope.() -> Unit) -> Unit = remember(baseScrim) {

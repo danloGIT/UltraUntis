@@ -143,6 +143,7 @@ message GlobalSettings {
   bool demoModeEnable = 17 [default = false];
   int32 performanceBenchmarkVersion = 18 [default = 0];
   string performanceBenchmarkTier = 19;
+  float liquidGlassRenderScale = 20 [default = 1.0];
 }
 
 message Settings {

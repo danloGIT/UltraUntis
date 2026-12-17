@@ -208,6 +208,7 @@ fun UltraProgressiveBlurContainer(
 		trCornerPx,
 		brCornerPx,
 		blCornerPx,
+		glassConfig.renderScale,
 		enableEdgeBlur,
 	) {
 		if (enableEdgeBlur && (topPx > 0.5f || bottomPx > 0.5f || leftPx > 0.5f || rightPx > 0.5f)) {
@@ -223,6 +224,7 @@ fun UltraProgressiveBlurContainer(
 				topRightCornerPx = trCornerPx,
 				bottomRightCornerPx = brCornerPx,
 				bottomLeftCornerPx = blCornerPx,
+				renderScale = glassConfig.renderScale,
 				shaderHolder = shaderHolder,
 			)
 		} else {

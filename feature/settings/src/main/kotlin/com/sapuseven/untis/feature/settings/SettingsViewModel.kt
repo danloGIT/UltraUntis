@@ -118,7 +118,16 @@ class SettingsViewModel @Inject constructor(
 		)
 
 	val performanceBenchmarkTier: StateFlow<String?> = globalSettingsDataSource.getSettings()
-		.map { if (it.hasPerformanceBenchmarkTier()) PerformanceAutoTuner.tierFromId(it.performanceBenchmarkTier)?.label else null }
+		.map {
+			val tierLabel = if (it.hasPerformanceBenchmarkTier()) PerformanceAutoTuner.tierFromId(it.performanceBenchmarkTier)?.label else null
+			if (tierLabel == null) {
+				null
+			} else {
+				val scale = (if (it.hasLiquidGlassRenderScale()) it.liquidGlassRenderScale else 1.0f).coerceIn(0.35f, 1.0f)
+				val scaleText = if (scale >= 0.99f) "Native 100%" else "${(scale * 100f).toInt()}%"
+				"$tierLabel • $scaleText"
+			}
+		}
 		.stateIn(
 			scope = viewModelScope,
 			started = SharingStarted.WhileSubscribed(5_000),
@@ -187,6 +196,7 @@ class SettingsViewModel @Inject constructor(
 			this.fastAnimations = recommendation.fastAnimations
 			this.performanceBenchmarkVersion = CURRENT_PERFORMANCE_BENCHMARK_VERSION
 			this.performanceBenchmarkTier = recommendation.tier.id
+			this.liquidGlassRenderScale = recommendation.liquidGlassRenderScale.coerceIn(0.35f, 1.0f)
 		}
 		userSettingsDataSource.updateSettings {
 			this.lessonCancelledGlowEnable = recommendation.lessonCancelledGlowEnable
@@ -268,12 +278,16 @@ class SettingsViewModel @Inject constructor(
 		cancelledGlowEnabled: Boolean,
 		sharedTransitionsEnabled: Boolean,
 		outlineWidthPx: Int = 5,
+		renderScale: Float? = null,
 	) = viewModelScope.launch {
 		globalSettingsDataSource.updateSettings {
 			this.liquidGlassEnable = ultraGlassEnabled
 			this.liquidGlassBlur = ultraGlassBlurDp.coerceIn(0f, 28f)
 			this.dynamicBlurEnable = dynamicBlurEnabled
 			this.dynamicBlurIntensity = dynamicBlurIntensityDp.coerceIn(0f, 28f)
+			if (renderScale != null) {
+				this.liquidGlassRenderScale = renderScale.coerceIn(0.35f, 1.0f)
+			}
 		}
 		userSettingsDataSource.updateSettings {
 			this.lessonOutlineExamEnable = outlinesEnabled

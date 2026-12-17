@@ -20,6 +20,7 @@ internal class PerformanceAutoTunerTest {
 			targetRefreshRateHz = 120f,
 		)
 		assertEquals(PerformanceTier.ULTRA, rec.tier)
+		assertEquals(1.0f, rec.liquidGlassRenderScale)
 		assertTrue(rec.liquidGlassEnable)
 		assertEquals(5f, rec.liquidGlassBlurDp)
 		assertTrue(rec.dynamicBlurEnable)
@@ -27,6 +28,71 @@ internal class PerformanceAutoTunerTest {
 		assertTrue(rec.lessonCancelledGlowEnable)
 		assertTrue(rec.enableSharedTransitions)
 		assertFalse(rec.fastAnimations)
+	}
+
+	@Test
+	fun evaluate_onePlus15At166HzSustainedKeepsFullNativeQualityWithZeroDownscaling() {
+		val rec = PerformanceAutoTuner.evaluate(
+			avgFps = 165f,
+			p95FrameMs = 6.6f,
+			jankFrames = 0,
+			totalFrames = 300,
+			targetRefreshRateHz = 166f,
+		)
+		assertEquals(PerformanceTier.ULTRA, rec.tier)
+		assertEquals(1.0f, rec.liquidGlassRenderScale)
+		assertTrue(rec.summary.contains("Native 100%"), "Expected summary to report Native 100%, got: ${rec.summary}")
+		assertEquals(5f, rec.liquidGlassBlurDp)
+		assertEquals(20f, rec.dynamicBlurIntensityDp)
+	}
+
+	@Test
+	fun evaluate_166HzThrottledAppliesLightDownscaling() {
+		val rec = PerformanceAutoTuner.evaluate(
+			avgFps = 72f,
+			p95FrameMs = 16.5f,
+			jankFrames = 4,
+			totalFrames = 200,
+			targetRefreshRateHz = 166f,
+		)
+		assertEquals(PerformanceTier.ULTRA, rec.tier)
+		assertEquals(0.75f, rec.liquidGlassRenderScale)
+	}
+
+	@Test
+	fun evaluate_120HzSlightDropApplies85PercentScale() {
+		val rec = PerformanceAutoTuner.evaluate(
+			avgFps = 95f,
+			p95FrameMs = 13.0f,
+			jankFrames = 2,
+			totalFrames = 200,
+			targetRefreshRateHz = 120f,
+		)
+		assertEquals(PerformanceTier.ULTRA, rec.tier)
+		assertEquals(0.85f, rec.liquidGlassRenderScale)
+	}
+
+	@Test
+	fun evaluate_90HzAnd60HzRockSolidKeepNative100Percent() {
+		val rec90 = PerformanceAutoTuner.evaluate(
+			avgFps = 88f,
+			p95FrameMs = 12.0f,
+			jankFrames = 1,
+			totalFrames = 180,
+			targetRefreshRateHz = 90f,
+		)
+		assertEquals(PerformanceTier.ULTRA, rec90.tier)
+		assertEquals(1.0f, rec90.liquidGlassRenderScale)
+
+		val rec60 = PerformanceAutoTuner.evaluate(
+			avgFps = 59f,
+			p95FrameMs = 17.2f,
+			jankFrames = 1,
+			totalFrames = 120,
+			targetRefreshRateHz = 60f,
+		)
+		assertEquals(PerformanceTier.ULTRA, rec60.tier)
+		assertEquals(1.0f, rec60.liquidGlassRenderScale)
 	}
 
 	@Test
@@ -38,6 +104,7 @@ internal class PerformanceAutoTunerTest {
 			totalFrames = 200, // 15% jank > 8% cutoff
 		)
 		assertEquals(PerformanceTier.BALANCED, rec.tier)
+		assertEquals(0.65f, rec.liquidGlassRenderScale)
 		assertEquals(5f, rec.liquidGlassBlurDp)
 		assertEquals(14f, rec.dynamicBlurIntensityDp)
 	}
@@ -51,6 +118,7 @@ internal class PerformanceAutoTunerTest {
 			totalFrames = 100,
 		)
 		assertEquals(PerformanceTier.PERFORMANCE, rec.tier)
+		assertEquals(0.45f, rec.liquidGlassRenderScale)
 		assertTrue(rec.liquidGlassEnable)
 		assertEquals(0f, rec.liquidGlassBlurDp)
 		assertEquals(8f, rec.dynamicBlurIntensityDp)
@@ -67,6 +135,7 @@ internal class PerformanceAutoTunerTest {
 			totalFrames = 100,
 		)
 		assertEquals(PerformanceTier.LITE, rec.tier)
+		assertEquals(0.35f, rec.liquidGlassRenderScale)
 		assertFalse(rec.liquidGlassEnable)
 		assertEquals(0f, rec.liquidGlassBlurDp)
 		assertFalse(rec.dynamicBlurEnable)

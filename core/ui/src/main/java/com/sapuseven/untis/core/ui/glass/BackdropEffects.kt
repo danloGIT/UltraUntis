@@ -377,6 +377,7 @@ internal fun createSubmenuEdgeBlurEffect(
 	topRightCornerPx: Float = 0f,
 	bottomRightCornerPx: Float = 0f,
 	bottomLeftCornerPx: Float = 0f,
+	renderScale: Float = 1.0f,
 	shaderHolder: SubmenuEdgeBlurShaderHolder? = null,
 ): RenderEffect? {
 	if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return null
@@ -409,7 +410,8 @@ internal fun createSubmenuEdgeBlurEffect(
 	val brCorner = sanitizeRadius(bottomRightCornerPx, maxCornerPx)
 	val blCorner = sanitizeRadius(bottomLeftCornerPx, maxCornerPx)
 
-	val safeBlur = blurRadiusPx.coerceIn(3f, 28f)
+	val maxBlurCap = if (renderScale >= 0.80f) 42f else 24f
+	val safeBlur = blurRadiusPx.coerceIn(3f, maxBlurCap)
 	return runCatching {
 		val shaderH = (shaderHolder?.obtainH() ?: AndroidRuntimeShader(SubmenuEdgeBlurHShaderString)).apply {
 			setFloatUniform("size", widthPx, heightPx)

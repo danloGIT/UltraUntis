@@ -354,11 +354,11 @@ internal fun UltraGlassBenchmarkOverlay(
 					val dt = ((frameNanos - prevNanos) / 1_000_000_000f).coerceIn(0.001f, 0.033f)
 					val frameMs = (frameNanos - prevNanos) / 1_000_000f
 					prevNanos = frameNanos
-					if (frameMs > 0.1f && frameMs < 250f && !markedFinished) {
+					val elapsedSec = (frameNanos - startNanos) / 1_000_000_000f
+					if (elapsedSec >= 0.25f && frameMs > 0.1f && frameMs < 250f && !markedFinished) {
 						localFrameSamples.add(frameMs)
 					}
 
-					val elapsedSec = (frameNanos - startNanos) / 1_000_000_000f
 					val p = (elapsedSec / BENCHMARK_DURATION_SEC).coerceIn(0f, 1f)
 					progress = p
 
@@ -376,12 +376,26 @@ internal fun UltraGlassBenchmarkOverlay(
 							val sorted = localFrameSamples.ifEmpty { listOf(16.6f) }.sorted()
 							sorted[((sorted.size - 1) * 0.95f).roundToInt().coerceIn(0, sorted.lastIndex)]
 						}
-						val jankCount = coordSummary?.jankFrames ?: localFrameSamples.count { it > 18f }
-						val totalFrames = coordSummary?.totalFrames ?: localFrameSamples.size
 						val displayRefresh = runCatching {
-							@Suppress("DEPRECATION")
-							(context.getSystemService(Context.WINDOW_SERVICE) as? WindowManager)?.defaultDisplay?.refreshRate ?: 60f
-						}.getOrDefault(60f)
+							val raw = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+								context.display.refreshRate
+							} else {
+								@Suppress("DEPRECATION")
+								(context.getSystemService(Context.WINDOW_SERVICE) as? WindowManager)?.defaultDisplay?.refreshRate
+							}
+							raw ?: 60f
+						}.getOrDefault(60f).coerceIn(60f, 240f)
+						val jankThresholdMs = maxOf(1000f / displayRefresh * 1.35f, 10.5f)
+						val jankCount = if (localFrameSamples.isNotEmpty()) {
+							localFrameSamples.count { it > jankThresholdMs }
+						} else {
+							coordSummary?.jankFrames ?: 0
+						}
+						val totalFrames = if (localFrameSamples.isNotEmpty()) {
+							localFrameSamples.size
+						} else {
+							coordSummary?.totalFrames ?: 0
+						}
 
 						val recommendation = PerformanceAutoTuner.evaluate(
 							avgFps = avgFps,
@@ -454,13 +468,14 @@ internal fun UltraGlassBenchmarkOverlay(
 				animationSpec = ultraTween(160, speedScale),
 			),
 		) {
-			// Strictly UNFROSTED / NON-DIFFUSED Liquid Glass (blurDp = 0f) + max Dynamic Blur (18f)
+			// Strictly UNFROSTED / NON-DIFFUSED Liquid Glass (blurDp = 0f) + max Dynamic Blur (20f) at full native quality
 			val unfrostedGlassConfig = remember {
 				LiquidGlassConfig(
 					enabled = true,
 					blurDp = 0f,
 					dynamicBlurEnabled = true,
-					dynamicBlurDp = 18f,
+					dynamicBlurDp = 20f,
+					renderScale = 1.0f,
 				)
 			}
 

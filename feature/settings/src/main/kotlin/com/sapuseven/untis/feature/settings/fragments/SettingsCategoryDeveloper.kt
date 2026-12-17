@@ -288,6 +288,7 @@ fun SettingsCategoryDeveloper(
 						cancelledGlowEnabled = true,
 						sharedTransitionsEnabled = true,
 						outlineWidthPx = 8,
+						renderScale = 1.0f,
 					)
 					Toast.makeText(context, "Applied Max GPU Render Load", Toast.LENGTH_SHORT).show()
 				},
@@ -346,6 +347,20 @@ fun SettingsCategoryDeveloper(
 			settingsDataSource = viewModel.globalSettingsDataSource,
 			value = { (if (it.hasLiquidGlassBlur()) it.liquidGlassBlur else 14f).coerceIn(0f, 28f) },
 			onValueChange = { liquidGlassBlur = it.coerceIn(0f, 28f) },
+		)
+
+		SliderPreference(
+			valueRange = 35f..100f,
+			steps = 12,
+			title = "Ultra Glass Render Quality",
+			summary = "Backdrop resolution scale (auto-tuned by benchmark; 100% = native full resolution)",
+			showSeekBarValue = true,
+			unit = "%",
+			defaultValue = 100f,
+			enabledCondition = { it.liquidGlassEnable || (if (it.hasDynamicBlurEnable()) it.dynamicBlurEnable else true) },
+			settingsDataSource = viewModel.globalSettingsDataSource,
+			value = { ((if (it.hasLiquidGlassRenderScale()) it.liquidGlassRenderScale else 1.0f).coerceIn(0.35f, 1.0f) * 100f) },
+			onValueChange = { liquidGlassRenderScale = (it / 100f).coerceIn(0.35f, 1.0f) },
 		)
 
 		SwitchPreference(

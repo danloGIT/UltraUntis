@@ -124,7 +124,7 @@ fun HiddenPerformanceBenchmarkHost(
 		if (!armed || finished) return@LaunchedEffect
 		var startNanos = 0L
 		var prevNanos = 0L
-		val samples = ArrayList<Float>(240)
+		val samples = ArrayList<Float>(360)
 		val wallStartMs = System.currentTimeMillis()
 
 		while (!finished) {
@@ -135,10 +135,10 @@ fun HiddenPerformanceBenchmarkHost(
 				}
 				val frameMs = (frameNanos - prevNanos) / 1_000_000f
 				prevNanos = frameNanos
-				if (frameMs > 0.1f && frameMs < 250f) {
+				val elapsed = (frameNanos - startNanos) / 1_000_000_000f
+				if (elapsed >= 0.20f && frameMs > 0.1f && frameMs < 250f) {
 					samples.add(frameMs)
 				}
-				val elapsed = (frameNanos - startNanos) / 1_000_000_000f
 				phase = elapsed * 2.5f
 				pullX = 0.72f * sin(elapsed * 3.1f)
 				pullY = 0.45f * cos(elapsed * 2.4f)
@@ -154,11 +154,17 @@ fun HiddenPerformanceBenchmarkHost(
 				val avgMs = effective.average().toFloat().coerceAtLeast(0.1f)
 				val avgFps = (1000f / avgMs).coerceIn(0f, 240f)
 				val p95Ms = sorted[((sorted.size - 1) * 0.95f).roundToInt().coerceIn(0, sorted.lastIndex)]
-				val jankFrames = effective.count { it > 18.0f }
 				val refreshHz = runCatching {
-					@Suppress("DEPRECATION")
-					(context.getSystemService(Context.WINDOW_SERVICE) as? WindowManager)?.defaultDisplay?.refreshRate ?: 60f
-				}.getOrDefault(60f)
+					val raw = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+						context.display.refreshRate
+					} else {
+						@Suppress("DEPRECATION")
+						(context.getSystemService(Context.WINDOW_SERVICE) as? WindowManager)?.defaultDisplay?.refreshRate
+					}
+					raw ?: 60f
+				}.getOrDefault(60f).coerceIn(60f, 240f)
+				val jankThresholdMs = maxOf(1000f / refreshHz * 1.35f, 10.5f)
+				val jankFrames = effective.count { it > jankThresholdMs }
 
 				val recommendation = PerformanceAutoTuner.evaluate(
 					avgFps = avgFps,
@@ -182,6 +188,7 @@ fun HiddenPerformanceBenchmarkHost(
 			blurDp = 5f,
 			dynamicBlurEnabled = true,
 			dynamicBlurDp = 20f,
+			renderScale = 1.0f,
 		)
 	}
 
@@ -274,7 +281,7 @@ fun HiddenPerformanceBenchmarkHost(
 					.ultraLiquidGlass(
 						backdrop = backdrop,
 						shape = remember { RoundedCornerShape(27.dp) },
-						blurRadius = 0.dp,
+						blurRadius = 5.dp,
 						refractionHeight = 20.dp,
 						refractionAmount = 32.dp,
 						chromaticAberration = true,

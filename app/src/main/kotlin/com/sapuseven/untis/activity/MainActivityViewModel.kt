@@ -58,6 +58,7 @@ class MainActivityViewModel @Inject constructor(
 			this.fastAnimations = recommendation.fastAnimations
 			this.performanceBenchmarkVersion = CURRENT_PERFORMANCE_BENCHMARK_VERSION
 			this.performanceBenchmarkTier = recommendation.tier.id
+			this.liquidGlassRenderScale = recommendation.liquidGlassRenderScale.coerceIn(0.35f, 1.0f)
 		}
 		userSettingsDataSource.updateSettings {
 			this.lessonCancelledGlowEnable = recommendation.lessonCancelledGlowEnable
@@ -90,6 +91,7 @@ class MainActivityViewModel @Inject constructor(
 				blurDp = (if (it.hasLiquidGlassBlur()) it.liquidGlassBlur else 5f).coerceIn(0f, 28f),
 				dynamicBlurEnabled = if (it.hasDynamicBlurEnable()) it.dynamicBlurEnable else true,
 				dynamicBlurDp = (if (it.hasDynamicBlurIntensity()) it.dynamicBlurIntensity else 20f).coerceIn(0f, 28f),
+				renderScale = (if (it.hasLiquidGlassRenderScale()) it.liquidGlassRenderScale else 1.0f).coerceIn(0.35f, 1.0f),
 			)
 		}
 		.stateIn(

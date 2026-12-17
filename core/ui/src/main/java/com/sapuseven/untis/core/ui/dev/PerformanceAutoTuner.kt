@@ -3,7 +3,7 @@ package com.sapuseven.untis.core.ui.dev
 import java.util.Locale
 import kotlin.math.roundToInt
 
-const val CURRENT_PERFORMANCE_BENCHMARK_VERSION = 2
+const val CURRENT_PERFORMANCE_BENCHMARK_VERSION = 3
 
 enum class PerformanceTier(val id: String, val label: String) {
 	ULTRA("ultra", "Ultra"),
@@ -18,6 +18,7 @@ data class PerformanceTuningRecommendation(
 	val liquidGlassBlurDp: Float,
 	val dynamicBlurEnable: Boolean,
 	val dynamicBlurIntensityDp: Float,
+	val liquidGlassRenderScale: Float,
 	val lessonCancelledGlowEnable: Boolean,
 	val enableSharedTransitions: Boolean,
 	val fastAnimations: Boolean,
@@ -45,21 +46,23 @@ object PerformanceAutoTuner {
 				liquidGlassBlurDp = 5f,
 				dynamicBlurEnable = true,
 				dynamicBlurIntensityDp = 14f,
+				liquidGlassRenderScale = 0.65f,
 				lessonCancelledGlowEnable = true,
 				enableSharedTransitions = true,
 				fastAnimations = false,
 				measuredAvgFps = 0f,
 				measuredP95FrameMs = 0f,
 				jankRatio = 0f,
-				summary = "Glass 5dp • Dynamic Blur 14dp • Glow On • Transitions On",
+				summary = "Scale 65% • Glass 5dp • Dynamic Blur 14dp • Glow On • Transitions On",
 			)
 		}
 
 		val safeTotal = totalFrames.coerceAtLeast(1)
 		val safeJank = jankFrames.coerceIn(0, safeTotal)
 		val jankRatio = (safeJank.toFloat() / safeTotal.toFloat()).coerceIn(0f, 1f)
-		// Normalize thresholds softly for high-refresh panels while keeping deterministic 60Hz baseline
-		val _refresh = if (targetRefreshRateHz.isFinite()) targetRefreshRateHz.coerceAtLeast(60f) else 60f
+		val refresh = if (targetRefreshRateHz.isFinite()) targetRefreshRateHz.coerceIn(60f, 240f) else 60f
+		val targetFrameMs = 1000f / refresh
+		val fpsRatio = (avgFps / refresh).coerceIn(0f, 1.25f)
 
 		val tier = when {
 			avgFps >= 54f && p95FrameMs <= 21f && jankRatio <= 0.08f -> PerformanceTier.ULTRA
@@ -68,6 +71,27 @@ object PerformanceAutoTuner {
 			else -> PerformanceTier.LITE
 		}
 
+		val renderScale = when (tier) {
+			PerformanceTier.ULTRA -> {
+				val sustainedNative = if (refresh >= 90f) {
+					(fpsRatio >= 0.88f || avgFps >= 110f) &&
+						p95FrameMs <= maxOf(targetFrameMs * 1.65f, 12.5f) &&
+						jankRatio <= 0.05f
+				} else {
+					avgFps >= 57f && p95FrameMs <= 18.5f && jankRatio <= 0.04f
+				}
+				when {
+					sustainedNative -> 1.0f
+					refresh >= 120f && avgFps < 80f -> 0.75f
+					else -> 0.85f
+				}
+			}
+			PerformanceTier.BALANCED -> 0.65f
+			PerformanceTier.PERFORMANCE -> 0.45f
+			PerformanceTier.LITE -> 0.35f
+		}
+		val scaleLabel = if (renderScale >= 0.99f) "Native 100%" else "Scale ${(renderScale * 100f).roundToInt()}%"
+
 		val recommendation = when (tier) {
 			PerformanceTier.ULTRA -> PerformanceTuningRecommendation(
 				tier = PerformanceTier.ULTRA,
@@ -75,13 +99,14 @@ object PerformanceAutoTuner {
 				liquidGlassBlurDp = 5f,
 				dynamicBlurEnable = true,
 				dynamicBlurIntensityDp = 20f,
+				liquidGlassRenderScale = renderScale,
 				lessonCancelledGlowEnable = true,
 				enableSharedTransitions = true,
 				fastAnimations = false,
 				measuredAvgFps = avgFps,
 				measuredP95FrameMs = p95FrameMs,
 				jankRatio = jankRatio,
-				summary = "Glass 5dp • Dynamic Blur 20dp • Glow On • Transitions On",
+				summary = "$scaleLabel • Glass 5dp • Dynamic Blur 20dp • Glow On • Transitions On",
 			)
 			PerformanceTier.BALANCED -> PerformanceTuningRecommendation(
 				tier = PerformanceTier.BALANCED,
@@ -89,13 +114,14 @@ object PerformanceAutoTuner {
 				liquidGlassBlurDp = 5f,
 				dynamicBlurEnable = true,
 				dynamicBlurIntensityDp = 14f,
+				liquidGlassRenderScale = renderScale,
 				lessonCancelledGlowEnable = true,
 				enableSharedTransitions = true,
 				fastAnimations = false,
 				measuredAvgFps = avgFps,
 				measuredP95FrameMs = p95FrameMs,
 				jankRatio = jankRatio,
-				summary = "Glass 5dp • Dynamic Blur 14dp • Glow On • Transitions On",
+				summary = "$scaleLabel • Glass 5dp • Dynamic Blur 14dp • Glow On • Transitions On",
 			)
 			PerformanceTier.PERFORMANCE -> PerformanceTuningRecommendation(
 				tier = PerformanceTier.PERFORMANCE,
@@ -103,13 +129,14 @@ object PerformanceAutoTuner {
 				liquidGlassBlurDp = 0f,
 				dynamicBlurEnable = true,
 				dynamicBlurIntensityDp = 8f,
+				liquidGlassRenderScale = renderScale,
 				lessonCancelledGlowEnable = false,
 				enableSharedTransitions = true,
 				fastAnimations = false,
 				measuredAvgFps = avgFps,
 				measuredP95FrameMs = p95FrameMs,
 				jankRatio = jankRatio,
-				summary = "Glass 0dp (Clear) • Dynamic Blur 8dp • Glow Off",
+				summary = "$scaleLabel • Glass 0dp (Clear) • Dynamic Blur 8dp • Glow Off",
 			)
 			PerformanceTier.LITE -> PerformanceTuningRecommendation(
 				tier = PerformanceTier.LITE,
@@ -117,13 +144,14 @@ object PerformanceAutoTuner {
 				liquidGlassBlurDp = 0f,
 				dynamicBlurEnable = false,
 				dynamicBlurIntensityDp = 0f,
+				liquidGlassRenderScale = renderScale,
 				lessonCancelledGlowEnable = false,
 				enableSharedTransitions = false,
 				fastAnimations = true,
 				measuredAvgFps = avgFps,
 				measuredP95FrameMs = p95FrameMs,
 				jankRatio = jankRatio,
-				summary = "Glass Off • Dynamic Blur Off • Fast Animations On",
+				summary = "$scaleLabel • Glass Off • Dynamic Blur Off • Fast Animations On",
 			)
 		}
 
