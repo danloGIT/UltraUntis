@@ -13,8 +13,30 @@ plugins {
 	alias(libs.plugins.kotlin.serialization)
 }
 
-val appVersionName = "1.0.7-pre.1"
-val defaultVersionCode = 31_010_007 // 31_000_000 + major * 10_000 + minor * 100 + patch (strictly > legacy epoch-minute codes)
+fun computeVersionCode(versionName: String): Int {
+	val parts = versionName.trim().removePrefix("v").split("-", limit = 2)
+	val semver = parts[0].split(".")
+	val major = semver.getOrNull(0)?.toIntOrNull() ?: 0
+	val minor = semver.getOrNull(1)?.toIntOrNull() ?: 0
+	val patch = semver.getOrNull(2)?.toIntOrNull() ?: 0
+	val preSlot = if (parts.size < 2 || parts[1].isBlank()) {
+		99 // Stable release always outranks all pre-releases of the same major.minor.patch
+	} else {
+		val pre = parts[1].lowercase()
+		val num = Regex("\\d+").find(pre)?.value?.toIntOrNull() ?: 0
+		when {
+			pre.startsWith("alpha") -> 10 + num.coerceIn(0, 19)
+			pre.startsWith("beta") || pre.startsWith("pre") -> 30 + num.coerceIn(0, 29)
+			pre.startsWith("rc") -> 60 + num.coerceIn(0, 29)
+			else -> 5
+		}
+	}
+	// Strictly > legacy 31_010_007 (v1.0.7-pre.1): 310_000_000 + M*1_000_000 + mm*10_000 + pp*100 + rr
+	return 310_000_000 + major * 1_000_000 + minor * 10_000 + patch * 100 + preSlot
+}
+
+val appVersionName = "1.0.7-pre.2"
+val defaultVersionCode = computeVersionCode(appVersionName) // 311_000_732 (1.0.7 stable = 311_000_799)
 
 android {
 	namespace = "com.sapuseven.untis"

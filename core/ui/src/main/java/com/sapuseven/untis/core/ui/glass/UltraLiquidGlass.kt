@@ -262,7 +262,11 @@ fun Modifier.ultraLiquidGlass(
 			null
 		}
 
-		val scale = if (effectiveBlurDp >= 6f) 0.5f else 1f
+		val scale = when {
+			effectiveBlurDp >= 2.5f -> 0.5f
+			effectiveBlurDp > 0.5f -> 0.7f
+			else -> 1f
+		}
 		val blurPx = with(density) { effectiveBlurDp.dp.toPx() } * scale
 		val bevelPx = with(density) { refractionHeight.toPx() } * scale
 		val thicknessPx = with(density) { refractionAmount.toPx() } * scale
@@ -289,11 +293,13 @@ fun Modifier.ultraLiquidGlass(
 			strength,
 		) {
 			{
-				colorControls(
-					brightness = if (isDark) 0.05f else 0.0f,
-					contrast = 1.12f,
-					saturation = 1.52f,
-				)
+				if (!isRuntimeShaderSupported()) {
+					colorControls(
+						brightness = if (isDark) 0.05f else 0.0f,
+						contrast = 1.12f,
+						saturation = 1.52f,
+					)
+				}
 				if (blurPx > 0.5f) {
 					blur(blurPx)
 				}
@@ -402,7 +408,7 @@ fun Modifier.ultraFrostedBar(
 		val configuredDynamicDp = glassConfig.dynamicBlurDp.coerceIn(0f, 28f)
 		val radiusScale = (blurRadius.value / 14f).coerceIn(0f, 2.5f)
 		val maxBlurDp = (configuredDynamicDp * radiusScale).coerceIn(0f, 28f)
-		val scale = if (maxBlurDp >= 14f) 0.5f else 1.0f
+		val scale = if (maxBlurDp >= 4f) 0.5f else 1.0f
 		val maxBlurPx = with(density) { maxBlurDp.dp.toPx() } * scale
 		val frost = ((configuredDynamicDp * radiusScale) / 28f).coerceIn(0f, 1f)
 		val frostedAtTop = edge != EdgeSpecular.Top

@@ -39,9 +39,8 @@ import com.sapuseven.untis.core.ui.common.UltraHaptic
 import com.sapuseven.untis.core.ui.common.UltraPalette
 import com.sapuseven.untis.core.ui.common.rememberUltraHaptics
 import com.sapuseven.untis.core.ui.common.ultraButtonEdgeGlow
-import com.sapuseven.untis.core.ui.common.ultraLiquidSpring
+import com.sapuseven.untis.core.ui.common.ultraNoBounceSpring
 import com.sapuseven.untis.core.ui.common.ultraPressScale
-import com.sapuseven.untis.core.ui.common.ultraSmoothSpring
 import com.sapuseven.untis.core.ui.common.ultraTween
 import com.sapuseven.untis.core.ui.functional.bottomInsets
 import com.sapuseven.untis.core.ui.glass.Backdrop
@@ -133,10 +132,10 @@ internal fun BoxScope.TimetableJumpToTodayPill(
 	AnimatedVisibility(
 		visible = visible,
 		enter = scaleIn(
-			initialScale = 0.86f,
-			animationSpec = ultraLiquidSpring(speedScale = speedScale),
-		) + slideInVertically(animationSpec = ultraSmoothSpring(speedScale = speedScale)) { it / 2 } + fadeIn(ultraTween(200, speedScale)),
-		exit = scaleOut(targetScale = 0.86f, animationSpec = ultraTween(160, speedScale)) +
+			initialScale = 0.92f,
+			animationSpec = ultraNoBounceSpring(speedScale = speedScale),
+		) + slideInVertically(animationSpec = ultraNoBounceSpring(speedScale = speedScale)) { it / 2 } + fadeIn(ultraTween(200, speedScale)),
+		exit = scaleOut(targetScale = 0.92f, animationSpec = ultraTween(160, speedScale)) +
 			slideOutVertically(animationSpec = ultraTween(180, speedScale)) { it / 2 } +
 			fadeOut(ultraTween(150, speedScale)),
 		modifier = Modifier
@@ -267,10 +266,10 @@ internal fun BoxScope.TimetableResetTesterBar(
 	AnimatedVisibility(
 		visible = visible,
 		enter = scaleIn(
-			initialScale = 0.90f,
-			animationSpec = ultraLiquidSpring(speedScale = speedScale),
-		) + slideInVertically(animationSpec = ultraSmoothSpring(speedScale = speedScale)) { it / 2 } + fadeIn(ultraTween(200, speedScale)),
-		exit = scaleOut(targetScale = 0.90f, animationSpec = ultraTween(160, speedScale)) +
+			initialScale = 0.94f,
+			animationSpec = ultraNoBounceSpring(speedScale = speedScale),
+		) + slideInVertically(animationSpec = ultraNoBounceSpring(speedScale = speedScale)) { it / 2 } + fadeIn(ultraTween(200, speedScale)),
+		exit = scaleOut(targetScale = 0.94f, animationSpec = ultraTween(160, speedScale)) +
 			slideOutVertically(animationSpec = ultraTween(180, speedScale)) { it / 2 } +
 			fadeOut(ultraTween(150, speedScale)),
 		modifier = Modifier
@@ -291,6 +290,7 @@ internal fun BoxScope.TimetableResetTesterBar(
 					refractionHeight = 16.dp,
 					refractionAmount = 24.dp,
 					chromaticAberration = true,
+					reactive = false,
 					fallbackColor = UltraPalette.card(isDark).copy(alpha = 0.96f),
 				)
 				.padding(horizontal = 12.dp, vertical = 8.dp)

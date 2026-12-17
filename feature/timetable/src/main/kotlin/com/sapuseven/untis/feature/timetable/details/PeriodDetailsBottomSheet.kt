@@ -129,6 +129,7 @@ internal fun PeriodDetailsBottomSheet(
 		showEdgeBlur = false,
 		useGlass = true,
 		reactiveGlass = false,
+		edgeToEdge = true,
 		endAction = {
 			IconButton(onClick = onDismiss) {
 				Icon(
@@ -228,8 +229,8 @@ internal fun PeriodDetailsBottomSheet(
 				showBottomBlur = false,
 				startBlurWidth = 22.dp,
 				endBlurWidth = 22.dp,
-				showStartBlur = periods.size > 1,
-				showEndBlur = periods.size > 1,
+				showStartBlur = periods.size > 1 && pagerState.canScrollBackward,
+				showEndBlur = periods.size > 1 && pagerState.canScrollForward,
 			) {
 				HorizontalPager(
 					state = pagerState,
@@ -266,7 +267,8 @@ internal fun PeriodDetailsBottomSheet(
 					horizontalArrangement = Arrangement.SpaceBetween,
 					modifier = Modifier
 						.fillMaxWidth()
-						.padding(start = 24.dp, end = 24.dp, top = 2.dp, bottom = 16.dp)
+						.navigationBarsPadding()
+						.padding(start = 24.dp, end = 24.dp, top = 2.dp, bottom = 14.dp)
 				) {
 					Text(
 						text = stringResource(id = com.sapuseven.untis.core.ui.R.string.core_ui_swipe_between_lessons),

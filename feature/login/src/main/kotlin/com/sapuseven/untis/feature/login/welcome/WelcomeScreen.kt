@@ -82,10 +82,11 @@ import com.sapuseven.untis.core.ui.common.UltraPalette
 import com.sapuseven.untis.core.ui.common.UltraSwitch
 import com.sapuseven.untis.core.ui.common.rememberUltraHaptics
 import com.sapuseven.untis.core.ui.common.ultraButtonEdgeGlow
-import com.sapuseven.untis.core.ui.common.ultraLiquidSpring
+import com.sapuseven.untis.core.ui.common.ultraDuration
+import com.sapuseven.untis.core.ui.common.ultraNoBounceSpring
 import com.sapuseven.untis.core.ui.common.ultraPressBounce
 import com.sapuseven.untis.core.ui.common.ultraPressScale
-import com.sapuseven.untis.core.ui.common.ultraSmoothSpring
+import com.sapuseven.untis.core.ui.common.ultraSpring
 import com.sapuseven.untis.core.ui.common.ultraTween
 import com.sapuseven.untis.core.ui.glass.layerBackdrop
 import com.sapuseven.untis.core.ui.glass.rememberLayerBackdrop
@@ -107,6 +108,7 @@ fun WelcomeScreen(
 	val state by viewModel.uiState.collectAsStateWithLifecycle()
 	val isDark = LocalIsDarkTheme.current
 	val speedScale = LocalAnimationSpeedScale.current
+	val welcomeSpeedScale = speedScale * 1.65f
 	val context = LocalContext.current
 	val performHaptic = rememberUltraHaptics()
 	val scope = rememberCoroutineScope()
@@ -128,7 +130,7 @@ fun WelcomeScreen(
 		initialValue = -5f,
 		targetValue = 5f,
 		animationSpec = infiniteRepeatable(
-			animation = tween(2800, easing = FastOutSlowInEasing),
+			animation = tween(ultraDuration(4600, welcomeSpeedScale), easing = FastOutSlowInEasing),
 			repeatMode = RepeatMode.Reverse,
 		),
 		label = "welcomeFloatY",
@@ -161,12 +163,12 @@ fun WelcomeScreen(
 							val selected = pagerState.currentPage == idx
 							val dotWidth by animateDpAsState(
 								targetValue = if (selected) 24.dp else 7.dp,
-								animationSpec = ultraLiquidSpring(speedScale = speedScale),
+								animationSpec = ultraSpring(dampingRatio = 0.86f, baseStiffness = 170f, speedScale = welcomeSpeedScale),
 								label = "welcomeDot$idx",
 							)
 							val dotColor by animateColorAsState(
 								targetValue = if (selected) MiuixTheme.colorScheme.primary else UltraPalette.textMuted(isDark).copy(alpha = 0.36f),
-								animationSpec = ultraTween(200, speedScale),
+								animationSpec = ultraTween(420, welcomeSpeedScale),
 								label = "welcomeDotColor$idx",
 							)
 							Box(
@@ -219,7 +221,7 @@ fun WelcomeScreen(
 					) { page ->
 						val cardScale by animateFloatAsState(
 							targetValue = if (pagerState.currentPage == page) 1f else 0.96f,
-							animationSpec = ultraSmoothSpring(speedScale = speedScale),
+							animationSpec = ultraSpring(dampingRatio = 0.88f, baseStiffness = 160f, speedScale = welcomeSpeedScale),
 							label = "welcomePageScale$page",
 						)
 						Box(
@@ -347,6 +349,7 @@ fun WelcomeScreen(
 								.ultraLiquidGlass(
 									backdrop = backdrop,
 									shape = backShape,
+									reactive = false,
 									fallbackColor = UltraPalette.card(isDark),
 								)
 								.ultraButtonEdgeGlow(
@@ -360,7 +363,15 @@ fun WelcomeScreen(
 									indication = LocalIndication.current,
 								) {
 									performHaptic(UltraHaptic.Tap)
-									scope.launch { pagerState.animateScrollToPage(pagerState.currentPage - 1) }
+									scope.launch {
+										pagerState.animateScrollToPage(
+											page = pagerState.currentPage - 1,
+											animationSpec = tween(
+												durationMillis = ultraDuration(560, welcomeSpeedScale),
+												easing = FastOutSlowInEasing,
+											),
+										)
+									}
 								}
 						) {
 							Text(
@@ -397,15 +408,23 @@ fun WelcomeScreen(
 								if (isLast) {
 									viewModel.finishOnboarding(onComplete)
 								} else {
-									scope.launch { pagerState.animateScrollToPage(pagerState.currentPage + 1) }
+									scope.launch {
+										pagerState.animateScrollToPage(
+											page = pagerState.currentPage + 1,
+											animationSpec = tween(
+												durationMillis = ultraDuration(560, welcomeSpeedScale),
+												easing = FastOutSlowInEasing,
+											),
+										)
+									}
 								}
 							}
 					) {
 						AnimatedContent(
 							targetState = isLast,
 							transitionSpec = {
-								(fadeIn(ultraTween(200, speedScale)) + scaleIn(ultraSmoothSpring(speedScale), initialScale = 0.94f)) togetherWith
-									(fadeOut(ultraTween(150, speedScale)) + scaleOut(ultraTween(150, speedScale), targetScale = 0.94f))
+								(fadeIn(ultraTween(420, welcomeSpeedScale)) + scaleIn(ultraNoBounceSpring(baseStiffness = 220f, speedScale = welcomeSpeedScale), initialScale = 0.94f)) togetherWith
+									(fadeOut(ultraTween(300, welcomeSpeedScale)) + scaleOut(ultraTween(300, welcomeSpeedScale), targetScale = 0.94f))
 							},
 							label = "welcomeCtaText",
 						) { finish ->
@@ -546,6 +565,7 @@ private fun WelcomeVisualsPage(
 				.ultraLiquidGlass(
 					backdrop = backdrop,
 					shape = RoundedCornerShape(22.dp),
+					reactive = false,
 					fallbackColor = UltraPalette.card(isDark),
 				)
 				.padding(16.dp)
@@ -647,6 +667,7 @@ private fun WelcomeNotificationsPage(
 				.ultraLiquidGlass(
 					backdrop = backdrop,
 					shape = RoundedCornerShape(22.dp),
+					reactive = false,
 					fallbackColor = UltraPalette.card(isDark),
 				)
 				.padding(16.dp)
@@ -740,6 +761,7 @@ private fun WelcomeIdentityPage(
 				.ultraLiquidGlass(
 					backdrop = backdrop,
 					shape = RoundedCornerShape(22.dp),
+					reactive = false,
 					fallbackColor = UltraPalette.card(isDark),
 				)
 				.padding(16.dp)

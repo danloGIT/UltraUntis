@@ -4,6 +4,7 @@ import android.os.Build
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
@@ -74,6 +75,7 @@ import androidx.compose.ui.window.DialogProperties
 import com.sapuseven.untis.core.ui.branding.LocalIsDarkTheme
 import com.sapuseven.untis.core.ui.branding.LocalIsOledTheme
 import com.sapuseven.untis.core.ui.glass.LocalLiquidGlassConfig
+import com.sapuseven.untis.core.ui.glass.SubmenuEdgeBlurShaderHolder
 import com.sapuseven.untis.core.ui.glass.createSubmenuEdgeBlurEffect
 import com.sapuseven.untis.core.ui.glass.isRenderEffectSupported
 import com.sapuseven.untis.core.ui.glass.ultraLiquidGlass
@@ -152,6 +154,7 @@ fun UltraProgressiveBlurContainer(
 	val endPx = if (showEndBlur) with(density) { endBlurWidth.toPx() } else 0f
 	val leftPx = if (isLtr) startPx else endPx
 	val rightPx = if (isLtr) endPx else startPx
+	val shaderHolder = remember { SubmenuEdgeBlurShaderHolder() }
 	val edgeEffect = remember(containerWidthPx, containerHeightPx, topPx, bottomPx, leftPx, rightPx, edgeBlurPx, enableEdgeBlur) {
 		if (enableEdgeBlur && (topPx > 0.5f || bottomPx > 0.5f || leftPx > 0.5f || rightPx > 0.5f)) {
 			createSubmenuEdgeBlurEffect(
@@ -162,6 +165,7 @@ fun UltraProgressiveBlurContainer(
 				leftBlurPx = leftPx,
 				rightBlurPx = rightPx,
 				blurRadiusPx = edgeBlurPx,
+				shaderHolder = shaderHolder,
 			)
 		} else {
 			null
@@ -299,12 +303,12 @@ fun UltraDialog(
 
 			AnimatedVisibility(
 				visibleState = visibleState,
-				enter = fadeIn(ultraTween(180, speedScale)) + scaleIn(
-					initialScale = 0.88f,
-					animationSpec = ultraPressSpring(speedScale = speedScale),
+				enter = fadeIn(ultraTween(190, speedScale)) + scaleIn(
+					initialScale = 0.94f,
+					animationSpec = ultraTween(210, speedScale),
 				),
 				exit = fadeOut(ultraTween(140, speedScale)) + scaleOut(
-					targetScale = 0.90f,
+					targetScale = 0.94f,
 					animationSpec = ultraTween(140, speedScale),
 				),
 				modifier = Modifier.align(Alignment.Center),
@@ -322,7 +326,8 @@ fun UltraDialog(
 							refractionAmount = 26.dp,
 							chromaticAberration = true,
 							isOverlay = true,
-							reactiveStrength = 0.65f,
+							reactive = false,
+							reactiveStrength = 0f,
 							fallbackColor = UltraPalette.card(isDark).copy(alpha = 0.96f),
 						)
 						.clickable(
@@ -423,7 +428,8 @@ fun UltraBottomSheet(
 	allowDismiss: Boolean = true,
 	showEdgeBlur: Boolean = true,
 	useGlass: Boolean = true,
-	reactiveGlass: Boolean = true,
+	reactiveGlass: Boolean = false,
+	edgeToEdge: Boolean = false,
 	content: @Composable () -> Unit,
 ) {
 	val overlayHost = LocalUltraOverlayHost.current
@@ -449,18 +455,18 @@ fun UltraBottomSheet(
 		else -> UltraPalette.canvas(false)
 	}
 	val deviceCorners = rememberDeviceCornerRadii()
-	val useFloatingBezel = deviceCorners.hasRoundedDisplay
+	val useFloatingBezel = !edgeToEdge && deviceCorners.hasRoundedDisplay
 	val bottomCorner = if (useFloatingBezel) deviceCorners.concentricBottomRadius(10.dp, min = 24.dp, max = 40.dp) else 0.dp
-	val sheetShape = remember(useFloatingBezel, bottomCorner) {
+	val sheetShape = remember(edgeToEdge, useFloatingBezel, bottomCorner) {
 		RoundedCornerShape(
-			topStart = 30.dp,
-			topEnd = 30.dp,
+			topStart = if (edgeToEdge) 28.dp else 30.dp,
+			topEnd = if (edgeToEdge) 28.dp else 30.dp,
 			bottomStart = bottomCorner,
 			bottomEnd = bottomCorner,
 		)
 	}
 	val scrimColor = Color.Black.copy(alpha = if (isDark && isOled) 0.68f else if (isDark) 0.54f else 0.32f)
-	val maxSheetHeight = (LocalConfiguration.current.screenHeightDp.dp * 0.86f).coerceAtLeast(240.dp)
+	val maxSheetHeight = (LocalConfiguration.current.screenHeightDp.dp * if (edgeToEdge) 0.90f else 0.86f).coerceAtLeast(240.dp)
 	val density = LocalDensity.current
 	val dismissThresholdPx = with(density) { 96.dp.toPx() }
 	val performHaptic = rememberUltraHaptics()
@@ -503,11 +509,11 @@ fun UltraBottomSheet(
 				visibleState = visibleState,
 				enter = slideInVertically(
 					initialOffsetY = { it },
-					animationSpec = ultraSmoothSpring(speedScale = speedScale),
+					animationSpec = ultraNoBounceSpring(baseStiffness = 440f, speedScale = speedScale),
 				) + fadeIn(ultraTween(180, speedScale)),
 				exit = slideOutVertically(
 					targetOffsetY = { it },
-					animationSpec = ultraSpring(dampingRatio = 0.90f, baseStiffness = 460f, speedScale = speedScale),
+					animationSpec = tween(ultraDuration(190, speedScale), easing = FastOutSlowInEasing),
 				) + fadeOut(ultraTween(150, speedScale)),
 				modifier = Modifier
 					.align(Alignment.BottomCenter)
@@ -524,7 +530,7 @@ fun UltraBottomSheet(
 				Column(
 					modifier = modifier
 						.offset { IntOffset(0, dragOffset.value.roundToInt().coerceAtLeast(0)) }
-						.widthIn(max = 560.dp)
+						.then(if (edgeToEdge) Modifier else Modifier.widthIn(max = 560.dp))
 						.fillMaxWidth()
 						.heightIn(max = maxSheetHeight)
 						.imePadding()
@@ -584,13 +590,13 @@ fun UltraBottomSheet(
 													if (dragOffset.value >= dismissThresholdPx) {
 														onDismissRequest?.invoke()
 													} else {
-														dragOffset.animateTo(0f, ultraLiquidSpring(speedScale = speedScale))
+														dragOffset.animateTo(0f, ultraNoBounceSpring(baseStiffness = 460f, speedScale = speedScale))
 													}
 												}
 											},
 											onDragCancel = {
 												scope.launch {
-													dragOffset.animateTo(0f, ultraLiquidSpring(speedScale = speedScale))
+													dragOffset.animateTo(0f, ultraNoBounceSpring(baseStiffness = 460f, speedScale = speedScale))
 												}
 											},
 										)

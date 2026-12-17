@@ -130,6 +130,11 @@ half4 main(float2 coord) {
         baseAlpha = float(colG.a);
     }
 
+    float lumaR = dot(refractedRgb, float3(0.2126, 0.7152, 0.0722));
+    float3 vibrantR = mix(float3(lumaR), refractedRgb, 1.38);
+    float brightShift = (isDark > 0.5) ? 0.04 : 0.0;
+    refractedRgb = clamp((vibrantR - 0.5) * 1.10 + 0.5 + brightShift, 0.0, 1.0);
+
     // Physical optical shininess: white highlights in dark mode; subtle black optical edge shading in light mode
     float3 glassColor = mix(refractedRgb, tintRgb, clamp(surfaceTintAlpha, 0.0, 1.0));
     float normY = clamp((coord.y + offset.y) / max(size.y, 1.0), 0.0, 1.0);
@@ -221,15 +226,16 @@ half4 main(float2 coord) {
     float radius = maxRadius * s;
     float sigma = max(radius * 0.45, 0.6);
     float invTwoSigmaSq = 0.5 / (sigma * sigma);
-    float tapStep = radius / 8.0;
+    float tapStep = radius / 4.0;
 
-    float4 acc = float4(0.0);
-    float weightSum = 0.0;
-    for (int i = -8; i <= 8; i++) {
+    float4 acc = float4(safeSample(coord, size));
+    float weightSum = 1.0;
+    for (int i = 1; i <= 4; i++) {
         float d = float(i) * tapStep;
         float w = exp(-(d * d) * invTwoSigmaSq);
-        acc += float4(safeSample(coord + float2(d, 0.0), size)) * w;
-        weightSum += w;
+        acc += (float4(safeSample(coord + float2(d, 0.0), size)) +
+                float4(safeSample(coord - float2(d, 0.0), size))) * w;
+        weightSum += 2.0 * w;
     }
     return half4(acc / max(weightSum, 0.001));
 }"""
@@ -272,15 +278,16 @@ half4 main(float2 coord) {
     float radius = maxRadius * s;
     float sigma = max(radius * 0.45, 0.6);
     float invTwoSigmaSq = 0.5 / (sigma * sigma);
-    float tapStep = radius / 8.0;
+    float tapStep = radius / 4.0;
 
-    float4 acc = float4(0.0);
-    float weightSum = 0.0;
-    for (int i = -8; i <= 8; i++) {
+    float4 acc = float4(safeSample(coord, size));
+    float weightSum = 1.0;
+    for (int i = 1; i <= 4; i++) {
         float d = float(i) * tapStep;
         float w = exp(-(d * d) * invTwoSigmaSq);
-        acc += float4(safeSample(coord + float2(0.0, d), size)) * w;
-        weightSum += w;
+        acc += (float4(safeSample(coord + float2(0.0, d), size)) +
+                float4(safeSample(coord - float2(0.0, d), size))) * w;
+        weightSum += 2.0 * w;
     }
     float4 blurred = acc / max(weightSum, 0.001);
     float fade = 1.0 - smoothstep(0.62, 1.0, s);

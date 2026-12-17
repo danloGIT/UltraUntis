@@ -14,6 +14,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -226,57 +227,73 @@ private fun Modifier.selectiveRefreshBlur(
 	val blurAnim = remember { Animatable(0f) }
 	val alphaAnim = remember { Animatable(1f) }
 	val scaleAnim = remember { Animatable(1f) }
+	var isAnimating by remember { mutableStateOf(false) }
 
 	LaunchedEffect(refreshVersion, speedScale) {
 		if (refreshVersion > lastSeenVersion) {
 			lastSeenVersion = refreshVersion
-			val easeInOut = CubicBezierEasing(0.42f, 0f, 0.20f, 1f)
-			val inDuration = ultraDuration(180, speedScale)
-			val outDuration = ultraDuration(340, speedScale)
+			isAnimating = true
+			try {
+				val easeInOut = CubicBezierEasing(0.42f, 0f, 0.20f, 1f)
+				val inDuration = ultraDuration(180, speedScale)
+				val outDuration = ultraDuration(340, speedScale)
 
-			// Phase 1: smooth ease-in into frosted blur
-			val blurIn = launch {
-				blurAnim.animateTo(
-					targetValue = 11f,
-					animationSpec = tween(durationMillis = inDuration, easing = easeInOut),
-				)
-			}
-			val alphaIn = launch {
-				alphaAnim.animateTo(
-					targetValue = 0.56f,
-					animationSpec = tween(durationMillis = inDuration, easing = easeInOut),
-				)
-			}
-			val scaleIn = launch {
-				scaleAnim.animateTo(
-					targetValue = 0.962f,
-					animationSpec = tween(durationMillis = inDuration, easing = easeInOut),
-				)
-			}
-			blurIn.join()
-			alphaIn.join()
-			scaleIn.join()
+				// Phase 1: smooth ease-in into frosted blur
+				val blurIn = launch {
+					blurAnim.animateTo(
+						targetValue = 11f,
+						animationSpec = tween(durationMillis = inDuration, easing = easeInOut),
+					)
+				}
+				val alphaIn = launch {
+					alphaAnim.animateTo(
+						targetValue = 0.56f,
+						animationSpec = tween(durationMillis = inDuration, easing = easeInOut),
+					)
+				}
+				val scaleIn = launch {
+					scaleAnim.animateTo(
+						targetValue = 0.962f,
+						animationSpec = tween(durationMillis = inDuration, easing = easeInOut),
+					)
+				}
+				blurIn.join()
+				alphaIn.join()
+				scaleIn.join()
 
-			// Phase 2: smooth ease-out back to razor-sharp card
-			launch {
-				blurAnim.animateTo(
-					targetValue = 0f,
-					animationSpec = tween(durationMillis = outDuration, easing = easeInOut),
-				)
-			}
-			launch {
-				alphaAnim.animateTo(
-					targetValue = 1f,
-					animationSpec = tween(durationMillis = outDuration, easing = easeInOut),
-				)
-			}
-			launch {
-				scaleAnim.animateTo(
-					targetValue = 1f,
-					animationSpec = ultraSmoothSpring(speedScale = speedScale),
-				)
+				// Phase 2: smooth ease-out back to razor-sharp card
+				val blurOut = launch {
+					blurAnim.animateTo(
+						targetValue = 0f,
+						animationSpec = tween(durationMillis = outDuration, easing = easeInOut),
+					)
+				}
+				val alphaOut = launch {
+					alphaAnim.animateTo(
+						targetValue = 1f,
+						animationSpec = tween(durationMillis = outDuration, easing = easeInOut),
+					)
+				}
+				val scaleOut = launch {
+					scaleAnim.animateTo(
+						targetValue = 1f,
+						animationSpec = ultraSmoothSpring(speedScale = speedScale),
+					)
+				}
+				blurOut.join()
+				alphaOut.join()
+				scaleOut.join()
+			} finally {
+				blurAnim.snapTo(0f)
+				alphaAnim.snapTo(1f)
+				scaleAnim.snapTo(1f)
+				isAnimating = false
 			}
 		}
+	}
+
+	if (!isAnimating && refreshVersion <= lastSeenVersion) {
+		return this
 	}
 
 	return this.graphicsLayer {

@@ -7,6 +7,7 @@ import androidx.compose.foundation.shape.CornerBasedShape
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.Stable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.BlurEffect
 import androidx.compose.ui.graphics.Canvas
@@ -323,6 +324,13 @@ internal class ShadowNode(
 	private var shadowLayer: GraphicsLayer? = null
 	private val paint = Paint()
 	private var clipPath: Path? = null
+	private var lastSize: Size = Size.Unspecified
+	private var lastLayoutDirection: LayoutDirection? = null
+	private var lastDensity: Float = Float.NaN
+	private var lastShadow: Shadow? = null
+	private var lastShapeProvider: ShapeProvider? = null
+	private var cachedOutline: Outline? = null
+	private var cachedPad: Float = 0f
 
 	override fun ContentDrawScope.draw() {
 		val s = shadow()
@@ -340,40 +348,57 @@ internal class ShadowNode(
 
 		val layer = shadowLayer
 		if (layer != null) {
-			val density: Density = this
-			val radius = s.radius.toPx().coerceAtLeast(0f)
 			val offsetX = s.offset.x.toPx()
 			val offsetY = s.offset.y.toPx()
-			val pad = ceil(radius * 2.5f).coerceAtLeast(1f)
-			val shadowSize = IntSize(
-				ceil(size.width + pad * 2f).toInt().coerceAtLeast(1),
-				ceil(size.height + pad * 2f).toInt().coerceAtLeast(1),
-			)
-			val outline = shapeProvider.shape.createOutline(size, layoutDirection, density)
+			val needsRecord = cachedOutline == null ||
+				lastSize != size ||
+				lastLayoutDirection != layoutDirection ||
+				lastDensity != density ||
+				lastShadow != s ||
+				lastShapeProvider != shapeProvider
+
+			if (needsRecord) {
+				val densityObj: Density = this
+				val radius = s.radius.toPx().coerceAtLeast(0f)
+				val pad = ceil(radius * 2.5f).coerceAtLeast(1f)
+				val shadowSize = IntSize(
+					ceil(size.width + pad * 2f).toInt().coerceAtLeast(1),
+					ceil(size.height + pad * 2f).toInt().coerceAtLeast(1),
+				)
+				val outline = shapeProvider.shape.createOutline(size, layoutDirection, densityObj)
+				paint.color = s.color
+				if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+					paint.blur(0f)
+					layer.renderEffect = if (radius > 0.5f) {
+						BlurEffect(null, radius, radius, TileMode.Decal)
+					} else {
+						null
+					}
+				} else {
+					paint.blur(radius)
+				}
+				layer.alpha = s.alpha
+				layer.blendMode = s.blendMode
+				layer.record(shadowSize) {
+					translate(pad, pad) {
+						drawContext.canvas.drawOutline(outline, paint)
+					}
+				}
+				lastSize = size
+				lastLayoutDirection = layoutDirection
+				lastDensity = density
+				lastShadow = s
+				lastShapeProvider = shapeProvider
+				cachedOutline = outline
+				cachedPad = pad
+			}
+
+			val outline = cachedOutline ?: return
+			val pad = cachedPad
 			val path = if (outline is Outline.Rounded) {
 				clipPath ?: Path().also { clipPath = it }
 			} else {
 				null
-			}
-
-			paint.color = s.color
-			if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-				paint.blur(0f)
-				layer.renderEffect = if (radius > 0.5f) {
-					BlurEffect(null, radius, radius, TileMode.Decal)
-				} else {
-					null
-				}
-			} else {
-				paint.blur(radius)
-			}
-
-			layer.alpha = s.alpha
-			layer.blendMode = s.blendMode
-			layer.record(shadowSize) {
-				translate(pad, pad) {
-					drawContext.canvas.drawOutline(outline, paint)
-				}
 			}
 
 			// Clip out the component interior instead of recording with Offscreen + BlendMode.Clear,
@@ -398,6 +423,12 @@ internal class ShadowNode(
 		shadowLayer?.let { requireGraphicsContext().releaseGraphicsLayer(it) }
 		shadowLayer = null
 		clipPath = null
+		cachedOutline = null
+		lastSize = Size.Unspecified
+		lastLayoutDirection = null
+		lastDensity = Float.NaN
+		lastShadow = null
+		lastShapeProvider = null
 	}
 }
 

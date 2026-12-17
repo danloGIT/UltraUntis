@@ -65,6 +65,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
@@ -84,6 +85,8 @@ import com.sapuseven.untis.core.ui.glass.layerBackdrop
 import com.sapuseven.untis.core.ui.glass.rememberLayerBackdrop
 import com.sapuseven.untis.core.ui.glass.ultraFrostedBar
 import com.sapuseven.untis.core.ui.glass.ultraLiquidGlass
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.basic.FabPosition
 import top.yukonga.miuix.kmp.basic.Scaffold
@@ -502,13 +505,29 @@ fun UltraGlassFloatingDock(
 	val scope = rememberCoroutineScope()
 	val speedScale = LocalAnimationSpeedScale.current
 	val animPos = remember { Animatable(clampedSelected.toFloat()) }
-	val dockPull = remember { Animatable(0f) }
+	val dockOverscroll = remember { Animatable(0f) }
+	val dragExpand = remember { Animatable(0f) }
+	val stretchAnim = remember { Animatable(0f) }
 	var isDragging by remember { mutableStateOf(false) }
 	var dragPos by remember { mutableFloatStateOf(clampedSelected.toFloat()) }
 	var lastDragTab by remember { mutableIntStateOf(clampedSelected) }
 
 	LaunchedEffect(clampedSelected) {
 		if (!isDragging) {
+			val distance = abs(clampedSelected.toFloat() - animPos.value)
+			if (distance > 0.25f) {
+				launch {
+					stretchAnim.animateTo(
+						targetValue = (distance * 0.10f).coerceIn(0.08f, 0.22f),
+						animationSpec = tween(durationMillis = ultraDuration(110, speedScale)),
+					)
+					stretchAnim.animateTo(
+						targetValue = 0f,
+						initialVelocity = -(distance * 1.4f).coerceIn(1.4f, 3.2f),
+						animationSpec = spring(dampingRatio = 0.38f, stiffness = 310f),
+					)
+				}
+			}
 			animPos.animateTo(
 				targetValue = clampedSelected.toFloat(),
 				animationSpec = ultraLiquidSpring(speedScale = speedScale),
@@ -516,100 +535,223 @@ fun UltraGlassFloatingDock(
 		}
 	}
 
-	val currentPos = if (isDragging) dragPos else animPos.value
-	val travelDelta = abs(currentPos - clampedSelected)
-	val overscroll = when {
-		currentPos < 0f -> -currentPos
-		currentPos > items.lastIndex -> currentPos - items.lastIndex
-		else -> 0f
-	}
-	val isMoving = isDragging || travelDelta > 0.03f
-	val liftProgress by animateFloatAsState(
-		targetValue = if (isMoving) 1f else 0f,
-		animationSpec = ultraPressSpring(speedScale = speedScale),
-		label = "dockPillLift",
-	)
-	val velocitySquash = (abs(animPos.velocity) * 0.044f + abs(dockPull.value) * 0.055f).coerceIn(0f, 0.16f)
-	val pillScaleX = (1f + velocitySquash + 0.04f * liftProgress + overscroll * 0.18f).coerceAtMost(1.16f)
-	val pillScaleY = (1f - velocitySquash * 0.50f - overscroll * 0.12f + 0.045f * liftProgress).coerceIn(0.90f, 1.07f)
-	val dockPullValue = dockPull.value
 	val density = LocalDensity.current
-
-	val pillBrush = if (isDark) {
-		val topAlpha = (if (isOled) 0.28f else 0.26f) + 0.08f * liftProgress
-		val botAlpha = (if (isOled) 0.09f else 0.08f) + 0.04f * liftProgress
-		Brush.verticalGradient(listOf(Color.White.copy(alpha = topAlpha), Color.White.copy(alpha = botAlpha)))
-	} else {
-		Brush.verticalGradient(
-			listOf(
-				Color.White.copy(alpha = 0.80f + 0.12f * liftProgress),
-				Color.White.copy(alpha = 0.44f + 0.14f * liftProgress),
-			)
-		)
-	}
 
 	BoxWithConstraints(
 		modifier = modifier
-			.graphicsLayer {
-				translationX = 0f
-				scaleX = (1f + abs(dockPullValue) * 0.038f).coerceAtMost(1.044f)
-				scaleY = (1f - abs(dockPullValue) * 0.024f).coerceAtLeast(0.972f)
-			}
-			.ultraLiquidGlass(
-				backdrop = backdrop,
-				shape = dockShape,
-				refractionHeight = 22.dp,
-				refractionAmount = 34.dp,
-				chromaticAberration = true,
-				reactive = false,
-				fallbackColor = UltraPalette.card(isDark).copy(alpha = 0.96f),
-			)
-			.padding(6.dp)
 	) {
 		val itemCount = items.size.coerceAtLeast(1)
-		val slotWidth = maxWidth / itemCount
-		val pillWidth = slotWidth.coerceAtLeast(1.dp)
+		val slotWidth = ((maxWidth - 12.dp) / itemCount).coerceAtLeast(1.dp)
 		val slotWidthPx = with(density) { slotWidth.toPx() }.coerceAtLeast(1f)
 		val maxIndex = (itemCount - 1).toFloat()
 
+		// Layer 1: Dock glass shell — NO vertical elasticity (scaleY = 1f always),
+		// and ONLY stretches horizontally when the selection bubble is dragged past a nav bar edge.
 		Box(
 			modifier = Modifier
-				.offset(x = slotWidth * currentPos.coerceIn(-0.08f, maxIndex + 0.08f))
-				.width(pillWidth)
-				.height(50.dp)
+				.matchParentSize()
 				.graphicsLayer {
-					scaleX = pillScaleX
-					scaleY = pillScaleY
-					translationY = -1.75.dp.toPx() * liftProgress
+					val ov = dockOverscroll.value
+					transformOrigin = when {
+						ov < -0.001f -> TransformOrigin(1f, 0.5f)
+						ov > 0.001f -> TransformOrigin(0f, 0.5f)
+						else -> TransformOrigin.Center
+					}
+					scaleX = (1f + abs(ov) * 0.055f).coerceIn(1f, 1.07f)
+					scaleY = 1f
+					translationX = 0f
+					translationY = 0f
 				}
-				.clip(pillShape)
-				.background(pillBrush)
+				.ultraLiquidGlass(
+					backdrop = backdrop,
+					shape = dockShape,
+					refractionHeight = 22.dp,
+					refractionAmount = 34.dp,
+					chromaticAberration = true,
+					reactive = false,
+					fallbackColor = UltraPalette.card(isDark).copy(alpha = 0.96f),
+				)
 		)
 
+		// Layer 2: Unclipped selection bubble — expands OVER the nav bar when dragged,
+		// gets thinner/slimmer when moved quickly left or right, rebounds oppositely when suddenly stopped,
+		// and always returns elastically to its exact original pill shape (scale = 1f, 1f).
+		Box(
+			contentAlignment = Alignment.CenterStart,
+			modifier = Modifier
+				.matchParentSize()
+				.padding(horizontal = 6.dp)
+		) {
+			Box(
+				modifier = Modifier
+					.width(slotWidth)
+					.height(50.dp)
+					.graphicsLayer {
+						val currentPos = if (isDragging) dragPos else animPos.value
+						val clampedXPos = currentPos.coerceIn(-0.14f, maxIndex + 0.14f)
+						val expand = dragExpand.value.coerceIn(0f, 1.15f)
+						val s = stretchAnim.value.coerceIn(-0.34f, 0.36f)
+						val baseScaleX = 1f + 0.14f * expand
+						val baseScaleY = 1f + 0.44f * expand
+						translationX = clampedXPos * slotWidthPx
+						scaleX = (baseScaleX * (1f + s * 0.78f)).coerceIn(0.76f, 1.50f)
+						scaleY = (baseScaleY * (1f - s * 0.65f)).coerceIn(0.66f, 1.54f)
+					}
+					.drawWithCache {
+						val topAlpha = if (isDark) {
+							if (isOled) 0.28f else 0.26f
+						} else {
+							0.80f
+						}
+						val botAlpha = if (isDark) {
+							if (isOled) 0.09f else 0.08f
+						} else {
+							0.44f
+						}
+						val fillBrush = Brush.verticalGradient(
+							listOf(
+								Color.White.copy(alpha = topAlpha),
+								Color.White.copy(alpha = botAlpha),
+							)
+						)
+						val borderColor = if (isDark) {
+							Color.White.copy(alpha = 0.24f)
+						} else {
+							Color.Black.copy(alpha = 0.10f)
+						}
+						val outline = pillShape.createOutline(size, layoutDirection, this)
+						onDrawBehind {
+							drawOutline(outline = outline, brush = fillBrush)
+							val expandAlpha = dragExpand.value.coerceIn(0f, 1f)
+							if (expandAlpha > 0.02f) {
+								drawOutline(
+									outline = outline,
+									color = borderColor.copy(alpha = borderColor.alpha * expandAlpha),
+									style = Stroke(width = 1.dp.toPx()),
+								)
+							}
+						}
+					}
+			)
+		}
+
+		// Layer 3: Tab icons, labels, and horizontal bubble drag gesture
 		Row(
 			verticalAlignment = Alignment.CenterVertically,
 			modifier = Modifier
 				.fillMaxWidth()
-				.pointerInput(itemCount) {
+				.padding(6.dp)
+				.pointerInput(itemCount, slotWidthPx, maxIndex) {
 					fun rubberBand(raw: Float): Float = when {
-						raw < 0f -> -0.10f * tanh((-raw / 0.60f).toDouble()).toFloat()
-						raw > maxIndex -> maxIndex + 0.10f * tanh(((raw - maxIndex) / 0.60f).toDouble()).toFloat()
+						raw < 0f -> -0.14f * tanh((-raw / 0.55f).toDouble()).toFloat()
+						raw > maxIndex -> maxIndex + 0.14f * tanh(((raw - maxIndex) / 0.55f).toDouble()).toFloat()
 						else -> raw
 					}
-					var dragOriginX = 0f
+					var prevX = 0f
+					var prevTimeMs = 0L
+					var smoothedSpeed = 0f
+					var recentPeakSpeed = 0f
+					var stopReboundJob: Job? = null
+					var expandJob: Job? = null
+					var stretchJob: Job? = null
+					var overscrollJob: Job? = null
+
+					fun triggerStopBounce(peakSpeed: Float) {
+						val kick = -(peakSpeed.coerceIn(1.2f, 9f)) * 0.62f
+						stretchJob?.cancel()
+						stretchJob = scope.launch {
+							stretchAnim.animateTo(
+								targetValue = 0f,
+								initialVelocity = kick,
+								animationSpec = spring(dampingRatio = 0.36f, stiffness = 300f),
+							)
+						}
+					}
+
 					detectHorizontalDragGestures(
 						onDragStart = { startOffset ->
+							stopReboundJob?.cancel()
+							expandJob?.cancel()
+							stretchJob?.cancel()
+							overscrollJob?.cancel()
 							isDragging = true
-							dragOriginX = startOffset.x
-							dragPos = rubberBand(startOffset.x / slotWidthPx - 0.5f)
+							prevX = startOffset.x
+							prevTimeMs = 0L
+							smoothedSpeed = 0f
+							recentPeakSpeed = 0f
+							val rawStart = startOffset.x / slotWidthPx - 0.5f
+							dragPos = rubberBand(rawStart)
 							lastDragTab = dragPos.roundToInt().coerceIn(0, itemCount - 1)
+							expandJob = scope.launch {
+								dragExpand.animateTo(
+									targetValue = 1f,
+									animationSpec = spring(dampingRatio = 0.54f, stiffness = 400f),
+								)
+							}
 							performHaptic(UltraHaptic.GestureStart)
 						},
 						onHorizontalDrag = { change, _ ->
 							change.consume()
-							dragPos = rubberBand(change.position.x / slotWidthPx - 0.5f)
-							val pullNorm = tanh(((change.position.x - dragOriginX) / (slotWidthPx * 1.4f)).toDouble()).toFloat()
-							scope.launch { dockPull.snapTo(pullNorm) }
+							val rawTab = change.position.x / slotWidthPx - 0.5f
+							dragPos = rubberBand(rawTab)
+
+							// Horizontal nav-bar stretch ONLY when selection bubble is dragged past the nav bar bounds
+							val edgeOverscroll = when {
+								rawTab < 0f -> -tanh((-rawTab / 0.55f).toDouble()).toFloat()
+								rawTab > maxIndex -> tanh(((rawTab - maxIndex) / 0.55f).toDouble()).toFloat()
+								else -> 0f
+							}
+							overscrollJob?.cancel()
+							if (edgeOverscroll != 0f) {
+								overscrollJob = scope.launch { dockOverscroll.snapTo(edgeOverscroll) }
+							} else if (abs(dockOverscroll.value) > 0.002f) {
+								overscrollJob = scope.launch {
+									dockOverscroll.animateTo(0f, spring(dampingRatio = 0.62f, stiffness = 380f))
+								}
+							}
+
+							// Instantaneous speed in slots/second for fast left/right slimming + sudden stop bounce
+							val nowMs = change.uptimeMillis
+							if (prevTimeMs > 0L) {
+								val dtSec = ((nowMs - prevTimeMs).coerceAtLeast(1L)) / 1000f
+								val instSpeed = abs(change.position.x - prevX) / slotWidthPx / dtSec
+								smoothedSpeed = smoothedSpeed * 0.45f + instSpeed * 0.55f
+							} else {
+								smoothedSpeed = (abs(change.position.x - prevX) / slotWidthPx) * 60f
+							}
+							prevX = change.position.x
+							prevTimeMs = nowMs
+
+							if (smoothedSpeed > recentPeakSpeed) {
+								recentPeakSpeed = smoothedSpeed
+							}
+
+							if (smoothedSpeed > 1.0f) {
+								val targetStretch = (smoothedSpeed * 0.048f).coerceIn(0f, 0.34f)
+								stretchJob?.cancel()
+								stretchJob = scope.launch {
+									stretchAnim.snapTo(stretchAnim.value + (targetStretch - stretchAnim.value) * 0.42f)
+								}
+							} else if (recentPeakSpeed > 1.8f && smoothedSpeed < 0.45f) {
+								val peak = recentPeakSpeed
+								recentPeakSpeed = 0f
+								triggerStopBounce(peak)
+							}
+
+							// If finger stops moving suddenly while staying down, trigger opposite bouncy rebound
+							stopReboundJob?.cancel()
+							stopReboundJob = scope.launch {
+								delay(48L)
+								val peak = recentPeakSpeed
+								smoothedSpeed = 0f
+								recentPeakSpeed = 0f
+								if (peak > 1.5f) {
+									triggerStopBounce(peak)
+								} else if (abs(stretchAnim.value) > 0.01f) {
+									stretchAnim.animateTo(0f, spring(dampingRatio = 0.42f, stiffness = 320f))
+								}
+							}
+
 							val hoveringTab = dragPos.roundToInt().coerceIn(0, itemCount - 1)
 							if (hoveringTab != lastDragTab) {
 								lastDragTab = hoveringTab
@@ -617,8 +759,13 @@ fun UltraGlassFloatingDock(
 							}
 						},
 						onDragEnd = {
+							stopReboundJob?.cancel()
+							expandJob?.cancel()
+							stretchJob?.cancel()
+							overscrollJob?.cancel()
 							val targetIndex = dragPos.roundToInt().coerceIn(0, itemCount - 1)
 							val releasePos = dragPos
+							val peak = maxOf(recentPeakSpeed, smoothedSpeed)
 							isDragging = false
 							performHaptic(UltraHaptic.Confirm)
 							scope.launch {
@@ -629,15 +776,27 @@ fun UltraGlassFloatingDock(
 								)
 							}
 							scope.launch {
-								dockPull.animateTo(
+								dragExpand.animateTo(
 									targetValue = 0f,
-									animationSpec = ultraLiquidSpring(speedScale = speedScale),
+									animationSpec = spring(dampingRatio = 0.48f, stiffness = 340f),
 								)
 							}
+							scope.launch {
+								dockOverscroll.animateTo(
+									targetValue = 0f,
+									animationSpec = spring(dampingRatio = 0.50f, stiffness = 340f),
+								)
+							}
+							triggerStopBounce(maxOf(peak, 2.0f))
 							onSelect(targetIndex)
 						},
 						onDragCancel = {
+							stopReboundJob?.cancel()
+							expandJob?.cancel()
+							stretchJob?.cancel()
+							overscrollJob?.cancel()
 							val releasePos = dragPos
+							val peak = maxOf(recentPeakSpeed, smoothedSpeed)
 							isDragging = false
 							scope.launch {
 								animPos.snapTo(releasePos)
@@ -647,11 +806,18 @@ fun UltraGlassFloatingDock(
 								)
 							}
 							scope.launch {
-								dockPull.animateTo(
+								dragExpand.animateTo(
 									targetValue = 0f,
-									animationSpec = ultraLiquidSpring(speedScale = speedScale),
+									animationSpec = spring(dampingRatio = 0.48f, stiffness = 340f),
 								)
 							}
+							scope.launch {
+								dockOverscroll.animateTo(
+									targetValue = 0f,
+									animationSpec = spring(dampingRatio = 0.50f, stiffness = 340f),
+								)
+							}
+							triggerStopBounce(maxOf(peak, 1.8f))
 						},
 					)
 				}

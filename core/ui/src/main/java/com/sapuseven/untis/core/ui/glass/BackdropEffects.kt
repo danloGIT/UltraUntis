@@ -174,6 +174,7 @@ fun BackdropEffectScope.colorControls(
 	colorFilter(colorControlsColorFilter(brightness, contrast, saturation))
 }
 
+private val CachedColorFilters = HashMap<Int, ColorFilter>(8)
 private val VibrantColorFilter = colorControlsColorFilter(saturation = 1.5f)
 
 fun BackdropEffectScope.vibrancy() {
@@ -185,6 +186,8 @@ private fun colorControlsColorFilter(
 	contrast: Float = 1f,
 	saturation: Float = 1f,
 ): ColorFilter {
+	val key = (brightness.toBits() * 31 + contrast.toBits()) * 31 + saturation.toBits()
+	CachedColorFilters[key]?.let { return it }
 	val invSat = 1f - saturation
 	val r = 0.213f * invSat
 	val g = 0.715f * invSat
@@ -207,7 +210,11 @@ private fun colorControlsColorFilter(
 			0f, 0f, 0f, 1f, 0f,
 		)
 	)
-	return ColorMatrixColorFilter(colorMatrix)
+	return ColorMatrixColorFilter(colorMatrix).also {
+		if (CachedColorFilters.size < 32) {
+			CachedColorFilters[key] = it
+		}
+	}
 }
 
 fun BackdropEffectScope.lens(
@@ -341,6 +348,22 @@ fun BackdropEffectScope.progressiveFrostedBlur(
 	}
 }
 
+internal class SubmenuEdgeBlurShaderHolder {
+	@RequiresApi(Build.VERSION_CODES.TIRAMISU)
+	private var shaderH: AndroidRuntimeShader? = null
+
+	@RequiresApi(Build.VERSION_CODES.TIRAMISU)
+	private var shaderV: AndroidRuntimeShader? = null
+
+	@RequiresApi(Build.VERSION_CODES.TIRAMISU)
+	fun obtainH(): AndroidRuntimeShader =
+		shaderH ?: AndroidRuntimeShader(SubmenuEdgeBlurHShaderString).also { shaderH = it }
+
+	@RequiresApi(Build.VERSION_CODES.TIRAMISU)
+	fun obtainV(): AndroidRuntimeShader =
+		shaderV ?: AndroidRuntimeShader(SubmenuEdgeBlurVShaderString).also { shaderV = it }
+}
+
 internal fun createSubmenuEdgeBlurEffect(
 	widthPx: Float,
 	heightPx: Float,
@@ -349,6 +372,7 @@ internal fun createSubmenuEdgeBlurEffect(
 	leftBlurPx: Float = 0f,
 	rightBlurPx: Float = 0f,
 	blurRadiusPx: Float,
+	shaderHolder: SubmenuEdgeBlurShaderHolder? = null,
 ): RenderEffect? {
 	if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return null
 	if (!isRuntimeShaderSupported()) return null
@@ -376,7 +400,7 @@ internal fun createSubmenuEdgeBlurEffect(
 
 	val safeBlur = blurRadiusPx.coerceIn(3f, 28f)
 	return runCatching {
-		val shaderH = AndroidRuntimeShader(SubmenuEdgeBlurHShaderString).apply {
+		val shaderH = (shaderHolder?.obtainH() ?: AndroidRuntimeShader(SubmenuEdgeBlurHShaderString)).apply {
 			setFloatUniform("size", widthPx, heightPx)
 			setFloatUniform("topHeight", clampedTop)
 			setFloatUniform("bottomHeight", clampedBottom)
@@ -384,7 +408,7 @@ internal fun createSubmenuEdgeBlurEffect(
 			setFloatUniform("rightWidth", clampedRight)
 			setFloatUniform("maxRadius", safeBlur)
 		}
-		val shaderV = AndroidRuntimeShader(SubmenuEdgeBlurVShaderString).apply {
+		val shaderV = (shaderHolder?.obtainV() ?: AndroidRuntimeShader(SubmenuEdgeBlurVShaderString)).apply {
 			setFloatUniform("size", widthPx, heightPx)
 			setFloatUniform("topHeight", clampedTop)
 			setFloatUniform("bottomHeight", clampedBottom)

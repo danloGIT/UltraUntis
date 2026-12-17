@@ -56,6 +56,15 @@ fun <T> ultraLiquidSpring(
 	speedScale = speedScale,
 )
 
+fun <T> ultraNoBounceSpring(
+	baseStiffness: Float = 440f,
+	speedScale: Float = DEFAULT_ANIMATION_SPEED_SCALE,
+): SpringSpec<T> = ultraSpring(
+	dampingRatio = androidx.compose.animation.core.Spring.DampingRatioNoBouncy,
+	baseStiffness = baseStiffness,
+	speedScale = speedScale,
+)
+
 fun <T> ultraTween(
 	baseMs: Int = 220,
 	speedScale: Float = DEFAULT_ANIMATION_SPEED_SCALE,

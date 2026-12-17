@@ -72,7 +72,7 @@ import com.sapuseven.untis.core.ui.common.rememberUltraHaptics
 import com.sapuseven.untis.core.ui.common.ultraButtonEdgeGlow
 import com.sapuseven.untis.core.ui.common.ultraDuration
 import com.sapuseven.untis.core.ui.common.ultraEntrance
-import com.sapuseven.untis.core.ui.common.ultraLiquidSpring
+import com.sapuseven.untis.core.ui.common.ultraNoBounceSpring
 import com.sapuseven.untis.core.ui.common.ultraPressScale
 import com.sapuseven.untis.core.ui.common.ultraSmoothSpring
 import com.sapuseven.untis.core.ui.common.ultraSpring
@@ -626,7 +626,7 @@ private fun FolderTogglePill(
 		)
 		AnimatedVisibility(
 			visible = selected,
-			enter = scaleIn(ultraLiquidSpring(speedScale)) + fadeIn(ultraTween(160, speedScale)),
+			enter = scaleIn(ultraNoBounceSpring(speedScale = speedScale), initialScale = 0.92f) + fadeIn(ultraTween(160, speedScale)),
 			exit = scaleOut(ultraTween(130, speedScale), targetScale = 0.5f) + fadeOut(ultraTween(130, speedScale)),
 		) {
 			Box(
