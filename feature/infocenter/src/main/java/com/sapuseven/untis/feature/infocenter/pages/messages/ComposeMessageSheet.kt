@@ -50,6 +50,7 @@ import com.sapuseven.untis.core.ui.common.UltraSurfaceCard
 import com.sapuseven.untis.core.ui.common.UltraSwitch
 import com.sapuseven.untis.core.ui.common.rememberUltraHaptics
 import com.sapuseven.untis.core.ui.common.ultraButtonEdgeGlow
+import com.sapuseven.untis.core.ui.common.ultraGlowGradientSurface
 import com.sapuseven.untis.core.ui.common.ultraPressScale
 import com.sapuseven.untis.feature.infocenter.R
 import kotlinx.coroutines.launch
@@ -181,6 +182,7 @@ internal fun ComposeMessageSheet(
 					}
 				}
 
+				val searchFieldShape = remember { SquircleShape(14.dp) }
 				TextField(
 					value = searchQuery,
 					onValueChange = { searchQuery = it },
@@ -188,7 +190,9 @@ internal fun ComposeMessageSheet(
 					useLabelAsPlaceholder = true,
 					singleLine = true,
 					cornerRadius = 14.dp,
-					modifier = Modifier.fillMaxWidth(),
+					modifier = Modifier
+						.fillMaxWidth()
+						.ultraGlowGradientSurface(shape = searchFieldShape, isPrimary = false, isDark = isDark, intensity = 0.85f),
 				)
 
 				if (filteredRecipients.isEmpty() && !isLoadingRecipients) {
@@ -214,6 +218,12 @@ internal fun ComposeMessageSheet(
 									.background(
 										if (selected) MiuixTheme.colorScheme.primary
 										else UltraPalette.raised(isDark)
+									)
+									.ultraGlowGradientSurface(
+										shape = chipShape,
+										isPrimary = selected,
+										isDark = isDark,
+										intensity = if (selected) 0.90f else 0.70f,
 									)
 									.border(
 										width = 1.dp,
@@ -249,6 +259,7 @@ internal fun ComposeMessageSheet(
 				}
 			}
 
+			val msgFieldShape = remember { SquircleShape(14.dp) }
 			TextField(
 				value = subject,
 				onValueChange = { subject = it },
@@ -256,7 +267,9 @@ internal fun ComposeMessageSheet(
 				useLabelAsPlaceholder = true,
 				singleLine = true,
 				cornerRadius = 14.dp,
-				modifier = Modifier.fillMaxWidth(),
+				modifier = Modifier
+					.fillMaxWidth()
+					.ultraGlowGradientSurface(shape = msgFieldShape, isPrimary = false, isDark = isDark, intensity = 0.85f),
 			)
 
 			TextField(
@@ -267,7 +280,9 @@ internal fun ComposeMessageSheet(
 				singleLine = false,
 				maxLines = 6,
 				cornerRadius = 14.dp,
-				modifier = Modifier.fillMaxWidth(),
+				modifier = Modifier
+					.fillMaxWidth()
+					.ultraGlowGradientSurface(shape = msgFieldShape, isPrimary = false, isDark = isDark, intensity = 0.85f),
 			)
 
 			val attachInteraction = remember { MutableInteractionSource() }
@@ -280,6 +295,7 @@ internal fun ComposeMessageSheet(
 					.ultraPressScale(attachInteraction, pressedScale = 0.98f)
 					.clip(attachShape)
 					.background(UltraPalette.raised(isDark))
+					.ultraGlowGradientSurface(shape = attachShape, isPrimary = false, isDark = isDark, intensity = 0.80f)
 					.border(0.75.dp, UltraPalette.hairline(isDark), attachShape)
 					.clickable(
 						interactionSource = attachInteraction,

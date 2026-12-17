@@ -1,6 +1,5 @@
 package com.sapuseven.untis.feature.timetable.user
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -14,26 +13,34 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.sapuseven.untis.core.ui.branding.LocalIsDarkTheme
+import com.sapuseven.untis.core.ui.common.SquircleShape
 import com.sapuseven.untis.core.ui.common.UltraGlassIconButton
 import com.sapuseven.untis.core.ui.common.UltraGlassScaffold
 import com.sapuseven.untis.core.ui.common.UltraGlassTopAppBar
+import com.sapuseven.untis.core.ui.common.UltraSurfaceCard
+import com.sapuseven.untis.core.ui.common.ultraGlowGradientSurface
+import com.sapuseven.untis.core.ui.dev.DemoDataMasker
+import com.sapuseven.untis.core.ui.dev.LocalDemoMode
 import com.sapuseven.untis.core.ui.functional.None
 import com.sapuseven.untis.feature.timetable.R
-import top.yukonga.miuix.kmp.basic.Card
+import com.sapuseven.untis.feature.timetable.UserProfileAvatar
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.ContactsCircle
 import top.yukonga.miuix.kmp.icon.glass.Add
 import top.yukonga.miuix.kmp.icon.glass.Close
 import top.yukonga.miuix.kmp.icon.glass.Delete
@@ -48,6 +55,8 @@ fun UserListDialogContent(
 	onUserDelete: (userId: Long) -> Unit,
 ) {
 	val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+	val isDark = LocalIsDarkTheme.current
+	val isDemoMode = LocalDemoMode.current
 
 	UltraGlassScaffold(
 		topBar = {
@@ -78,7 +87,10 @@ fun UserListDialogContent(
 			)
 		) {
 			item {
-				Card(modifier = Modifier.fillMaxWidth()) {
+				UltraSurfaceCard(
+					cornerRadius = 16.dp,
+					modifier = Modifier.fillMaxWidth()
+				) {
 					Row(
 						verticalAlignment = Alignment.CenterVertically,
 						modifier = Modifier
@@ -102,7 +114,10 @@ fun UserListDialogContent(
 			}
 
 			items(uiState.users, key = { it.id }) { user ->
-				Card(
+				val displayName = if (isDemoMode) DemoDataMasker.maskUserName(user.displayName, user.id) else user.displayName
+				UltraSurfaceCard(
+					cornerRadius = 16.dp,
+					onClick = { onUserEdit(user.id) },
 					modifier = Modifier
 						.fillMaxWidth()
 						.animateItem()
@@ -111,19 +126,20 @@ fun UserListDialogContent(
 						verticalAlignment = Alignment.CenterVertically,
 						modifier = Modifier
 							.fillMaxWidth()
-							.clickable { onUserEdit(user.id) }
 							.padding(horizontal = 16.dp, vertical = 14.dp)
 					) {
-						Icon(
-							imageVector = MiuixIcons.ContactsCircle,
-							contentDescription = null,
-							tint = MiuixTheme.colorScheme.primary,
-							modifier = Modifier.size(24.dp)
+						UserProfileAvatar(
+							displayName = displayName,
+							imageUrl = uiState.userProfileImageUrls[user.id],
+							isDemoMode = isDemoMode,
+							isDark = isDark,
+							size = 38.dp,
+							fontSize = 14.sp,
 						)
 						Spacer(Modifier.width(14.dp))
 						Column(modifier = Modifier.weight(1f)) {
 							Text(
-								text = user.displayName,
+								text = displayName,
 								style = MiuixTheme.textStyles.body1,
 								fontWeight = FontWeight.Medium,
 								color = MiuixTheme.colorScheme.onSurface
@@ -134,7 +150,16 @@ fun UserListDialogContent(
 								color = MiuixTheme.colorScheme.onSurfaceVariantSummary
 							)
 						}
-						IconButton(onClick = { onUserDelete(user.id) }) {
+						IconButton(
+							onClick = { onUserDelete(user.id) },
+							modifier = Modifier.ultraGlowGradientSurface(
+								shape = CircleShape,
+								accentColor = MiuixTheme.colorScheme.error,
+								isPrimary = false,
+								isDark = isDark,
+								intensity = 0.72f,
+							)
+						) {
 							Icon(
 								imageVector = MiuixIcons.Glass.Delete,
 								contentDescription = stringResource(id = R.string.feature_timetable_delete),
@@ -146,16 +171,24 @@ fun UserListDialogContent(
 			}
 
 			item(key = 0) {
-				Card(
+				val addCardShape = remember { SquircleShape(16.dp) }
+				UltraSurfaceCard(
+					cornerRadius = 16.dp,
+					onClick = { onUserEdit(null) },
 					modifier = Modifier
 						.fillMaxWidth()
+						.ultraGlowGradientSurface(
+							shape = addCardShape,
+							isPrimary = true,
+							isDark = isDark,
+							intensity = 0.90f,
+						)
 						.animateItem()
 				) {
 					Row(
 						verticalAlignment = Alignment.CenterVertically,
 						modifier = Modifier
 							.fillMaxWidth()
-							.clickable { onUserEdit(null) }
 							.padding(horizontal = 16.dp, vertical = 16.dp)
 					) {
 						Icon(

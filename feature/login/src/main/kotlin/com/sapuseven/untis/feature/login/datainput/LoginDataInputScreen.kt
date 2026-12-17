@@ -86,6 +86,7 @@ import com.sapuseven.untis.core.ui.common.UltraSwitchPreference
 import com.sapuseven.untis.core.ui.common.ifNotNull
 import com.sapuseven.untis.core.ui.common.liquidGlassBar
 import com.sapuseven.untis.core.ui.common.rememberUltraHaptics
+import com.sapuseven.untis.core.ui.common.ultraGlowGradientSurface
 import com.sapuseven.untis.core.ui.functional.None
 import com.sapuseven.untis.feature.login.AnimatedLoginGradientBackground
 import com.sapuseven.untis.feature.login.schoolsearch.SchoolSearchResults
@@ -170,6 +171,7 @@ fun LoginDataInputScreen(
 								.windowInsetsPadding(WindowInsets.navigationBars.union(WindowInsets.ime))
 								.padding(horizontal = 16.dp, vertical = 12.dp)
 						) {
+							val loginBtnShape = remember { SquircleShape(18.dp) }
 							TextButton(
 								text = stringResource(id = R.string.logindatainput_login),
 								colors = ButtonDefaults.textButtonColorsPrimary(),
@@ -179,7 +181,14 @@ fun LoginDataInputScreen(
 									performHaptic(UltraHaptic.Confirm)
 									viewModel.onLoginClick()
 								},
-								modifier = Modifier.fillMaxWidth(),
+								modifier = Modifier
+									.fillMaxWidth()
+									.ultraGlowGradientSurface(
+										shape = loginBtnShape,
+										isPrimary = true,
+										isDark = isDark,
+										enabled = !uiState.isLoading,
+									),
 							)
 						}
 					}
@@ -482,7 +491,9 @@ fun LoginDataInputScreen(
 							text = stringResource(id = R.string.all_ok),
 							colors = ButtonDefaults.textButtonColorsPrimary(),
 							onClick = { viewModel.dismissQrCodeError() },
-							modifier = Modifier.fillMaxWidth()
+							modifier = Modifier
+								.fillMaxWidth()
+								.ultraGlowGradientSurface(isPrimary = true, isDark = isDark)
 						)
 					}
 				}
@@ -509,6 +520,8 @@ private fun InputField(
 ) {
 	val bringIntoViewRequester = remember { BringIntoViewRequester() }
 	val coroutineScope = rememberCoroutineScope()
+	val isDark = LocalIsDarkTheme.current
+	val fieldShape = remember { SquircleShape(18.dp) }
 
 	Column(
 		modifier = Modifier
@@ -536,6 +549,13 @@ private fun InputField(
 			trailingIcon = trailingIcon,
 			modifier = modifier
 				.fillMaxWidth()
+				.ultraGlowGradientSurface(
+					shape = fieldShape,
+					isPrimary = false,
+					isDark = isDark,
+					enabled = enabled,
+					intensity = 0.92f,
+				)
 				.onFocusChanged {
 					if (it.isFocused) {
 						coroutineScope.launch {

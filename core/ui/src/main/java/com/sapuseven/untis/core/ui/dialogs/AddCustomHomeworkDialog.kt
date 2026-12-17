@@ -33,6 +33,7 @@ import com.sapuseven.untis.core.ui.common.UltraDialog
 import com.sapuseven.untis.core.ui.common.UltraHaptic
 import com.sapuseven.untis.core.ui.common.UltraPalette
 import com.sapuseven.untis.core.ui.common.rememberUltraHaptics
+import com.sapuseven.untis.core.ui.common.ultraGlowGradientSurface
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
@@ -77,6 +78,7 @@ fun AddCustomHomeworkDialog(
 		onDismissRequest = onDismiss,
 	) {
 		Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+			val textFieldShape = remember { SquircleShape(16.dp) }
 			TextField(
 				value = text,
 				onValueChange = { text = it },
@@ -85,7 +87,9 @@ fun AddCustomHomeworkDialog(
 				singleLine = false,
 				maxLines = 4,
 				cornerRadius = 16.dp,
-				modifier = Modifier.fillMaxWidth(),
+				modifier = Modifier
+					.fillMaxWidth()
+					.ultraGlowGradientSurface(shape = textFieldShape, isPrimary = false, isDark = isDark, intensity = 0.88f),
 			)
 
 			if (subjects.isNotEmpty() || initialSubject != null) {
@@ -143,13 +147,15 @@ fun AddCustomHomeworkDialog(
 					fontWeight = FontWeight.Medium,
 					color = UltraPalette.textSecondary(isDark),
 				)
+				val dateRowShape = remember { SquircleShape(14.dp) }
 				Row(
 					verticalAlignment = Alignment.CenterVertically,
 					horizontalArrangement = Arrangement.SpaceBetween,
 					modifier = Modifier
 						.fillMaxWidth()
-						.clip(SquircleShape(14.dp))
+						.clip(dateRowShape)
 						.background(UltraPalette.raised(isDark))
+						.ultraGlowGradientSurface(shape = dateRowShape, isPrimary = false, isDark = isDark, intensity = 0.72f)
 						.padding(horizontal = 6.dp, vertical = 2.dp)
 				) {
 					IconButton(
@@ -221,7 +227,9 @@ fun AddCustomHomeworkDialog(
 				TextButton(
 					text = stringResource(id = R.string.all_cancel),
 					onClick = onDismiss,
-					modifier = Modifier.weight(1f),
+					modifier = Modifier
+						.weight(1f)
+						.ultraGlowGradientSurface(isPrimary = false, isDark = isDark),
 				)
 				TextButton(
 					text = stringResource(id = R.string.all_save),
@@ -235,7 +243,9 @@ fun AddCustomHomeworkDialog(
 							onDismiss()
 						}
 					},
-					modifier = Modifier.weight(1f),
+					modifier = Modifier
+						.weight(1f)
+						.ultraGlowGradientSurface(isPrimary = true, isDark = isDark, enabled = text.isNotBlank()),
 				)
 			}
 		}
@@ -249,12 +259,19 @@ private fun SubjectPillChip(
 	isDark: Boolean,
 	onClick: () -> Unit,
 ) {
+	val chipShape = remember { SquircleShape(10.dp) }
 	Box(
 		modifier = Modifier
-			.clip(SquircleShape(10.dp))
+			.clip(chipShape)
 			.background(
 				if (selected) MiuixTheme.colorScheme.primary
 				else UltraPalette.raised(isDark)
+			)
+			.ultraGlowGradientSurface(
+				shape = chipShape,
+				isPrimary = selected,
+				isDark = isDark,
+				intensity = if (selected) 0.92f else 0.72f,
 			)
 			.clickable(onClick = onClick)
 			.padding(horizontal = 11.dp, vertical = 6.dp)

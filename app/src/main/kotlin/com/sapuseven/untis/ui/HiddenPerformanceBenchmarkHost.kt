@@ -64,7 +64,7 @@ import kotlin.math.cos
 import kotlin.math.roundToInt
 import kotlin.math.sin
 
-private const val HIDDEN_SETTLE_DELAY_MS = 900L
+private const val HIDDEN_SETTLE_DELAY_MS = 1200L
 private const val HIDDEN_BENCHMARK_DURATION_SEC = 1.8f
 private const val HIDDEN_BENCHMARK_STALL_CAP_MS = 4500L
 
@@ -179,9 +179,9 @@ fun HiddenPerformanceBenchmarkHost(
 	val probeGlassConfig = remember {
 		LiquidGlassConfig(
 			enabled = true,
-			blurDp = 14f,
+			blurDp = 5f,
 			dynamicBlurEnabled = true,
-			dynamicBlurDp = 16f,
+			dynamicBlurDp = 20f,
 		)
 	}
 

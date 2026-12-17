@@ -130,22 +130,140 @@ fun Modifier.ultraShimmer(
 }
 
 class SquircleShape(
-	private val cornerRadius: Dp,
+	val topStart: Dp,
+	val topEnd: Dp,
+	val bottomEnd: Dp,
+	val bottomStart: Dp,
 	private val extension: Float = SquircleDefaults.Extension,
 ) : Shape {
+	constructor(
+		cornerRadius: Dp,
+		extension: Float = SquircleDefaults.Extension,
+	) : this(cornerRadius, cornerRadius, cornerRadius, cornerRadius, extension)
+
+	fun resolveCornerRadiiPx(
+		size: Size,
+		layoutDirection: LayoutDirection,
+		density: Density,
+	): FloatArray {
+		val maxRadius = (minOf(size.width, size.height) / 2f).takeIf { it.isFinite() && it >= 0f } ?: 0f
+		val isLtr = layoutDirection == LayoutDirection.Ltr
+		val tlDp = if (isLtr) topStart else topEnd
+		val trDp = if (isLtr) topEnd else topStart
+		val brDp = if (isLtr) bottomEnd else bottomStart
+		val blDp = if (isLtr) bottomStart else bottomEnd
+		return with(density) {
+			floatArrayOf(
+				tlDp.toPx().let { if (it.isFinite()) it.coerceIn(0f, maxRadius) else 0f },
+				trDp.toPx().let { if (it.isFinite()) it.coerceIn(0f, maxRadius) else 0f },
+				brDp.toPx().let { if (it.isFinite()) it.coerceIn(0f, maxRadius) else 0f },
+				blDp.toPx().let { if (it.isFinite()) it.coerceIn(0f, maxRadius) else 0f },
+			)
+		}
+	}
+
 	override fun createOutline(size: Size, layoutDirection: LayoutDirection, density: Density): Outline {
 		if (!size.width.isFinite() || !size.height.isFinite() || size.width <= 0f || size.height <= 0f) {
 			return Outline.Rectangle(Rect.Zero)
 		}
-		val clampedRadius = with(density) { cornerRadius.toPx() }.coerceIn(0f, minOf(size.width, size.height) / 2f)
+		val radii = resolveCornerRadiiPx(size, layoutDirection, density)
+		val tl = radii[0]
+		val tr = radii[1]
+		val br = radii[2]
+		val bl = radii[3]
 		val path = Path().apply {
-			addSquircleRect(
-				width = size.width,
-				height = size.height,
-				cornerRadius = clampedRadius,
-				extension = extension,
-			)
+			if (kotlin.math.abs(tl - tr) < 0.25f &&
+				kotlin.math.abs(tr - br) < 0.25f &&
+				kotlin.math.abs(br - bl) < 0.25f
+			) {
+				addSquircleRect(
+					width = size.width,
+					height = size.height,
+					cornerRadius = tl,
+					extension = extension,
+				)
+			} else {
+				addPerCornerSquircleRect(
+					width = size.width,
+					height = size.height,
+					topLeft = tl,
+					topRight = tr,
+					bottomRight = br,
+					bottomLeft = bl,
+				)
+			}
 		}
 		return Outline.Generic(path)
 	}
+
+	override fun equals(other: Any?): Boolean {
+		if (this === other) return true
+		if (other !is SquircleShape) return false
+		return topStart == other.topStart &&
+			topEnd == other.topEnd &&
+			bottomEnd == other.bottomEnd &&
+			bottomStart == other.bottomStart &&
+			extension == other.extension
+	}
+
+	override fun hashCode(): Int {
+		var result = topStart.hashCode()
+		result = 31 * result + topEnd.hashCode()
+		result = 31 * result + bottomEnd.hashCode()
+		result = 31 * result + bottomStart.hashCode()
+		result = 31 * result + extension.hashCode()
+		return result
+	}
+}
+
+private fun Path.addPerCornerSquircleRect(
+	width: Float,
+	height: Float,
+	topLeft: Float,
+	topRight: Float,
+	bottomRight: Float,
+	bottomLeft: Float,
+) {
+	val halfW = width * 0.5f
+	val halfH = height * 0.5f
+	val tlExt = (topLeft * 1.28f).coerceAtMost(minOf(halfW, halfH))
+	val trExt = (topRight * 1.28f).coerceAtMost(minOf(halfW, halfH))
+	val brExt = (bottomRight * 1.28f).coerceAtMost(minOf(halfW, halfH))
+	val blExt = (bottomLeft * 1.28f).coerceAtMost(minOf(halfW, halfH))
+	// Continuous G2-style cubic Bezier control factor along corner tangents
+	val handleScale = 0.44f
+
+	moveTo(tlExt, 0f)
+	lineTo(width - trExt, 0f)
+	if (topRight > 0.5f) {
+		val k = topRight * handleScale
+		cubicTo(width - trExt + k, 0f, width, trExt - k, width, trExt)
+	} else {
+		lineTo(width, 0f)
+	}
+
+	lineTo(width, height - brExt)
+	if (bottomRight > 0.5f) {
+		val k = bottomRight * handleScale
+		cubicTo(width, height - brExt + k, width - brExt + k, height, width - brExt, height)
+	} else {
+		lineTo(width, height)
+	}
+
+	lineTo(blExt, height)
+	if (bottomLeft > 0.5f) {
+		val k = bottomLeft * handleScale
+		cubicTo(blExt - k, height, 0f, height - blExt + k, 0f, height - blExt)
+	} else {
+		lineTo(0f, height)
+	}
+
+	lineTo(0f, tlExt)
+	if (topLeft > 0.5f) {
+		val k = topLeft * handleScale
+		cubicTo(0f, tlExt - k, tlExt - k, 0f, tlExt, 0f)
+	} else {
+		lineTo(0f, 0f)
+	}
+	close()
 }

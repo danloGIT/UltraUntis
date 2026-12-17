@@ -24,7 +24,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.sapuseven.untis.core.ui.R
+import com.sapuseven.untis.core.ui.branding.LocalIsDarkTheme
 import com.sapuseven.untis.core.ui.common.UltraDialog
+import com.sapuseven.untis.core.ui.common.ultraGlowGradientSurface
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
@@ -51,6 +53,7 @@ fun TimePickerDialog(
 		title = stringResource(R.string.all_timepicker_select),
 		onDismissRequest = onDismiss
 	) {
+		val isDark = LocalIsDarkTheme.current
 		Column(
 			horizontalAlignment = Alignment.CenterHorizontally,
 			verticalArrangement = Arrangement.spacedBy(16.dp),
@@ -91,14 +94,18 @@ fun TimePickerDialog(
 				TextButton(
 					text = stringResource(id = R.string.all_cancel),
 					onClick = onDismiss,
-					modifier = Modifier.weight(1f)
+					modifier = Modifier
+						.weight(1f)
+						.ultraGlowGradientSurface(isPrimary = false, isDark = isDark)
 				)
 
 				TextButton(
 					text = stringResource(id = R.string.all_ok),
 					colors = ButtonDefaults.textButtonColorsPrimary(),
 					onClick = { onTimeSelected(LocalTime.of(hour, minute)) },
-					modifier = Modifier.weight(1f)
+					modifier = Modifier
+						.weight(1f)
+						.ultraGlowGradientSurface(isPrimary = true, isDark = isDark)
 				)
 			}
 		}

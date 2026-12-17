@@ -47,6 +47,22 @@ import kotlin.math.abs
 import kotlin.math.pow
 import kotlin.math.tanh
 
+internal fun computeGlassBackdropScale(effectiveBlurDp: Float): Float = when {
+	effectiveBlurDp <= 0.5f -> 1.0f
+	effectiveBlurDp < 3.0f -> 0.70f
+	effectiveBlurDp < 8.0f -> 0.50f
+	effectiveBlurDp < 15.0f -> 0.35f
+	effectiveBlurDp < 22.0f -> 0.25f
+	else -> 0.18f
+}
+
+internal fun computeFrostedBarBackdropScale(maxBlurDp: Float): Float = when {
+	maxBlurDp < 4.0f -> 1.0f
+	maxBlurDp < 10.0f -> 0.50f
+	maxBlurDp < 18.0f -> 0.35f
+	else -> 0.25f
+}
+
 @Immutable
 data class LiquidGlassConfig(
 	val enabled: Boolean = true,
@@ -74,7 +90,7 @@ enum class EdgeSpecular {
 @Composable
 fun Modifier.ultraLiquidGlass(
 	backdrop: Backdrop? = LocalBackdrop.current,
-	shape: CornerBasedShape = RoundedCornerShape(22.dp),
+	shape: Shape = RoundedCornerShape(22.dp),
 	blurRadius: Dp = 14.dp,
 	refractionHeight: Dp = 20.dp,
 	refractionAmount: Dp = 32.dp,
@@ -89,6 +105,7 @@ fun Modifier.ultraLiquidGlass(
 	externalPress: Float = 0f,
 	liquidPhase: Float = 0f,
 	liquidWobble: Float = 0f,
+	exportedBackdrop: LayerBackdrop? = null,
 	fallbackColor: Color = Color.Unspecified,
 ): Modifier {
 	val isDark = LocalIsDarkTheme.current
@@ -262,11 +279,7 @@ fun Modifier.ultraLiquidGlass(
 			null
 		}
 
-		val scale = when {
-			effectiveBlurDp >= 2.5f -> 0.5f
-			effectiveBlurDp > 0.5f -> 0.7f
-			else -> 1f
-		}
+		val scale = computeGlassBackdropScale(effectiveBlurDp)
 		val blurPx = with(density) { effectiveBlurDp.dp.toPx() } * scale
 		val bevelPx = with(density) { refractionHeight.toPx() } * scale
 		val thicknessPx = with(density) { refractionAmount.toPx() } * scale
@@ -321,7 +334,7 @@ fun Modifier.ultraLiquidGlass(
 						bevelDepth = bevelPx,
 						thickness = thicknessPx,
 						ior = 1.50f,
-						dispersion = if (chromaticAberration) 0.048f else 0f,
+						dispersion = if (chromaticAberration && effectiveBlurDp < 18f) 0.048f else 0f,
 						isDark = isDark,
 						surfaceTint = baseTint,
 						surfaceTintAlpha = tintAlpha,
@@ -358,6 +371,7 @@ fun Modifier.ultraLiquidGlass(
 				shapeKey = shape,
 				backdropScale = scale,
 				layerBlock = elasticLayerBlock,
+				exportedBackdrop = exportedBackdrop,
 				onDrawBackdrop = onDrawBackdropLambda,
 				effects = effectsLambda,
 				highlight = null,
@@ -408,7 +422,7 @@ fun Modifier.ultraFrostedBar(
 		val configuredDynamicDp = glassConfig.dynamicBlurDp.coerceIn(0f, 28f)
 		val radiusScale = (blurRadius.value / 14f).coerceIn(0f, 2.5f)
 		val maxBlurDp = (configuredDynamicDp * radiusScale).coerceIn(0f, 28f)
-		val scale = if (maxBlurDp >= 4f) 0.5f else 1.0f
+		val scale = computeFrostedBarBackdropScale(maxBlurDp)
 		val maxBlurPx = with(density) { maxBlurDp.dp.toPx() } * scale
 		val frost = ((configuredDynamicDp * radiusScale) / 28f).coerceIn(0f, 1f)
 		val frostedAtTop = edge != EdgeSpecular.Top

@@ -70,6 +70,7 @@ import com.sapuseven.untis.core.ui.common.rememberUltraHaptics
 import com.sapuseven.untis.core.ui.common.ultraButtonEdgeGlow
 import com.sapuseven.untis.core.ui.common.ultraDuration
 import com.sapuseven.untis.core.ui.common.ultraEntrance
+import com.sapuseven.untis.core.ui.common.ultraGlowGradientSurface
 import com.sapuseven.untis.core.ui.common.ultraPressScale
 import com.sapuseven.untis.core.ui.common.ultraShimmer
 import com.sapuseven.untis.core.ui.common.ultraSpring
@@ -191,6 +192,7 @@ internal fun MessageDetailsCard(
 							.ultraPressScale(backInteraction, pressedScale = 0.96f)
 							.clip(backShape)
 							.background(UltraPalette.raised(isDark))
+							.ultraGlowGradientSurface(shape = backShape, isPrimary = false, isDark = isDark, intensity = 0.78f)
 							.border(0.75.dp, UltraPalette.hairline(isDark), backShape)
 							.clickable(
 								interactionSource = backInteraction,
@@ -447,6 +449,7 @@ internal fun MessageDetailsCard(
 										.ultraPressScale(attachInteraction, pressedScale = 0.94f)
 										.clip(attachBtnShape)
 										.background(UltraPalette.raised(isDark))
+										.ultraGlowGradientSurface(shape = attachBtnShape, isPrimary = false, isDark = isDark, intensity = 0.80f)
 										.border(0.75.dp, UltraPalette.hairline(isDark), attachBtnShape)
 										.clickable(
 											interactionSource = attachInteraction,
@@ -465,6 +468,7 @@ internal fun MessageDetailsCard(
 									)
 								}
 
+								val replyFieldShape = remember { SquircleShape(14.dp) }
 								TextField(
 									value = replyDraft,
 									onValueChange = { replyDraft = it },
@@ -473,7 +477,9 @@ internal fun MessageDetailsCard(
 									singleLine = false,
 									maxLines = 4,
 									cornerRadius = 14.dp,
-									modifier = Modifier.weight(1f),
+									modifier = Modifier
+										.weight(1f)
+										.ultraGlowGradientSurface(shape = replyFieldShape, isPrimary = false, isDark = isDark, intensity = 0.85f),
 								)
 								val sendEnabled = (replyDraft.isNotBlank() || replyAttachments.isNotEmpty()) && !isSendingReply
 								val replyBtnShape = SquircleShape(14.dp)

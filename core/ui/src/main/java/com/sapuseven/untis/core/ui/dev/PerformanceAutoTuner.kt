@@ -3,7 +3,7 @@ package com.sapuseven.untis.core.ui.dev
 import java.util.Locale
 import kotlin.math.roundToInt
 
-const val CURRENT_PERFORMANCE_BENCHMARK_VERSION = 1
+const val CURRENT_PERFORMANCE_BENCHMARK_VERSION = 2
 
 enum class PerformanceTier(val id: String, val label: String) {
 	ULTRA("ultra", "Ultra"),

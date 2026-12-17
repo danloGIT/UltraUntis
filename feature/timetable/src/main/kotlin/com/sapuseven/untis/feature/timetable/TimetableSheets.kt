@@ -13,12 +13,11 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -40,6 +39,7 @@ import com.sapuseven.untis.core.model.timetable.ElementType
 import com.sapuseven.untis.core.model.user.User
 import com.sapuseven.untis.core.ui.animation.fullscreenDialogAnimationEnter
 import com.sapuseven.untis.core.ui.animation.fullscreenDialogAnimationExit
+import com.sapuseven.untis.core.ui.branding.LocalIsDarkTheme
 import com.sapuseven.untis.core.ui.common.LocalAnimationSpeedScale
 import com.sapuseven.untis.core.ui.common.SquircleShape
 import com.sapuseven.untis.core.ui.common.UltraBottomSheet
@@ -49,6 +49,7 @@ import com.sapuseven.untis.core.ui.common.UltraPalette
 import com.sapuseven.untis.core.ui.common.UltraProgressiveBlurContainer
 import com.sapuseven.untis.core.ui.common.UltraSurfaceCard
 import com.sapuseven.untis.core.ui.common.rememberUltraHaptics
+import com.sapuseven.untis.core.ui.common.ultraGlowGradientSurface
 import com.sapuseven.untis.core.ui.common.ultraPressScale
 import com.sapuseven.untis.core.ui.common.ultraTween
 import com.sapuseven.untis.core.ui.dev.DemoDataMasker
@@ -113,8 +114,7 @@ internal fun TimetableSwitcherSheet(
 				modifier = Modifier
 					.fillMaxWidth()
 					.verticalScroll(scrollState)
-					.navigationBarsPadding()
-					.padding(bottom = 8.dp)
+					.padding(bottom = 10.dp)
 			) {
 			SmallTitle(
 				text = stringResource(id = R.string.feature_timetable_favourites),
@@ -281,6 +281,7 @@ internal fun TimetableProfileSheet(
 	isDemoMode: Boolean,
 	activeUser: User?,
 	userList: List<User>,
+	userProfileImageUrls: Map<Long, String> = emptyMap(),
 	onDismiss: () -> Unit,
 	onSwitchUser: (User) -> Unit,
 	onManageUsers: () -> Unit,
@@ -313,8 +314,7 @@ internal fun TimetableProfileSheet(
 				modifier = Modifier
 					.fillMaxWidth()
 					.verticalScroll(scrollState)
-					.navigationBarsPadding()
-					.padding(bottom = 8.dp)
+					.padding(bottom = 22.dp)
 			) {
 			UltraSurfaceCard(
 				cornerRadius = 16.dp,
@@ -331,7 +331,6 @@ internal fun TimetableProfileSheet(
 					val performHaptic = rememberUltraHaptics()
 					val isSelected = activeUser?.id == user.id
 					val rowDisplayName = if (isDemoMode) DemoDataMasker.maskUserName(user.displayName, user.id) else user.displayName
-					val initial = rowDisplayName.trim().firstOrNull()?.uppercaseChar()?.toString() ?: "U"
 					Row(
 						verticalAlignment = Alignment.CenterVertically,
 						modifier = Modifier
@@ -343,23 +342,15 @@ internal fun TimetableProfileSheet(
 							}
 							.padding(horizontal = 16.dp, vertical = 12.dp)
 					) {
-						Box(
-							contentAlignment = Alignment.Center,
-							modifier = Modifier
-								.size(32.dp)
-								.clip(CircleShape)
-								.background(
-									if (isSelected) MiuixTheme.colorScheme.primary
-									else UltraPalette.raised(isDark)
-								)
-						) {
-							Text(
-								text = initial,
-								fontSize = 13.sp,
-								fontWeight = FontWeight.SemiBold,
-								color = if (isSelected) MiuixTheme.colorScheme.onPrimary else UltraPalette.textPrimary(isDark)
-							)
-						}
+						UserProfileAvatar(
+							displayName = rowDisplayName,
+							imageUrl = userProfileImageUrls[user.id],
+							isDemoMode = isDemoMode,
+							isDark = isDark,
+							size = 34.dp,
+							fontSize = 13.sp,
+							selected = isSelected,
+						)
 						Spacer(Modifier.width(12.dp))
 						Text(
 							text = rowDisplayName,
@@ -379,6 +370,8 @@ internal fun TimetableProfileSheet(
 					}
 				}
 			}
+
+			Spacer(Modifier.height(4.dp))
 
 			UltraSurfaceCard(
 				cornerRadius = 16.dp,
@@ -484,6 +477,7 @@ internal fun TimetablePickerOverlays(
 		summary = stringResource(id = R.string.feature_timetable_delete_bookmark_dialog_message),
 		onDismissRequest = onDismissBookmarkDelete
 	) {
+		val isDark = LocalIsDarkTheme.current
 		Row(
 			horizontalArrangement = Arrangement.spacedBy(8.dp),
 			modifier = Modifier.fillMaxWidth()
@@ -491,7 +485,9 @@ internal fun TimetablePickerOverlays(
 			TextButton(
 				text = stringResource(id = R.string.feature_timetable_cancel),
 				onClick = onDismissBookmarkDelete,
-				modifier = Modifier.weight(1f)
+				modifier = Modifier
+					.weight(1f)
+					.ultraGlowGradientSurface(isPrimary = false, isDark = isDark)
 			)
 			TextButton(
 				text = stringResource(id = R.string.feature_timetable_delete),
@@ -499,7 +495,9 @@ internal fun TimetablePickerOverlays(
 				onClick = {
 					bookmarkToDelete?.let(onConfirmBookmarkDelete)
 				},
-				modifier = Modifier.weight(1f)
+				modifier = Modifier
+					.weight(1f)
+					.ultraGlowGradientSurface(isPrimary = true, isDark = isDark)
 			)
 		}
 	}

@@ -1,6 +1,7 @@
 package com.sapuseven.untis.feature.settings.navigation
 
 import androidx.annotation.StringRes
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.res.stringResource
 import androidx.navigation.NavController
 import androidx.navigation.NavGraphBuilder
@@ -11,6 +12,7 @@ import androidx.navigation.toRoute
 import com.sapuseven.untis.core.domain.navigation.FeatureRoute
 import com.sapuseven.untis.core.domain.navigation.FeatureRouteDsl
 import com.sapuseven.untis.core.domain.navigation.FeatureRouteItem
+import com.sapuseven.untis.core.ui.common.LocalUltraGlowSurfaceEnabled
 import com.sapuseven.untis.feature.settings.R
 import com.sapuseven.untis.feature.settings.SettingsCategoryScreen
 import com.sapuseven.untis.feature.settings.fragments.SettingsCategoryAbout
@@ -66,78 +68,96 @@ fun NavGraphBuilder.settingsScreen(
 ) {
 	navigation<SettingsRoute>(startDestination = SettingsRoute.Categories) {
 		composable<SettingsRoute.Categories> { entry ->
-			SettingsScreen(
-				onBackPressed = { navController.popBackStack() },
-				onNavigate = { navController.navigate(it) },
-			)
+			CompositionLocalProvider(LocalUltraGlowSurfaceEnabled provides false) {
+				SettingsScreen(
+					onBackPressed = { navController.popBackStack() },
+					onNavigate = { navController.navigate(it) },
+				)
+			}
 		}
 
 		composable<SettingsRoute.General> {
-			SettingsCategoryScreen(
-				navController = navController,
-				title = stringResource(id = R.string.feature_settings_preferences_general)
-			) { viewModel ->
-				SettingsCategoryGeneral(viewModel)
+			CompositionLocalProvider(LocalUltraGlowSurfaceEnabled provides false) {
+				SettingsCategoryScreen(
+					navController = navController,
+					title = stringResource(id = R.string.feature_settings_preferences_general)
+				) { viewModel ->
+					SettingsCategoryGeneral(viewModel)
+				}
 			}
 		}
 
 		composable<SettingsRoute.Styling> {
-			SettingsCategoryScreen(
-				navController = navController,
-				title = stringResource(id = R.string.feature_settings_preferences_styling)
-			) { viewModel ->
-				SettingsCategoryStyling(viewModel)
+			CompositionLocalProvider(LocalUltraGlowSurfaceEnabled provides false) {
+				SettingsCategoryScreen(
+					navController = navController,
+					title = stringResource(id = R.string.feature_settings_preferences_styling)
+				) { viewModel ->
+					SettingsCategoryStyling(viewModel)
+				}
 			}
 		}
 
 		composable<SettingsRoute.Timetable> { entry ->
 			val args = entry.toRoute<SettingsRoute.Timetable>()
 
-			SettingsCategoryScreen(
-				navController = navController,
-				title = stringResource(id = R.string.feature_settings_preferences_timetable)
-			) { viewModel ->
-				SettingsCategoryTimetable(viewModel, highlightTitle = args.highlightTitle)
+			CompositionLocalProvider(LocalUltraGlowSurfaceEnabled provides false) {
+				SettingsCategoryScreen(
+					navController = navController,
+					title = stringResource(id = R.string.feature_settings_preferences_timetable)
+				) { viewModel ->
+					SettingsCategoryTimetable(viewModel, highlightTitle = args.highlightTitle)
+				}
 			}
 		}
 
 		composable<SettingsRoute.Notifications> {
-			SettingsCategoryScreen(
-				navController = navController,
-				title = stringResource(id = R.string.feature_settings_preferences_notifications)
-			) { viewModel ->
-				SettingsCategoryNotifications(viewModel)
+			CompositionLocalProvider(LocalUltraGlowSurfaceEnabled provides false) {
+				SettingsCategoryScreen(
+					navController = navController,
+					title = stringResource(id = R.string.feature_settings_preferences_notifications)
+				) { viewModel ->
+					SettingsCategoryNotifications(viewModel)
+				}
 			}
 		}
 
 		composable<SettingsRoute.About> {
-			SettingsCategoryScreen(
-				navController = navController,
-				title = stringResource(id = R.string.feature_settings_preferences_info)
-			) { viewModel ->
-				SettingsCategoryAbout(navController, viewModel)
+			CompositionLocalProvider(LocalUltraGlowSurfaceEnabled provides false) {
+				SettingsCategoryScreen(
+					navController = navController,
+					title = stringResource(id = R.string.feature_settings_preferences_info)
+				) { viewModel ->
+					SettingsCategoryAbout(navController, viewModel)
+				}
 			}
 		}
 
 		composable<SettingsRoute.About.Contributors> {
-			SettingsCategoryAboutContributors(navController)
+			CompositionLocalProvider(LocalUltraGlowSurfaceEnabled provides false) {
+				SettingsCategoryAboutContributors(navController)
+			}
 		}
 
 		composable<SettingsRoute.About.Libraries> {
-			SettingsCategoryAboutLibraries(navController)
+			CompositionLocalProvider(LocalUltraGlowSurfaceEnabled provides false) {
+				SettingsCategoryAboutLibraries(navController)
+			}
 		}
 
 		composable<SettingsRoute.DeveloperSuite> {
-			SettingsCategoryScreen(
-				navController = navController,
-				title = stringResource(id = R.string.feature_settings_developer_suite_title)
-			) { viewModel ->
-				SettingsCategoryDeveloper(
-					viewModel = viewModel,
-					onLaunchTimetableStressTest = onLaunchTimetableStressTest,
-					onLaunchInfoCenterStressTest = onLaunchInfoCenterStressTest,
-					onRestartWelcome = onRestartWelcome,
-				)
+			CompositionLocalProvider(LocalUltraGlowSurfaceEnabled provides false) {
+				SettingsCategoryScreen(
+					navController = navController,
+					title = stringResource(id = R.string.feature_settings_developer_suite_title)
+				) { viewModel ->
+					SettingsCategoryDeveloper(
+						viewModel = viewModel,
+						onLaunchTimetableStressTest = onLaunchTimetableStressTest,
+						onLaunchInfoCenterStressTest = onLaunchInfoCenterStressTest,
+						onRestartWelcome = onRestartWelcome,
+					)
+				}
 			}
 		}
 	}

@@ -33,12 +33,14 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.sapuseven.untis.core.domain.navigation.FeatureRouteItem
 import com.sapuseven.untis.core.ui.common.LocalAnimationSpeedScale
+import com.sapuseven.untis.core.ui.common.SquircleShape
 import com.sapuseven.untis.core.ui.common.UltraDockItem
 import com.sapuseven.untis.core.ui.common.UltraGlassFloatingDock
 import com.sapuseven.untis.core.ui.common.UltraHaptic
 import com.sapuseven.untis.core.ui.common.UltraPalette
 import com.sapuseven.untis.core.ui.common.rememberUltraHaptics
 import com.sapuseven.untis.core.ui.common.ultraButtonEdgeGlow
+import com.sapuseven.untis.core.ui.common.ultraGlowGradientSurface
 import com.sapuseven.untis.core.ui.common.ultraNoBounceSpring
 import com.sapuseven.untis.core.ui.common.ultraPressScale
 import com.sapuseven.untis.core.ui.common.ultraTween
@@ -108,13 +110,17 @@ internal fun BoxScope.TimetableErrorCard(
 			TextButton(
 				text = stringResource(id = R.string.feature_timetable_elementpicker_timetable_select),
 				onClick = onSelectTimetable,
-				modifier = Modifier.fillMaxWidth()
+				modifier = Modifier
+					.fillMaxWidth()
+					.ultraGlowGradientSurface(isPrimary = false, isDark = isDark)
 			)
 			if (showPersonalTimetableButton) {
 				TextButton(
 					text = stringResource(id = R.string.feature_timetable_personal_timetable),
 					onClick = onOpenPersonalTimetable,
-					modifier = Modifier.fillMaxWidth()
+					modifier = Modifier
+						.fillMaxWidth()
+						.ultraGlowGradientSurface(isPrimary = false, isDark = isDark)
 				)
 			}
 		}
@@ -161,6 +167,12 @@ internal fun BoxScope.TimetableJumpToTodayPill(
 					refractionAmount = 26.dp,
 					chromaticAberration = true,
 					fallbackColor = UltraPalette.raised(isDark).copy(alpha = 0.94f),
+				)
+				.ultraGlowGradientSurface(
+					shape = todayShape,
+					isPrimary = true,
+					isDark = isDark,
+					intensity = 0.80f,
 				)
 				.clip(todayShape)
 				.clickable(
@@ -277,7 +289,7 @@ internal fun BoxScope.TimetableResetTesterBar(
 			.bottomInsets()
 			.padding(start = 16.dp, end = 16.dp, bottom = 84.dp),
 	) {
-		val pillShape = remember { RoundedCornerShape(22.dp) }
+		val pillShape = remember { SquircleShape(22.dp) }
 		Row(
 			verticalAlignment = Alignment.CenterVertically,
 			horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -312,11 +324,13 @@ internal fun BoxScope.TimetableResetTesterBar(
 				text = "Blur All",
 				colors = ButtonDefaults.textButtonColors(),
 				onClick = onBlurAll,
+				modifier = Modifier.ultraGlowGradientSurface(isPrimary = false, isDark = isDark),
 			)
 			TextButton(
 				text = "Done",
 				colors = ButtonDefaults.textButtonColorsPrimary(),
 				onClick = onDone,
+				modifier = Modifier.ultraGlowGradientSurface(isPrimary = true, isDark = isDark),
 			)
 		}
 	}

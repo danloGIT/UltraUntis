@@ -18,7 +18,9 @@ import androidx.compose.ui.unit.dp
 import com.google.accompanist.flowlayout.FlowRow
 import com.google.accompanist.flowlayout.MainAxisAlignment
 import com.sapuseven.untis.core.ui.R
+import com.sapuseven.untis.core.ui.branding.LocalIsDarkTheme
 import com.sapuseven.untis.core.ui.common.UltraDialog
+import com.sapuseven.untis.core.ui.common.ultraGlowGradientSurface
 import com.sapuseven.untis.core.ui.datepicker.DatePicker
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Text
@@ -65,6 +67,7 @@ fun DatePickerDialog(
 
 			DatePicker(selectedDayState = selectedDay)
 
+			val isDark = LocalIsDarkTheme.current
 			FlowRow(
 				mainAxisAlignment = MainAxisAlignment.End,
 				mainAxisSpacing = 8.dp,
@@ -74,19 +77,22 @@ fun DatePickerDialog(
 			) {
 				TextButton(
 					text = stringResource(id = R.string.all_dialog_datepicker_button_today),
-					onClick = { onDateSelected(LocalDate.now()) }
+					onClick = { onDateSelected(LocalDate.now()) },
+					modifier = Modifier.ultraGlowGradientSurface(isPrimary = false, isDark = isDark),
 				)
 
 				Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
 					TextButton(
 						text = stringResource(id = R.string.all_cancel),
-						onClick = onDismiss
+						onClick = onDismiss,
+						modifier = Modifier.ultraGlowGradientSurface(isPrimary = false, isDark = isDark),
 					)
 
 					TextButton(
 						text = stringResource(id = R.string.all_ok),
 						colors = ButtonDefaults.textButtonColorsPrimary(),
-						onClick = { onDateSelected(selectedDay.value) }
+						onClick = { onDateSelected(selectedDay.value) },
+						modifier = Modifier.ultraGlowGradientSurface(isPrimary = true, isDark = isDark),
 					)
 				}
 			}

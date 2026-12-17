@@ -8,10 +8,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.sapuseven.untis.core.ui.branding.LocalIsDarkTheme
 import com.sapuseven.untis.core.ui.common.UltraDialog
+import com.sapuseven.untis.core.ui.common.ultraGlowGradientSurface
 import com.sapuseven.untis.feature.timetable.R
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.TextButton
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
 fun UserDeleteDialog(
@@ -25,6 +28,7 @@ fun UserDeleteDialog(
 		onDismissRequest = onDismiss
 	) {
 		Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+			val isDark = LocalIsDarkTheme.current
 			Row(
 				horizontalArrangement = Arrangement.spacedBy(8.dp),
 				modifier = Modifier.fillMaxWidth()
@@ -32,13 +36,21 @@ fun UserDeleteDialog(
 				TextButton(
 					text = stringResource(com.sapuseven.untis.core.ui.R.string.all_cancel),
 					onClick = onDismiss,
-					modifier = Modifier.weight(1f)
+					modifier = Modifier
+						.weight(1f)
+						.ultraGlowGradientSurface(isPrimary = false, isDark = isDark)
 				)
 				TextButton(
 					text = stringResource(com.sapuseven.untis.core.ui.R.string.all_delete),
 					colors = ButtonDefaults.textButtonColorsPrimary(),
 					onClick = onConfirm,
-					modifier = Modifier.weight(1f)
+					modifier = Modifier
+						.weight(1f)
+						.ultraGlowGradientSurface(
+							accentColor = MiuixTheme.colorScheme.error,
+							isPrimary = true,
+							isDark = isDark,
+						)
 				)
 			}
 		}

@@ -20,6 +20,9 @@ data class DeviceCornerRadii(
 	val hasRoundedDisplay: Boolean
 		get() = bottomStart > 8.dp || bottomEnd > 8.dp
 
+	val hasRoundedTop: Boolean
+		get() = topStart > 8.dp || topEnd > 8.dp
+
 	fun concentricBottomRadius(
 		inset: Dp,
 		min: Dp = 22.dp,
@@ -37,6 +40,28 @@ data class DeviceCornerRadii(
 	): Dp {
 		val base = minOf(topStart, topEnd)
 		if (base <= 8.dp) return (min + 4.dp).coerceAtMost(max)
+		return (base - inset).coerceIn(min, max)
+	}
+
+	fun sheetTopRadius(
+		inset: Dp = 6.dp,
+		fallback: Dp = 30.dp,
+		min: Dp = 24.dp,
+		max: Dp = 44.dp,
+	): Dp {
+		if (!hasRoundedTop) return fallback.coerceIn(min, max)
+		val base = minOf(topStart, topEnd)
+		return (base - inset).coerceIn(min, max)
+	}
+
+	fun sheetBottomRadius(
+		inset: Dp = 6.dp,
+		fallback: Dp = 28.dp,
+		min: Dp = 24.dp,
+		max: Dp = 44.dp,
+	): Dp {
+		if (!hasRoundedDisplay) return fallback.coerceIn(min, max)
+		val base = minOf(bottomStart, bottomEnd)
 		return (base - inset).coerceIn(min, max)
 	}
 }

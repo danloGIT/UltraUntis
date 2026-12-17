@@ -196,7 +196,10 @@ uniform float topHeight;
 uniform float bottomHeight;
 uniform float leftWidth;
 uniform float rightWidth;
+uniform float4 cornerRadii;
 uniform float maxRadius;
+
+$RoundedRectSDF
 
 half4 safeSample(float2 p, float2 sz) {
     if (p.x < 0.0 || p.x > sz.x || p.y < 0.0 || p.y > sz.y) {
@@ -205,12 +208,31 @@ half4 safeSample(float2 p, float2 sz) {
     return content.eval(p);
 }
 
-float edgeFactor(float2 p, float2 sz, float topH, float botH, float leftW, float rightW) {
+float edgeFactor(float2 p, float2 sz, float topH, float botH, float leftW, float rightW, float4 radii) {
     float topT = (topH > 1.0) ? clamp(1.0 - p.y / topH, 0.0, 1.0) : 0.0;
     float botT = (botH > 1.0) ? clamp(1.0 - (sz.y - p.y) / botH, 0.0, 1.0) : 0.0;
     float leftT = (leftW > 1.0) ? clamp(1.0 - p.x / leftW, 0.0, 1.0) : 0.0;
     float rightT = (rightW > 1.0) ? clamp(1.0 - (sz.x - p.x) / rightW, 0.0, 1.0) : 0.0;
     float raw = max(max(topT, botT), max(leftT, rightT));
+
+    float2 halfSize = max(sz * 0.5, float2(1.0));
+    float2 centered = p - halfSize;
+    float r = radiusAt(centered, radii);
+    if (r > 1.0) {
+        float vBand = (centered.y <= 0.0) ? topH : botH;
+        float hBand = (centered.x <= 0.0) ? leftW : rightW;
+        float cornerBand = max(vBand, hBand);
+        if (cornerBand > 1.0) {
+            float sd = sdRoundedRect(centered, halfSize, r);
+            float curveT = clamp(1.0 - max(-sd, 0.0) / cornerBand, 0.0, 1.0);
+            float2 inCorner = smoothstep(
+                halfSize - float2(r + cornerBand * 0.5),
+                halfSize - float2(r * 0.35),
+                abs(centered)
+            );
+            raw = max(raw, curveT * inCorner.x * inCorner.y);
+        }
+    }
     return raw * raw * raw * (raw * (raw * 6.0 - 15.0) + 10.0);
 }
 
@@ -218,7 +240,7 @@ half4 main(float2 coord) {
     if (coord.x < 0.0 || coord.x > size.x || coord.y < 0.0 || coord.y > size.y) {
         return half4(0.0);
     }
-    float s = edgeFactor(coord, size, topHeight, bottomHeight, leftWidth, rightWidth);
+    float s = edgeFactor(coord, size, topHeight, bottomHeight, leftWidth, rightWidth, cornerRadii);
     if (s <= 0.001) {
         return safeSample(coord, size);
     }
@@ -248,7 +270,10 @@ uniform float topHeight;
 uniform float bottomHeight;
 uniform float leftWidth;
 uniform float rightWidth;
+uniform float4 cornerRadii;
 uniform float maxRadius;
+
+$RoundedRectSDF
 
 half4 safeSample(float2 p, float2 sz) {
     if (p.x < 0.0 || p.x > sz.x || p.y < 0.0 || p.y > sz.y) {
@@ -257,12 +282,31 @@ half4 safeSample(float2 p, float2 sz) {
     return content.eval(p);
 }
 
-float edgeFactor(float2 p, float2 sz, float topH, float botH, float leftW, float rightW) {
+float edgeFactor(float2 p, float2 sz, float topH, float botH, float leftW, float rightW, float4 radii) {
     float topT = (topH > 1.0) ? clamp(1.0 - p.y / topH, 0.0, 1.0) : 0.0;
     float botT = (botH > 1.0) ? clamp(1.0 - (sz.y - p.y) / botH, 0.0, 1.0) : 0.0;
     float leftT = (leftW > 1.0) ? clamp(1.0 - p.x / leftW, 0.0, 1.0) : 0.0;
     float rightT = (rightW > 1.0) ? clamp(1.0 - (sz.x - p.x) / rightW, 0.0, 1.0) : 0.0;
     float raw = max(max(topT, botT), max(leftT, rightT));
+
+    float2 halfSize = max(sz * 0.5, float2(1.0));
+    float2 centered = p - halfSize;
+    float r = radiusAt(centered, radii);
+    if (r > 1.0) {
+        float vBand = (centered.y <= 0.0) ? topH : botH;
+        float hBand = (centered.x <= 0.0) ? leftW : rightW;
+        float cornerBand = max(vBand, hBand);
+        if (cornerBand > 1.0) {
+            float sd = sdRoundedRect(centered, halfSize, r);
+            float curveT = clamp(1.0 - max(-sd, 0.0) / cornerBand, 0.0, 1.0);
+            float2 inCorner = smoothstep(
+                halfSize - float2(r + cornerBand * 0.5),
+                halfSize - float2(r * 0.35),
+                abs(centered)
+            );
+            raw = max(raw, curveT * inCorner.x * inCorner.y);
+        }
+    }
     return raw * raw * raw * (raw * (raw * 6.0 - 15.0) + 10.0);
 }
 
@@ -270,7 +314,7 @@ half4 main(float2 coord) {
     if (coord.x < 0.0 || coord.x > size.x || coord.y < 0.0 || coord.y > size.y) {
         return half4(0.0);
     }
-    float s = edgeFactor(coord, size, topHeight, bottomHeight, leftWidth, rightWidth);
+    float s = edgeFactor(coord, size, topHeight, bottomHeight, leftWidth, rightWidth, cornerRadii);
     if (s <= 0.001) {
         return safeSample(coord, size);
     }

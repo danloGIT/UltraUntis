@@ -32,6 +32,9 @@ import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.Flow
@@ -291,7 +294,37 @@ class TimetableViewModel @AssistedInject constructor(
 				_uiState.update { it.copy(userProfileImageUrl = null) }
 				val avatarUrl = runCatching { userProfileRepository.getProfileImageUrl(user) }.getOrNull()
 				_uiState.update { state ->
-					state.copy(userProfileImageUrl = avatarUrl)
+					state.copy(
+						userProfileImageUrl = avatarUrl,
+						userProfileImageUrls = if (avatarUrl != null) {
+							state.userProfileImageUrls + (user.id to avatarUrl)
+						} else {
+							state.userProfileImageUrls
+						},
+					)
+				}
+			}
+			.launchIn(viewModelScope)
+
+		userRepository.observeAllUsers()
+			.distinctUntilChangedBy { users -> users.map { it.id } }
+			.onEach { users ->
+				if (users.isEmpty()) return@onEach
+				val resolved = coroutineScope {
+					users.map { u ->
+						async {
+							u.id to runCatching { userProfileRepository.getProfileImageUrl(u) }.getOrNull()
+						}
+					}.awaitAll()
+				}.mapNotNull { (id, url) -> if (!url.isNullOrBlank()) id to url else null }.toMap()
+				if (resolved.isNotEmpty()) {
+					_uiState.update { state ->
+						val activeId = state.user?.id
+						state.copy(
+							userProfileImageUrls = state.userProfileImageUrls + resolved,
+							userProfileImageUrl = state.userProfileImageUrl ?: activeId?.let { resolved[it] },
+						)
+					}
 				}
 			}
 			.launchIn(viewModelScope)
@@ -476,6 +509,7 @@ inline fun <T1, T2, T3, T4, T5, T6, R> combine(
 data class TimetableUiState(
 	val user: User? = null,
 	val userProfileImageUrl: String? = null,
+	val userProfileImageUrls: Map<Long, String> = emptyMap(),
 	val userList: List<User> = emptyList(),
 	val debug: Boolean = false,
 	val title: String = "",

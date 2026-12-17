@@ -48,6 +48,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
@@ -55,6 +56,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -63,11 +65,13 @@ import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.addOutline
 import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
@@ -97,9 +101,11 @@ import top.yukonga.miuix.kmp.theme.LocalContentColor
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import kotlin.math.abs
 import kotlin.math.roundToInt
+import kotlin.math.sign
 import kotlin.math.tanh
 
 val LocalBackdrop = GlassLocalBackdrop
+val LocalUltraGlowSurfaceEnabled = compositionLocalOf { true }
 
 typealias EdgeSpecular = com.sapuseven.untis.core.ui.glass.EdgeSpecular
 
@@ -125,7 +131,7 @@ fun Modifier.liquidGlassBar(
 @Composable
 fun Modifier.ultraGlassPanel(
 	backdrop: Backdrop? = LocalBackdrop.current,
-	shape: CornerBasedShape = RoundedCornerShape(22.dp),
+	shape: Shape = SquircleShape(22.dp),
 	blurRadius: Dp = 14.dp,
 	refractionHeight: Dp = 20.dp,
 	refractionAmount: Dp = 34.dp,
@@ -194,6 +200,7 @@ fun UltraSurfaceCard(
 		backgroundColor == null && inGlassOverlay -> Color.Black.copy(alpha = 0.10f)
 		else -> UltraPalette.hairline(isDark)
 	}
+	val glowSurfaceEnabled = LocalUltraGlowSurfaceEnabled.current
 	val performHaptic = rememberUltraHaptics()
 	val interactionSource = remember { MutableInteractionSource() }
 
@@ -206,6 +213,18 @@ fun UltraSurfaceCard(
 				)
 				.clip(shape)
 				.background(bg)
+				.then(
+					if (glowSurfaceEnabled) {
+						Modifier.ultraGlowGradientSurface(
+							shape = shape,
+							isPrimary = false,
+							isDark = isDark,
+							intensity = if (onClick != null) 0.92f else 0.68f,
+						)
+					} else {
+						Modifier
+					}
+				)
 				.then(
 					if (onClick != null) {
 						Modifier.clickable(
@@ -376,6 +395,7 @@ fun UltraGlassIconButton(
 ) {
 	val isDark = LocalIsDarkTheme.current
 	val speedScale = LocalAnimationSpeedScale.current
+	val glowSurfaceEnabled = LocalUltraGlowSurfaceEnabled.current
 	val performHaptic = rememberUltraHaptics()
 	val interactionSource = remember { MutableInteractionSource() }
 	val pressed by interactionSource.collectIsPressedAsState()
@@ -403,6 +423,18 @@ fun UltraGlassIconButton(
 				reactiveStrength = 1.15f,
 				fallbackColor = UltraPalette.raised(isDark).copy(alpha = 0.88f),
 			)
+			.then(
+				if (glowSurfaceEnabled) {
+					Modifier.ultraGlowGradientSurface(
+						shape = CircleShape,
+						isPrimary = false,
+						isDark = isDark,
+						intensity = 0.80f,
+					)
+				} else {
+					Modifier
+				}
+			)
 			.clip(CircleShape)
 			.clickable(
 				interactionSource = interactionSource,
@@ -418,7 +450,122 @@ fun UltraGlassIconButton(
 }
 
 /**
- * Adds a crisp directional glowing edge to 2D buttons.
+ * Applies the luminous glass glaze (subtle vertical sheen + directional Fresnel edge glow)
+ * inspired by the Free Rooms FAB across buttons, inputs, and interactive controls outside Settings.
+ * Automatically becomes a no-op when [LocalUltraGlowSurfaceEnabled] is `false` (e.g. inside Settings).
+ */
+@Composable
+fun Modifier.ultraGlowGradientSurface(
+	shape: Shape = SquircleShape(14.dp),
+	accentColor: Color = MiuixTheme.colorScheme.primary,
+	isPrimary: Boolean = false,
+	isDark: Boolean = LocalIsDarkTheme.current,
+	enabled: Boolean = true,
+	intensity: Float = 1f,
+): Modifier {
+	if (!LocalUltraGlowSurfaceEnabled.current) return this
+	val resolvedAccent = if (accentColor == Color.Unspecified) MiuixTheme.colorScheme.primary else accentColor
+	val factor = (if (enabled) 1f else 0.35f) * intensity.coerceIn(0f, 1.5f)
+	return this.drawWithCache {
+		val outline = shape.createOutline(size, layoutDirection, this)
+		val clipShapePath = Path().apply { addOutline(outline) }
+		val sheenBrush = when {
+			isPrimary && isDark -> Brush.verticalGradient(
+				colors = listOf(
+					Color.White.copy(alpha = (0.24f * factor).coerceIn(0f, 0.45f)),
+					resolvedAccent.copy(alpha = (0.08f * factor).coerceIn(0f, 0.25f)),
+					Color.Black.copy(alpha = (0.14f * factor).coerceIn(0f, 0.30f)),
+				)
+			)
+			isPrimary -> Brush.verticalGradient(
+				colors = listOf(
+					Color.White.copy(alpha = (0.30f * factor).coerceIn(0f, 0.50f)),
+					Color.Transparent,
+					Color.Black.copy(alpha = (0.08f * factor).coerceIn(0f, 0.20f)),
+				)
+			)
+			isDark -> Brush.verticalGradient(
+				colors = listOf(
+					Color.White.copy(alpha = (0.10f * factor).coerceIn(0f, 0.25f)),
+					resolvedAccent.copy(alpha = (0.045f * factor).coerceIn(0f, 0.14f)),
+					Color.Transparent,
+				)
+			)
+			else -> Brush.verticalGradient(
+				colors = listOf(
+					Color.White.copy(alpha = (0.36f * factor).coerceIn(0f, 0.55f)),
+					resolvedAccent.copy(alpha = (0.03f * factor).coerceIn(0f, 0.12f)),
+					Color.Black.copy(alpha = (0.03f * factor).coerceIn(0f, 0.10f)),
+				)
+			)
+		}
+		val diagonalRimBrush = when {
+			isPrimary && isDark -> Brush.linearGradient(
+				colors = listOf(
+					Color.White.copy(alpha = (0.58f * factor).coerceIn(0f, 1f)),
+					resolvedAccent.copy(alpha = (0.68f * factor).coerceIn(0f, 1f)),
+					resolvedAccent.copy(alpha = (0.24f * factor).coerceIn(0f, 1f)),
+				),
+				start = Offset.Zero,
+				end = Offset(size.width, size.height),
+			)
+			isDark -> Brush.linearGradient(
+				colors = listOf(
+					Color.White.copy(alpha = (0.34f * factor).coerceIn(0f, 1f)),
+					resolvedAccent.copy(alpha = (0.34f * factor).coerceIn(0f, 1f)),
+					Color.White.copy(alpha = (0.10f * factor).coerceIn(0f, 1f)),
+				),
+				start = Offset.Zero,
+				end = Offset(size.width, size.height),
+			)
+			isPrimary -> Brush.linearGradient(
+				colors = listOf(
+					Color.White.copy(alpha = (0.48f * factor).coerceIn(0f, 1f)),
+					resolvedAccent.copy(alpha = (0.42f * factor).coerceIn(0f, 1f)),
+					Color.Black.copy(alpha = (0.14f * factor).coerceIn(0f, 1f)),
+				),
+				start = Offset.Zero,
+				end = Offset(size.width, size.height),
+			)
+			else -> Brush.linearGradient(
+				colors = listOf(
+					Color.Black.copy(alpha = (0.14f * factor).coerceIn(0f, 1f)),
+					resolvedAccent.copy(alpha = (0.28f * factor).coerceIn(0f, 1f)),
+					Color.Black.copy(alpha = (0.07f * factor).coerceIn(0f, 1f)),
+				),
+				start = Offset.Zero,
+				end = Offset(size.width, size.height),
+			)
+		}
+		val bloomStrokeWidth = if (isPrimary) 2.6.dp.toPx() else 2.0.dp.toPx()
+		val rimStrokeWidth = if (isPrimary) 1.15.dp.toPx() else 0.95.dp.toPx()
+		val bloomColor = when {
+			isPrimary && isDark -> resolvedAccent.copy(alpha = (0.28f * factor).coerceIn(0f, 1f))
+			isPrimary -> resolvedAccent.copy(alpha = (0.13f * factor).coerceIn(0f, 1f))
+			isDark -> resolvedAccent.copy(alpha = (0.16f * factor).coerceIn(0f, 1f))
+			else -> resolvedAccent.copy(alpha = (0.08f * factor).coerceIn(0f, 1f))
+		}
+		onDrawWithContent {
+			drawContent()
+			clipPath(clipShapePath) {
+				drawRect(brush = sheenBrush, size = size)
+			}
+			drawOutline(
+				outline = outline,
+				color = bloomColor,
+				style = Stroke(width = bloomStrokeWidth),
+			)
+			drawOutline(
+				outline = outline,
+				brush = diagonalRimBrush,
+				style = Stroke(width = rimStrokeWidth),
+			)
+		}
+	}
+}
+
+/**
+ * Adds a crisp directional glowing edge + subtle Free Rooms glaze to 2D buttons.
  * In dark mode renders an illuminated top-left specular rim + subtle outer bloom;
  * in light mode inverts to a realistic dark-tinted bevel + restrained accent rim.
  */
@@ -429,54 +576,14 @@ fun Modifier.ultraButtonEdgeGlow(
 	isDark: Boolean = LocalIsDarkTheme.current,
 	enabled: Boolean = true,
 	intensity: Float = 1f,
-): Modifier {
-	val resolvedGlow = if (glowColor == Color.Unspecified) MiuixTheme.colorScheme.primary else glowColor
-	val factor = (if (enabled) 1f else 0.35f) * intensity.coerceIn(0f, 1.5f)
-	return this.drawWithCache {
-		val outline = shape.createOutline(size, layoutDirection, this)
-		val diagonalBrush = if (isDark) {
-			Brush.linearGradient(
-				colors = listOf(
-					Color.White.copy(alpha = (0.64f * factor).coerceIn(0f, 1f)),
-					resolvedGlow.copy(alpha = (0.76f * factor).coerceIn(0f, 1f)),
-					resolvedGlow.copy(alpha = (0.28f * factor).coerceIn(0f, 1f)),
-				),
-				start = Offset.Zero,
-				end = Offset(size.width, size.height),
-			)
-		} else {
-			Brush.linearGradient(
-				colors = listOf(
-					Color.Black.copy(alpha = (0.20f * factor).coerceIn(0f, 1f)),
-					resolvedGlow.copy(alpha = (0.36f * factor).coerceIn(0f, 1f)),
-					Color.Black.copy(alpha = (0.10f * factor).coerceIn(0f, 1f)),
-				),
-				start = Offset.Zero,
-				end = Offset(size.width, size.height),
-			)
-		}
-		val bloomStrokeWidth = 2.6.dp.toPx()
-		val rimStrokeWidth = 1.15.dp.toPx()
-		val bloomColor = if (isDark) {
-			resolvedGlow.copy(alpha = (0.28f * factor).coerceIn(0f, 1f))
-		} else {
-			resolvedGlow.copy(alpha = (0.12f * factor).coerceIn(0f, 1f))
-		}
-		onDrawWithContent {
-			drawContent()
-			drawOutline(
-				outline = outline,
-				color = bloomColor,
-				style = Stroke(width = bloomStrokeWidth),
-			)
-			drawOutline(
-				outline = outline,
-				brush = diagonalBrush,
-				style = Stroke(width = rimStrokeWidth),
-			)
-		}
-	}
-}
+): Modifier = ultraGlowGradientSurface(
+	shape = shape,
+	accentColor = glowColor,
+	isPrimary = true,
+	isDark = isDark,
+	enabled = enabled,
+	intensity = intensity,
+)
 
 data class UltraDockItem(
 	val label: String,
@@ -496,41 +603,85 @@ fun UltraGlassFloatingDock(
 	val isOled = LocalIsOledTheme.current
 	val performHaptic = rememberUltraHaptics()
 	val deviceCorners = rememberDeviceCornerRadii()
-	val dockRadius = deviceCorners.concentricBottomRadius(14.dp, min = 28.dp, max = 36.dp)
-	val pillRadius = (dockRadius - 6.dp).coerceAtLeast(22.dp)
-	val dockShape = remember(dockRadius) { RoundedCornerShape(dockRadius) }
-	val pillShape = remember(pillRadius) { RoundedCornerShape(pillRadius) }
+	val dockRadius = deviceCorners.sheetBottomRadius(inset = 14.dp, fallback = 30.dp, min = 26.dp, max = 38.dp)
+	val pillRadius = (dockRadius - 6.dp).coerceAtLeast(20.dp)
+	val dockShape = remember(dockRadius) { SquircleShape(dockRadius) }
+	val pillShape = remember(pillRadius) { SquircleShape(pillRadius) }
 
 	val clampedSelected = selectedIndex.coerceIn(0, items.lastIndex)
 	val scope = rememberCoroutineScope()
 	val speedScale = LocalAnimationSpeedScale.current
-	val animPos = remember { Animatable(clampedSelected.toFloat()) }
-	val dockOverscroll = remember { Animatable(0f) }
+	val bubblePosAnim = remember { Animatable(clampedSelected.toFloat()) }
+	val dockShiftAnim = remember { Animatable(0f) }
 	val dragExpand = remember { Animatable(0f) }
 	val stretchAnim = remember { Animatable(0f) }
 	var isDragging by remember { mutableStateOf(false) }
-	var dragPos by remember { mutableFloatStateOf(clampedSelected.toFloat()) }
+	var targetDragPos by remember { mutableFloatStateOf(clampedSelected.toFloat()) }
+	var targetDockShiftDp by remember { mutableFloatStateOf(0f) }
 	var lastDragTab by remember { mutableIntStateOf(clampedSelected) }
+
+	// Viscous liquid follower during drag: syrupy bubble lag + cohesive horizontal nav-bar glide
+	LaunchedEffect(isDragging) {
+		if (!isDragging) return@LaunchedEffect
+		var pos = bubblePosAnim.value
+		var vel = 0f
+		var shift = dockShiftAnim.value
+		var shiftVel = 0f
+		var lastNanos = 0L
+		val bubbleK = 135f
+		val bubbleC = 19.5f
+		val shiftK = 125f
+		val shiftC = 19.0f
+
+		while (isDragging) {
+			withFrameNanos { frameNanos ->
+				val dt = if (lastNanos == 0L) 0.016f else ((frameNanos - lastNanos) / 1_000_000_000f).coerceIn(0.001f, 0.032f)
+				lastNanos = frameNanos
+
+				val acc = bubbleK * (targetDragPos - pos) - bubbleC * vel
+				vel += acc * dt
+				pos += vel * dt
+
+				val sAcc = shiftK * (targetDockShiftDp - shift) - shiftC * shiftVel
+				shiftVel += sAcc * dt
+				shift = (shift + shiftVel * dt).coerceIn(-12f, 12f)
+			}
+			bubblePosAnim.snapTo(pos)
+			dockShiftAnim.snapTo(shift)
+		}
+	}
 
 	LaunchedEffect(clampedSelected) {
 		if (!isDragging) {
-			val distance = abs(clampedSelected.toFloat() - animPos.value)
+			val delta = clampedSelected.toFloat() - bubblePosAnim.value
+			val distance = abs(delta)
 			if (distance > 0.25f) {
+				val dir = sign(delta)
+				launch {
+					dockShiftAnim.animateTo(
+						targetValue = dir * 3.5f,
+						animationSpec = tween(durationMillis = ultraDuration(140, speedScale)),
+					)
+					dockShiftAnim.animateTo(
+						targetValue = 0f,
+						animationSpec = spring(dampingRatio = 0.62f, stiffness = 160f),
+					)
+				}
 				launch {
 					stretchAnim.animateTo(
-						targetValue = (distance * 0.10f).coerceIn(0.08f, 0.22f),
-						animationSpec = tween(durationMillis = ultraDuration(110, speedScale)),
+						targetValue = (distance * 0.11f).coerceIn(0.08f, 0.24f),
+						animationSpec = tween(durationMillis = ultraDuration(150, speedScale)),
 					)
 					stretchAnim.animateTo(
 						targetValue = 0f,
-						initialVelocity = -(distance * 1.4f).coerceIn(1.4f, 3.2f),
-						animationSpec = spring(dampingRatio = 0.38f, stiffness = 310f),
+						initialVelocity = -(distance * 1.3f).coerceIn(1.2f, 2.8f),
+						animationSpec = spring(dampingRatio = 0.44f, stiffness = 155f),
 					)
 				}
 			}
-			animPos.animateTo(
+			bubblePosAnim.animateTo(
 				targetValue = clampedSelected.toFloat(),
-				animationSpec = ultraLiquidSpring(speedScale = speedScale),
+				animationSpec = spring(dampingRatio = 0.64f, stiffness = 200f),
 			)
 		}
 	}
@@ -539,29 +690,22 @@ fun UltraGlassFloatingDock(
 
 	BoxWithConstraints(
 		modifier = modifier
+			.graphicsLayer {
+				// Move the whole Nav bar horizontally with the moving selector, with zero stretching
+				translationX = dockShiftAnim.value.dp.toPx()
+				scaleX = 1f
+				scaleY = 1f
+			}
 	) {
 		val itemCount = items.size.coerceAtLeast(1)
 		val slotWidth = ((maxWidth - 12.dp) / itemCount).coerceAtLeast(1.dp)
 		val slotWidthPx = with(density) { slotWidth.toPx() }.coerceAtLeast(1f)
 		val maxIndex = (itemCount - 1).toFloat()
 
-		// Layer 1: Dock glass shell — NO vertical elasticity (scaleY = 1f always),
-		// and ONLY stretches horizontally when the selection bubble is dragged past a nav bar edge.
+		// Layer 1: Dock glass shell — zero vertical or horizontal stretching
 		Box(
 			modifier = Modifier
 				.matchParentSize()
-				.graphicsLayer {
-					val ov = dockOverscroll.value
-					transformOrigin = when {
-						ov < -0.001f -> TransformOrigin(1f, 0.5f)
-						ov > 0.001f -> TransformOrigin(0f, 0.5f)
-						else -> TransformOrigin.Center
-					}
-					scaleX = (1f + abs(ov) * 0.055f).coerceIn(1f, 1.07f)
-					scaleY = 1f
-					translationX = 0f
-					translationY = 0f
-				}
 				.ultraLiquidGlass(
 					backdrop = backdrop,
 					shape = dockShape,
@@ -573,8 +717,8 @@ fun UltraGlassFloatingDock(
 				)
 		)
 
-		// Layer 2: Unclipped selection bubble — expands OVER the nav bar when dragged,
-		// gets thinner/slimmer when moved quickly left or right, rebounds oppositely when suddenly stopped,
+		// Layer 2: Unclipped viscous selection bubble — expands OVER the nav bar when dragged,
+		// gets thinner/slimmer when moved quickly left or right, rebounds oppositely on sudden stop,
 		// and always returns elastically to its exact original pill shape (scale = 1f, 1f).
 		Box(
 			contentAlignment = Alignment.CenterStart,
@@ -587,7 +731,7 @@ fun UltraGlassFloatingDock(
 					.width(slotWidth)
 					.height(50.dp)
 					.graphicsLayer {
-						val currentPos = if (isDragging) dragPos else animPos.value
+						val currentPos = bubblePosAnim.value
 						val clampedXPos = currentPos.coerceIn(-0.14f, maxIndex + 0.14f)
 						val expand = dragExpand.value.coerceIn(0f, 1.15f)
 						val s = stretchAnim.value.coerceIn(-0.34f, 0.36f)
@@ -635,7 +779,7 @@ fun UltraGlassFloatingDock(
 			)
 		}
 
-		// Layer 3: Tab icons, labels, and horizontal bubble drag gesture
+		// Layer 3: Tab icons, labels, and viscous horizontal bubble drag gesture
 		Row(
 			verticalAlignment = Alignment.CenterVertically,
 			modifier = Modifier
@@ -647,25 +791,37 @@ fun UltraGlassFloatingDock(
 						raw > maxIndex -> maxIndex + 0.14f * tanh(((raw - maxIndex) / 0.55f).toDouble()).toFloat()
 						else -> raw
 					}
-					var prevX = 0f
+					var prevUnshiftedX = 0f
 					var prevTimeMs = 0L
+					var dragStartRawTab = 0f
 					var smoothedSpeed = 0f
 					var recentPeakSpeed = 0f
 					var stopReboundJob: Job? = null
 					var expandJob: Job? = null
 					var stretchJob: Job? = null
-					var overscrollJob: Job? = null
+					var releasePosJob: Job? = null
+					var releaseShiftJob: Job? = null
 
 					fun triggerStopBounce(peakSpeed: Float) {
-						val kick = -(peakSpeed.coerceIn(1.2f, 9f)) * 0.62f
+						val kick = -(peakSpeed.coerceIn(1.2f, 9f)) * 0.56f
 						stretchJob?.cancel()
 						stretchJob = scope.launch {
 							stretchAnim.animateTo(
 								targetValue = 0f,
 								initialVelocity = kick,
-								animationSpec = spring(dampingRatio = 0.36f, stiffness = 300f),
+								animationSpec = spring(dampingRatio = 0.44f, stiffness = 155f),
 							)
 						}
+					}
+
+					fun computeDockShift(rawTab: Float): Float {
+						val travelShift = tanh(((rawTab - dragStartRawTab) / 1.7).toDouble()).toFloat() * 6.0f
+						val edgePush = when {
+							rawTab < 0f -> -tanh((-rawTab / 0.55).toDouble()).toFloat() * 5.0f
+							rawTab > maxIndex -> tanh(((rawTab - maxIndex) / 0.55).toDouble()).toFloat() * 5.0f
+							else -> 0f
+						}
+						return (travelShift + edgePush).coerceIn(-10f, 10f)
 					}
 
 					detectHorizontalDragGestures(
@@ -673,86 +829,80 @@ fun UltraGlassFloatingDock(
 							stopReboundJob?.cancel()
 							expandJob?.cancel()
 							stretchJob?.cancel()
-							overscrollJob?.cancel()
-							isDragging = true
-							prevX = startOffset.x
+							releasePosJob?.cancel()
+							releaseShiftJob?.cancel()
+							val shiftPx = dockShiftAnim.value * density.density
+							val unshiftedX = startOffset.x + shiftPx
+							val rawStart = unshiftedX / slotWidthPx - 0.5f
+							dragStartRawTab = rawStart
+							prevUnshiftedX = unshiftedX
 							prevTimeMs = 0L
 							smoothedSpeed = 0f
 							recentPeakSpeed = 0f
-							val rawStart = startOffset.x / slotWidthPx - 0.5f
-							dragPos = rubberBand(rawStart)
-							lastDragTab = dragPos.roundToInt().coerceIn(0, itemCount - 1)
+							targetDragPos = rubberBand(rawStart)
+							targetDockShiftDp = 0f
+							isDragging = true
+							lastDragTab = targetDragPos.roundToInt().coerceIn(0, itemCount - 1)
 							expandJob = scope.launch {
 								dragExpand.animateTo(
 									targetValue = 1f,
-									animationSpec = spring(dampingRatio = 0.54f, stiffness = 400f),
+									animationSpec = spring(dampingRatio = 0.62f, stiffness = 210f),
 								)
 							}
 							performHaptic(UltraHaptic.GestureStart)
 						},
 						onHorizontalDrag = { change, _ ->
 							change.consume()
-							val rawTab = change.position.x / slotWidthPx - 0.5f
-							dragPos = rubberBand(rawTab)
+							val shiftPx = dockShiftAnim.value * density.density
+							val unshiftedX = change.position.x + shiftPx
+							val rawTab = unshiftedX / slotWidthPx - 0.5f
+							targetDragPos = rubberBand(rawTab)
+							targetDockShiftDp = computeDockShift(rawTab)
 
-							// Horizontal nav-bar stretch ONLY when selection bubble is dragged past the nav bar bounds
-							val edgeOverscroll = when {
-								rawTab < 0f -> -tanh((-rawTab / 0.55f).toDouble()).toFloat()
-								rawTab > maxIndex -> tanh(((rawTab - maxIndex) / 0.55f).toDouble()).toFloat()
-								else -> 0f
-							}
-							overscrollJob?.cancel()
-							if (edgeOverscroll != 0f) {
-								overscrollJob = scope.launch { dockOverscroll.snapTo(edgeOverscroll) }
-							} else if (abs(dockOverscroll.value) > 0.002f) {
-								overscrollJob = scope.launch {
-									dockOverscroll.animateTo(0f, spring(dampingRatio = 0.62f, stiffness = 380f))
-								}
-							}
-
-							// Instantaneous speed in slots/second for fast left/right slimming + sudden stop bounce
+							// Instantaneous speed in slots/second for viscous left/right slimming + sudden stop bounce
 							val nowMs = change.uptimeMillis
 							if (prevTimeMs > 0L) {
 								val dtSec = ((nowMs - prevTimeMs).coerceAtLeast(1L)) / 1000f
-								val instSpeed = abs(change.position.x - prevX) / slotWidthPx / dtSec
-								smoothedSpeed = smoothedSpeed * 0.45f + instSpeed * 0.55f
+								val instSpeed = abs(unshiftedX - prevUnshiftedX) / slotWidthPx / dtSec
+								smoothedSpeed = smoothedSpeed * 0.52f + instSpeed * 0.48f
 							} else {
-								smoothedSpeed = (abs(change.position.x - prevX) / slotWidthPx) * 60f
+								smoothedSpeed = (abs(unshiftedX - prevUnshiftedX) / slotWidthPx) * 60f
 							}
-							prevX = change.position.x
+							prevUnshiftedX = unshiftedX
 							prevTimeMs = nowMs
 
 							if (smoothedSpeed > recentPeakSpeed) {
 								recentPeakSpeed = smoothedSpeed
 							}
 
-							if (smoothedSpeed > 1.0f) {
-								val targetStretch = (smoothedSpeed * 0.048f).coerceIn(0f, 0.34f)
+							val lag = abs(targetDragPos - bubblePosAnim.value)
+							if (smoothedSpeed > 0.9f || lag > 0.16f) {
+								val targetStretch = (smoothedSpeed * 0.056f + lag * 0.28f).coerceIn(0f, 0.36f)
 								stretchJob?.cancel()
 								stretchJob = scope.launch {
-									stretchAnim.snapTo(stretchAnim.value + (targetStretch - stretchAnim.value) * 0.42f)
+									stretchAnim.snapTo(stretchAnim.value + (targetStretch - stretchAnim.value) * 0.28f)
 								}
-							} else if (recentPeakSpeed > 1.8f && smoothedSpeed < 0.45f) {
+							} else if (recentPeakSpeed > 1.5f && smoothedSpeed < 0.45f) {
 								val peak = recentPeakSpeed
 								recentPeakSpeed = 0f
 								triggerStopBounce(peak)
 							}
 
-							// If finger stops moving suddenly while staying down, trigger opposite bouncy rebound
+							// If finger stops moving suddenly while staying down, trigger opposite viscous rebound
 							stopReboundJob?.cancel()
 							stopReboundJob = scope.launch {
-								delay(48L)
+								delay(65L)
 								val peak = recentPeakSpeed
 								smoothedSpeed = 0f
 								recentPeakSpeed = 0f
-								if (peak > 1.5f) {
+								if (peak > 1.4f) {
 									triggerStopBounce(peak)
 								} else if (abs(stretchAnim.value) > 0.01f) {
-									stretchAnim.animateTo(0f, spring(dampingRatio = 0.42f, stiffness = 320f))
+									stretchAnim.animateTo(0f, spring(dampingRatio = 0.48f, stiffness = 175f))
 								}
 							}
 
-							val hoveringTab = dragPos.roundToInt().coerceIn(0, itemCount - 1)
+							val hoveringTab = targetDragPos.roundToInt().coerceIn(0, itemCount - 1)
 							if (hoveringTab != lastDragTab) {
 								lastDragTab = hoveringTab
 								performHaptic(UltraHaptic.Tick)
@@ -762,62 +912,58 @@ fun UltraGlassFloatingDock(
 							stopReboundJob?.cancel()
 							expandJob?.cancel()
 							stretchJob?.cancel()
-							overscrollJob?.cancel()
-							val targetIndex = dragPos.roundToInt().coerceIn(0, itemCount - 1)
-							val releasePos = dragPos
+							val targetIndex = targetDragPos.roundToInt().coerceIn(0, itemCount - 1)
 							val peak = maxOf(recentPeakSpeed, smoothedSpeed)
+							targetDockShiftDp = 0f
 							isDragging = false
 							performHaptic(UltraHaptic.Confirm)
-							scope.launch {
-								animPos.snapTo(releasePos)
-								animPos.animateTo(
+							releasePosJob = scope.launch {
+								bubblePosAnim.animateTo(
 									targetValue = targetIndex.toFloat(),
-									animationSpec = ultraLiquidSpring(speedScale = speedScale),
+									animationSpec = spring(dampingRatio = 0.62f, stiffness = 195f),
 								)
 							}
-							scope.launch {
+							expandJob = scope.launch {
 								dragExpand.animateTo(
 									targetValue = 0f,
-									animationSpec = spring(dampingRatio = 0.48f, stiffness = 340f),
+									animationSpec = spring(dampingRatio = 0.56f, stiffness = 185f),
 								)
 							}
-							scope.launch {
-								dockOverscroll.animateTo(
+							releaseShiftJob = scope.launch {
+								dockShiftAnim.animateTo(
 									targetValue = 0f,
-									animationSpec = spring(dampingRatio = 0.50f, stiffness = 340f),
+									animationSpec = spring(dampingRatio = 0.60f, stiffness = 165f),
 								)
 							}
-							triggerStopBounce(maxOf(peak, 2.0f))
+							triggerStopBounce(maxOf(peak, 1.8f))
 							onSelect(targetIndex)
 						},
 						onDragCancel = {
 							stopReboundJob?.cancel()
 							expandJob?.cancel()
 							stretchJob?.cancel()
-							overscrollJob?.cancel()
-							val releasePos = dragPos
 							val peak = maxOf(recentPeakSpeed, smoothedSpeed)
+							targetDockShiftDp = 0f
 							isDragging = false
-							scope.launch {
-								animPos.snapTo(releasePos)
-								animPos.animateTo(
+							releasePosJob = scope.launch {
+								bubblePosAnim.animateTo(
 									targetValue = clampedSelected.toFloat(),
-									animationSpec = ultraLiquidSpring(speedScale = speedScale),
+									animationSpec = spring(dampingRatio = 0.62f, stiffness = 195f),
 								)
 							}
-							scope.launch {
+							expandJob = scope.launch {
 								dragExpand.animateTo(
 									targetValue = 0f,
-									animationSpec = spring(dampingRatio = 0.48f, stiffness = 340f),
+									animationSpec = spring(dampingRatio = 0.56f, stiffness = 185f),
 								)
 							}
-							scope.launch {
-								dockOverscroll.animateTo(
+							releaseShiftJob = scope.launch {
+								dockShiftAnim.animateTo(
 									targetValue = 0f,
-									animationSpec = spring(dampingRatio = 0.50f, stiffness = 340f),
+									animationSpec = spring(dampingRatio = 0.60f, stiffness = 165f),
 								)
 							}
-							triggerStopBounce(maxOf(peak, 1.8f))
+							triggerStopBounce(maxOf(peak, 1.6f))
 						},
 					)
 				}

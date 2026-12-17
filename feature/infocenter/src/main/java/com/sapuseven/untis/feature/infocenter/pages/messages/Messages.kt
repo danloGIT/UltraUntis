@@ -72,6 +72,7 @@ import com.sapuseven.untis.core.ui.common.rememberUltraHaptics
 import com.sapuseven.untis.core.ui.common.ultraButtonEdgeGlow
 import com.sapuseven.untis.core.ui.common.ultraDuration
 import com.sapuseven.untis.core.ui.common.ultraEntrance
+import com.sapuseven.untis.core.ui.common.ultraGlowGradientSurface
 import com.sapuseven.untis.core.ui.common.ultraNoBounceSpring
 import com.sapuseven.untis.core.ui.common.ultraPressScale
 import com.sapuseven.untis.core.ui.common.ultraSmoothSpring
@@ -608,6 +609,12 @@ private fun FolderTogglePill(
 			.ultraPressScale(interactionSource, pressedScale = 0.96f)
 			.clip(shape)
 			.background(bgColor)
+			.ultraGlowGradientSurface(
+				shape = shape,
+				isPrimary = selected,
+				isDark = isDark,
+				intensity = if (selected) 0.90f else 0.72f,
+			)
 			.clickable(
 				interactionSource = interactionSource,
 				indication = LocalIndication.current,

@@ -128,7 +128,11 @@ class WelcomeViewModel @Inject constructor(
 	fun finishOnboarding(onDone: () -> Unit) {
 		viewModelScope.launch {
 			globalSettingsDataSource.updateSettings {
-				onboardingCompleted = true
+				if (!this.onboardingCompleted) {
+					this.performanceBenchmarkVersion = 0
+					this.clearPerformanceBenchmarkTier()
+				}
+				this.onboardingCompleted = true
 			}
 			val user = userRepository.observeActiveUser().firstOrNull()
 			val current = uiState.value

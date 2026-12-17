@@ -22,7 +22,10 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.sapuseven.untis.core.model.timetable.Attachment
 import com.sapuseven.untis.core.ui.R
+import com.sapuseven.untis.core.ui.branding.LocalIsDarkTheme
+import com.sapuseven.untis.core.ui.common.SquircleShape
 import com.sapuseven.untis.core.ui.common.UltraDialog
+import com.sapuseven.untis.core.ui.common.ultraGlowGradientSurface
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
@@ -36,6 +39,7 @@ fun AttachmentsDialog(
 	onAttachmentClick: ((Attachment) -> Unit)? = null,
 ) {
 	val uriHandler = LocalUriHandler.current
+	val isDark = LocalIsDarkTheme.current
 
 	UltraDialog(
 		show = true,
@@ -49,11 +53,13 @@ fun AttachmentsDialog(
 					.heightIn(max = 320.dp)
 			) {
 				items(attachments) { attachment ->
+					val rowShape = SquircleShape(12.dp)
 					Row(
 						verticalAlignment = Alignment.CenterVertically,
 						modifier = Modifier
 							.fillMaxWidth()
-							.clip(RoundedCornerShape(12.dp))
+							.clip(rowShape)
+							.ultraGlowGradientSurface(shape = rowShape, isPrimary = false, isDark = isDark, intensity = 0.68f)
 							.clickable {
 								if (onAttachmentClick != null) {
 									onAttachmentClick(attachment)
@@ -83,7 +89,9 @@ fun AttachmentsDialog(
 				text = stringResource(id = R.string.all_close),
 				onClick = onDismiss,
 				colors = ButtonDefaults.textButtonColorsPrimary(),
-				modifier = Modifier.fillMaxWidth()
+				modifier = Modifier
+					.fillMaxWidth()
+					.ultraGlowGradientSurface(isPrimary = true, isDark = isDark)
 			)
 		}
 	}

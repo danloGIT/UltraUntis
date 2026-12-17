@@ -53,6 +53,7 @@ import com.sapuseven.untis.core.ui.common.UltraGlassScaffold
 import com.sapuseven.untis.core.ui.common.UltraGlassTopAppBar
 import com.sapuseven.untis.core.ui.common.UltraPalette
 import com.sapuseven.untis.core.ui.common.disabled
+import com.sapuseven.untis.core.ui.common.ultraGlowGradientSurface
 import com.sapuseven.untis.core.ui.functional.None
 import top.yukonga.miuix.kmp.basic.Checkbox
 import top.yukonga.miuix.kmp.basic.Icon
@@ -129,13 +130,22 @@ fun ElementPickerDialogFullscreen(
 							title()
 						}
 
+						val searchShape = remember { SquircleShape(14.dp) }
 						TextField(
 							value = search,
 							onValueChange = { search = it },
 							label = stringResource(id = android.R.string.search_go),
 							useLabelAsPlaceholder = true,
 							singleLine = true,
-							modifier = Modifier.fillMaxWidth()
+							cornerRadius = 14.dp,
+							modifier = Modifier
+								.fillMaxWidth()
+								.ultraGlowGradientSurface(
+									shape = searchShape,
+									isPrimary = false,
+									isDark = isDark,
+									intensity = 0.88f,
+								)
 						)
 
 						if (!hideTypeSelection) {
@@ -277,6 +287,13 @@ fun ElementPickerElements(
 							.background(
 								if (isChecked) MiuixTheme.colorScheme.primary.copy(alpha = if (isDark) 0.18f else 0.12f)
 								else UltraPalette.card(isDark)
+							)
+							.ultraGlowGradientSurface(
+								shape = itemShape,
+								isPrimary = isChecked,
+								isDark = isDark,
+								enabled = item.timetableAllowed,
+								intensity = if (isChecked) 0.85f else 0.62f,
 							)
 							.border(
 								width = 0.75.dp,
@@ -453,8 +470,18 @@ private fun SegmentedTabChip(
 			.clip(shape)
 			.background(if (selected) UltraPalette.card(isDark) else Color.Transparent)
 			.then(
-				if (selected) Modifier.border(0.75.dp, UltraPalette.hairline(isDark), shape)
-				else Modifier
+				if (selected) {
+					Modifier
+						.ultraGlowGradientSurface(
+							shape = shape,
+							isPrimary = false,
+							isDark = isDark,
+							intensity = 0.72f,
+						)
+						.border(0.75.dp, UltraPalette.hairline(isDark), shape)
+				} else {
+					Modifier
+				}
 			)
 			.clickable(onClick = onClick)
 			.padding(horizontal = 6.dp)

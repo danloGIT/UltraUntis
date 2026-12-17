@@ -83,6 +83,7 @@ import com.sapuseven.untis.core.ui.common.UltraSwitch
 import com.sapuseven.untis.core.ui.common.rememberUltraHaptics
 import com.sapuseven.untis.core.ui.common.ultraButtonEdgeGlow
 import com.sapuseven.untis.core.ui.common.ultraDuration
+import com.sapuseven.untis.core.ui.common.ultraGlowGradientSurface
 import com.sapuseven.untis.core.ui.common.ultraNoBounceSpring
 import com.sapuseven.untis.core.ui.common.ultraPressBounce
 import com.sapuseven.untis.core.ui.common.ultraPressScale
@@ -181,10 +182,17 @@ fun WelcomeScreen(
 						}
 					}
 
+					val skipShape = remember { SquircleShape(14.dp) }
 					Box(
 						modifier = Modifier
-							.clip(SquircleShape(14.dp))
-							.ultraPressBounce(pressedScale = 0.94f, shape = SquircleShape(14.dp)) {
+							.ultraGlowGradientSurface(
+								shape = skipShape,
+								isPrimary = false,
+								isDark = isDark,
+								intensity = 0.72f,
+							)
+							.clip(skipShape)
+							.ultraPressBounce(pressedScale = 0.94f, shape = skipShape) {
 								viewModel.finishOnboarding(onComplete)
 							}
 							.padding(horizontal = 12.dp, vertical = 6.dp)
@@ -559,14 +567,21 @@ private fun WelcomeVisualsPage(
 			)
 		}
 
+		val glassCardShape = remember { SquircleShape(22.dp) }
 		Box(
 			modifier = Modifier
 				.fillMaxWidth()
 				.ultraLiquidGlass(
 					backdrop = backdrop,
-					shape = RoundedCornerShape(22.dp),
+					shape = glassCardShape,
 					reactive = false,
 					fallbackColor = UltraPalette.card(isDark),
+				)
+				.ultraGlowGradientSurface(
+					shape = glassCardShape,
+					isPrimary = false,
+					isDark = isDark,
+					intensity = 0.68f,
 				)
 				.padding(16.dp)
 		) {
@@ -661,14 +676,21 @@ private fun WelcomeNotificationsPage(
 			color = UltraPalette.textSecondary(isDark),
 		)
 
+		val glassCardShape = remember { SquircleShape(22.dp) }
 		Box(
 			modifier = Modifier
 				.fillMaxWidth()
 				.ultraLiquidGlass(
 					backdrop = backdrop,
-					shape = RoundedCornerShape(22.dp),
+					shape = glassCardShape,
 					reactive = false,
 					fallbackColor = UltraPalette.card(isDark),
+				)
+				.ultraGlowGradientSurface(
+					shape = glassCardShape,
+					isPrimary = false,
+					isDark = isDark,
+					intensity = 0.68f,
 				)
 				.padding(16.dp)
 		) {
@@ -755,14 +777,21 @@ private fun WelcomeIdentityPage(
 			color = UltraPalette.textSecondary(isDark),
 		)
 
+		val glassCardShape = remember { SquircleShape(22.dp) }
 		Box(
 			modifier = Modifier
 				.fillMaxWidth()
 				.ultraLiquidGlass(
 					backdrop = backdrop,
-					shape = RoundedCornerShape(22.dp),
+					shape = glassCardShape,
 					reactive = false,
 					fallbackColor = UltraPalette.card(isDark),
+				)
+				.ultraGlowGradientSurface(
+					shape = glassCardShape,
+					isPrimary = false,
+					isDark = isDark,
+					intensity = 0.68f,
 				)
 				.padding(16.dp)
 		) {

@@ -38,6 +38,7 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.fastCoerceAtMost
+import com.sapuseven.untis.core.ui.common.SquircleShape
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.ceil
@@ -146,6 +147,9 @@ interface HighlightStyle {
 
 private fun DrawScope.getCornerRadii(shape: Shape): FloatArray {
 	val maxRadius = size.minDimension / 2f
+	if (shape is SquircleShape) {
+		return shape.resolveCornerRadiiPx(size, layoutDirection, this)
+	}
 	val cornerShape = shape as? CornerBasedShape ?: return FloatArray(4) { maxRadius }
 	val isLtr = layoutDirection == LayoutDirection.Ltr
 	val topLeft = if (isLtr) cornerShape.topStart.toPx(size, this) else cornerShape.topEnd.toPx(size, this)

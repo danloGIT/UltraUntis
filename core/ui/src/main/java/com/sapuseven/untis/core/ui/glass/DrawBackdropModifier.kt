@@ -373,17 +373,21 @@ private class DrawBackdropNode(
 		onDrawBehind?.invoke(this)
 		drawBackdropLayer()
 		onDrawSurface?.invoke(this)
-		drawContent()
-		onDrawFront?.invoke(this)
-
-		exportedBackdrop?.graphicsLayer?.let { exportedLayer ->
-			recordLayer(this@DrawBackdropNode, exportedLayer) {
-				onDrawBehind?.invoke(this)
-				drawRecordedBackdrop()
-				onDrawSurface?.invoke(this)
-				onDrawFront?.invoke(this)
+		exportedBackdrop?.let { exported ->
+			exported.isRecording = true
+			try {
+				recordLayer(this@DrawBackdropNode, exported.graphicsLayer) {
+					onDrawBehind?.invoke(this)
+					drawRecordedBackdrop()
+					onDrawSurface?.invoke(this)
+					onDrawFront?.invoke(this)
+				}
+			} finally {
+				exported.isRecording = false
 			}
 		}
+		drawContent()
+		onDrawFront?.invoke(this)
 	}
 
 	override fun onGloballyPositioned(coordinates: LayoutCoordinates) {

@@ -1,6 +1,5 @@
 package com.sapuseven.untis.feature.timetable
 
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -31,8 +30,6 @@ import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -41,15 +38,13 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import coil.compose.AsyncImagePainter
-import coil.compose.rememberAsyncImagePainter
-import coil.request.ImageRequest
 import com.sapuseven.untis.core.ui.common.AmbientGlassCanvas
 import com.sapuseven.untis.core.ui.common.SquircleShape
 import com.sapuseven.untis.core.ui.common.UltraHaptic
 import com.sapuseven.untis.core.ui.common.UltraPalette
 import com.sapuseven.untis.core.ui.common.UltraSurfaceCard
 import com.sapuseven.untis.core.ui.common.rememberUltraHaptics
+import com.sapuseven.untis.core.ui.common.ultraGlowGradientSurface
 import com.sapuseven.untis.core.ui.common.ultraPressBounce
 import com.sapuseven.untis.core.ui.common.ultraPressScale
 import com.sapuseven.untis.core.ui.glass.Backdrop
@@ -111,6 +106,7 @@ internal fun TimetableAnonymousPlaceholder(
 						.ultraPressScale(anonCtaInteraction, pressedScale = 0.96f)
 						.clip(anonCtaShape)
 						.background(UltraPalette.textPrimary(isDark))
+						.ultraGlowGradientSurface(shape = anonCtaShape, isPrimary = true, isDark = isDark)
 						.clickable(
 							interactionSource = anonCtaInteraction,
 							indication = LocalIndication.current,
@@ -152,9 +148,6 @@ internal fun TimetableTopChromeHeader(
 	val isoWeek = remember(visibleStartDate) {
 		visibleStartDate.get(WeekFields.ISO.weekOfWeekBasedYear())
 	}
-	val avatarInitial = remember(displayUserName) {
-		displayUserName.trim().firstOrNull()?.uppercaseChar()?.toString() ?: "U"
-	}
 
 	Column(
 		modifier = Modifier
@@ -178,6 +171,7 @@ internal fun TimetableTopChromeHeader(
 						.ultraPressScale(switcherInteraction, pressedScale = 0.97f)
 						.clip(switcherShape)
 						.background(UltraPalette.raised(isDark).copy(alpha = 0.52f))
+						.ultraGlowGradientSurface(shape = switcherShape, isPrimary = false, isDark = isDark, intensity = 0.80f)
 						.clickable(
 							interactionSource = switcherInteraction,
 							indication = LocalIndication.current,
@@ -222,13 +216,15 @@ internal fun TimetableTopChromeHeader(
 				verticalAlignment = Alignment.CenterVertically,
 				horizontalArrangement = Arrangement.spacedBy(8.dp)
 			) {
+				val searchShape = remember { SquircleShape(10.dp) }
 				Box(
 					contentAlignment = Alignment.Center,
 					modifier = Modifier
 						.size(36.dp)
+						.ultraGlowGradientSurface(shape = searchShape, isPrimary = false, isDark = isDark, intensity = 0.72f)
 						.ultraPressBounce(
 							pressedScale = 0.90f,
-							shape = SquircleShape(10.dp),
+							shape = searchShape,
 						) {
 							onShowElementPicker()
 						}
@@ -242,25 +238,12 @@ internal fun TimetableTopChromeHeader(
 				}
 
 				val avatarInteraction = remember { MutableInteractionSource() }
-				val context = LocalContext.current
-				val avatarUrl = if (isDemoMode) null else userProfileImageUrl?.takeIf { it.isNotBlank() }
-				val avatarPainter = avatarUrl?.let { url ->
-					rememberAsyncImagePainter(
-						model = ImageRequest.Builder(context)
-							.data(url)
-							.crossfade(true)
-							.build(),
-						contentScale = ContentScale.Crop,
-					)
-				}
-				val showPhoto = avatarPainter?.state is AsyncImagePainter.State.Success
 				Box(
 					contentAlignment = Alignment.Center,
 					modifier = Modifier
 						.size(34.dp)
 						.ultraPressScale(avatarInteraction, pressedScale = 0.90f)
 						.clip(CircleShape)
-						.background(UltraPalette.raised(isDark).copy(alpha = 0.68f))
 						.clickable(
 							interactionSource = avatarInteraction,
 							indication = LocalIndication.current,
@@ -270,22 +253,15 @@ internal fun TimetableTopChromeHeader(
 							},
 						)
 				) {
-					if (!showPhoto) {
-						Text(
-							text = avatarInitial,
-							fontSize = 13.sp,
-							fontWeight = FontWeight.SemiBold,
-							color = UltraPalette.textPrimary(isDark)
-						)
-					}
-					if (avatarPainter != null) {
-						Image(
-							painter = avatarPainter,
-							contentDescription = userDisplayNameForContentDescription,
-							contentScale = ContentScale.Crop,
-							modifier = Modifier.fillMaxSize()
-						)
-					}
+					UserProfileAvatar(
+						displayName = displayUserName,
+						imageUrl = userProfileImageUrl,
+						isDemoMode = isDemoMode,
+						isDark = isDark,
+						size = 34.dp,
+						fontSize = 13.sp,
+						contentDescription = userDisplayNameForContentDescription,
+					)
 				}
 			}
 		}

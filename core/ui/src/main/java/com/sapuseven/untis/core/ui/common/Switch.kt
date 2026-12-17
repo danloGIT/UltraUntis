@@ -242,17 +242,6 @@ private fun DrawScope.drawUltraSwitchTrackAndDot(
 	val thumbTop = (size.height - thumbHeight) / 2f
 	val thumbCorner = thumbHeight / 2f
 
-	if (enabled) {
-		val shadowOffset = 0.9.dp.toPx()
-		val shadowExpand = 0.6.dp.toPx()
-		drawRoundRect(
-			color = Color.Black.copy(alpha = if (isDark) 0.34f else 0.16f),
-			topLeft = Offset(thumbLeft - shadowExpand * 0.5f, thumbTop + shadowOffset),
-			size = Size(thumbWidth + shadowExpand, thumbHeight + shadowExpand * 0.5f),
-			cornerRadius = CornerRadius(thumbCorner, thumbCorner),
-		)
-	}
-
 	drawRoundRect(
 		color = Color.White.copy(alpha = if (enabled) 1f else 0.72f),
 		topLeft = Offset(thumbLeft, thumbTop),

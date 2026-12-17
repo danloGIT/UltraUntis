@@ -409,6 +409,7 @@ internal fun TimetableScreen(
 					isDemoMode = isDemoMode,
 					activeUser = uiState.user,
 					userList = uiState.userList,
+					userProfileImageUrls = uiState.userProfileImageUrls,
 					onDismiss = { showProfileSheet = false },
 					onSwitchUser = { viewModel.switchUser(it) },
 					onManageUsers = {

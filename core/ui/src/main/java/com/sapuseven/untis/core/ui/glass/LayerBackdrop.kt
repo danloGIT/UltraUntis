@@ -45,10 +45,11 @@ private val DefaultOnDraw: ContentDrawScope.() -> Unit = { drawContent() }
 @Composable
 fun rememberLayerBackdrop(
 	graphicsLayer: GraphicsLayer = rememberGraphicsLayer(),
+	allowDescendantSampling: Boolean = false,
 	onDraw: ContentDrawScope.() -> Unit = DefaultOnDraw,
 ): LayerBackdrop {
-	return remember(graphicsLayer, onDraw) {
-		LayerBackdrop(graphicsLayer, onDraw)
+	return remember(graphicsLayer, allowDescendantSampling, onDraw) {
+		LayerBackdrop(graphicsLayer, onDraw, allowDescendantSampling)
 	}
 }
 
@@ -56,6 +57,7 @@ fun rememberLayerBackdrop(
 class LayerBackdrop internal constructor(
 	val graphicsLayer: GraphicsLayer,
 	internal val onDraw: ContentDrawScope.() -> Unit,
+	internal val allowDescendantSampling: Boolean = false,
 ) : Backdrop {
 	override val isCoordinatesDependent: Boolean = true
 
@@ -73,10 +75,12 @@ class LayerBackdrop internal constructor(
 		val targetCoords = coordinates ?: return
 		val srcCoords = layerCoordinates ?: return
 		if (!targetCoords.isAttached || !srcCoords.isAttached) return
-		var parent: LayoutCoordinates? = targetCoords
-		while (parent != null) {
-			if (parent == srcCoords) return
-			parent = parent.parentCoordinates
+		if (!allowDescendantSampling) {
+			var parent: LayoutCoordinates? = targetCoords
+			while (parent != null) {
+				if (parent == srcCoords) return
+				parent = parent.parentCoordinates
+			}
 		}
 		if (graphicsLayer.size.width <= 0 || graphicsLayer.size.height <= 0) return
 

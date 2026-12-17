@@ -74,6 +74,7 @@ import com.sapuseven.untis.core.ui.common.UltraPalette
 import com.sapuseven.untis.core.ui.common.rememberDeviceCornerRadii
 import com.sapuseven.untis.core.ui.common.rememberUltraHaptics
 import com.sapuseven.untis.core.ui.common.ultraDuration
+import com.sapuseven.untis.core.ui.common.ultraGlowGradientSurface
 import com.sapuseven.untis.core.ui.functional.None
 import com.sapuseven.untis.core.ui.glass.LocalBackdrop
 import com.sapuseven.untis.core.ui.glass.ultraLiquidGlass
@@ -340,11 +341,11 @@ private fun LoginGlassDock(
 	onScanQrClick: () -> Unit,
 ) {
 	val deviceCorners = rememberDeviceCornerRadii()
-	val dockRadius = deviceCorners.concentricBottomRadius(12.dp, min = 26.dp, max = 34.dp)
+	val dockRadius = deviceCorners.sheetBottomRadius(inset = 12.dp, fallback = 28.dp, min = 24.dp, max = 36.dp)
 	val dockInnerPadding = 10.dp
 	val innerCornerRadius = (dockRadius - dockInnerPadding).coerceIn(18.dp, 26.dp)
-	val dockShape = remember(dockRadius) { RoundedCornerShape(dockRadius) }
-	val btnShape = remember(innerCornerRadius) { RoundedCornerShape(innerCornerRadius) }
+	val dockShape = remember(dockRadius) { SquircleShape(dockRadius) }
+	val innerSquircle = remember(innerCornerRadius) { SquircleShape(innerCornerRadius) }
 
 	Box(
 		modifier = Modifier
@@ -401,6 +402,12 @@ private fun LoginGlassDock(
 				},
 				modifier = Modifier
 					.fillMaxWidth()
+					.ultraGlowGradientSurface(
+						shape = innerSquircle,
+						isPrimary = false,
+						isDark = isDark,
+						intensity = 0.90f,
+					)
 					.onFocusChanged { if (it.isFocused) onSearchFocus() }
 			)
 
@@ -418,7 +425,13 @@ private fun LoginGlassDock(
 							performHaptic(UltraHaptic.Tap)
 							onManualClick()
 						},
-						modifier = Modifier.weight(1f),
+						modifier = Modifier
+							.weight(1f)
+							.ultraGlowGradientSurface(
+								shape = innerSquircle,
+								isPrimary = true,
+								isDark = isDark,
+							),
 					)
 					TextButton(
 						text = stringResource(id = R.string.login_scan_code),
@@ -428,7 +441,14 @@ private fun LoginGlassDock(
 							performHaptic(UltraHaptic.Tap)
 							onScanQrClick()
 						},
-						modifier = Modifier.weight(0.85f),
+						modifier = Modifier
+							.weight(0.85f)
+							.ultraGlowGradientSurface(
+								shape = innerSquircle,
+								isPrimary = false,
+								isDark = isDark,
+								intensity = 0.95f,
+							),
 					)
 				}
 			}
@@ -449,6 +469,12 @@ private fun TimetableWeekVignette(isDark: Boolean) {
 		insideMargin = PaddingValues(16.dp),
 		modifier = Modifier
 			.fillMaxWidth()
+			.ultraGlowGradientSurface(
+				shape = cardShape,
+				isPrimary = false,
+				isDark = isDark,
+				intensity = 0.72f,
+			)
 			.border(1.dp, hairline, cardShape)
 	) {
 		Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {

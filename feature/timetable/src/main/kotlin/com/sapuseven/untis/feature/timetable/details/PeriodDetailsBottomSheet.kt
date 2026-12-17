@@ -77,6 +77,7 @@ import com.sapuseven.untis.core.ui.common.UltraProgressiveBlurContainer
 import com.sapuseven.untis.core.ui.common.UltraSurfaceCard
 import com.sapuseven.untis.core.ui.common.rememberUltraHaptics
 import com.sapuseven.untis.core.ui.common.ultraButtonEdgeGlow
+import com.sapuseven.untis.core.ui.common.ultraGlowGradientSurface
 import com.sapuseven.untis.core.ui.common.ultraPressScale
 import com.sapuseven.untis.core.ui.common.ultraTween
 import com.sapuseven.untis.core.ui.dialogs.AddCustomHomeworkDialog
@@ -201,6 +202,12 @@ internal fun PeriodDetailsBottomSheet(
 								.ultraPressScale(chipInteraction, pressedScale = 0.94f)
 								.clip(chipShape)
 								.background(chipBg)
+								.ultraGlowGradientSurface(
+									shape = chipShape,
+									isPrimary = selected,
+									isDark = isDark,
+									intensity = if (selected) 0.95f else 0.72f,
+								)
 								.clickable(
 									interactionSource = chipInteraction,
 									indication = LocalIndication.current,
@@ -565,6 +572,12 @@ private fun PeriodDetailsPageContent(
 					.ultraPressScale(addHwInteraction, pressedScale = 0.94f)
 					.clip(addHwShape)
 					.background(MiuixTheme.colorScheme.primary.copy(alpha = 0.14f))
+					.ultraGlowGradientSurface(
+						shape = addHwShape,
+						isPrimary = true,
+						isDark = isDark,
+						intensity = 0.78f,
+					)
 					.clickable(
 						interactionSource = addHwInteraction,
 						indication = LocalIndication.current,
@@ -1023,6 +1036,18 @@ private fun ElementSheetRow(
 							.background(
 								if (element.replaced) Color.Transparent
 								else raisedBg
+							)
+							.then(
+								if (!element.replaced) {
+									Modifier.ultraGlowGradientSurface(
+										shape = chipShape,
+										isPrimary = false,
+										isDark = isDark,
+										intensity = 0.65f,
+									)
+								} else {
+									Modifier
+								}
 							)
 							.clickable(
 								enabled = element.timetableAllowed,
