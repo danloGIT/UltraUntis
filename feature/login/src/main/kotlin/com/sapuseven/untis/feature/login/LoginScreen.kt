@@ -99,7 +99,7 @@ import kotlin.math.sin
 
 @Composable
 fun LoginScreen(
-	@Suppress("UNUSED_PARAMETER") onDemoClick: () -> Unit,
+	onDemoClick: () -> Unit,
 	onManualDataInputClick: () -> Unit,
 	onSchoolSelected: (School) -> Unit,
 	onSetSchoolUri: (String) -> Unit,
@@ -197,6 +197,7 @@ fun LoginScreen(
 					},
 					onManualClick = onManualDataInputClick,
 					onScanQrClick = { viewModel.onCodeScanClick(onSetSchoolUri) },
+					onDemoClick = onDemoClick,
 				)
 			},
 			contentWindowInsets = WindowInsets.None,
@@ -339,6 +340,7 @@ private fun LoginGlassDock(
 	onClearQuery: () -> Unit,
 	onManualClick: () -> Unit,
 	onScanQrClick: () -> Unit,
+	onDemoClick: () -> Unit,
 ) {
 	val deviceCorners = rememberDeviceCornerRadii()
 	val dockRadius = deviceCorners.sheetBottomRadius(inset = 12.dp, fallback = 28.dp, min = 24.dp, max = 36.dp)
@@ -453,6 +455,28 @@ private fun LoginGlassDock(
 							),
 					)
 				}
+			}
+
+			AnimatedVisibility(visible = showActions) {
+				val performHaptic = rememberUltraHaptics()
+				TextButton(
+					text = stringResource(id = R.string.login_test_mode),
+					colors = ButtonDefaults.textButtonColors(),
+					cornerRadius = innerCornerRadius,
+					onClick = {
+						performHaptic(UltraHaptic.Tap)
+						onDemoClick()
+					},
+					modifier = Modifier
+						.fillMaxWidth()
+						.ultraGlowGradientSurface(
+							shape = innerSquircle,
+							isPrimary = false,
+							hasStarkContrast = true,
+							isDark = isDark,
+							intensity = 0.6f,
+						),
+				)
 			}
 		}
 	}

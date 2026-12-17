@@ -432,4 +432,5 @@
     <string name="core_ui_homework_mark_done">Позначити виконаним</string>
     <string name="core_ui_homework_delete">Видалити завдання</string>
     <string name="core_ui_swipe_between_lessons">Гортайте, щоб перемикати уроки</string>
+	<string name="login_test_mode">Тестовий режим EduPage (демо-акаунт)</string>
 </resources>

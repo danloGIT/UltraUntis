@@ -34,6 +34,7 @@ import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.LocalTime
 import kotlinx.datetime.minus
+import kotlinx.datetime.todayIn
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
@@ -139,6 +140,11 @@ class EdupageClient @Inject constructor(
 		password: String,
 		cacheForUserId: Long? = null,
 	): EdupageSession {
+		if (EdupageFakeData.isDemoSubdomain(normalizeSubdomain(subdomainInput))) {
+			val fake = fakeSession()
+			if (cacheForUserId != null) sessions[cacheForUserId] = fake
+			return fake
+		}
 		val key = cacheForUserId ?: -(abs(("$subdomainInput|$username").hashCode().toLong()) + 1L)
 		val client = if (cacheForUserId != null) clientFor(cacheForUserId) else createHttpClient()
 		return try {
@@ -155,6 +161,9 @@ class EdupageClient @Inject constructor(
 	}
 
 	suspend fun ensureSession(user: User): EdupageSession {
+		if (EdupageFakeData.isDemoSubdomain(normalizeSubdomain(user.school.name.ifBlank { user.school.api.base }))) {
+			return sessions.getOrPut(user.id) { fakeSession() }
+		}
 		sessions[user.id]?.let { return it }
 		val lock = loginLocks.getOrPut(user.id) { Mutex() }
 		return lock.withLock {
@@ -167,6 +176,30 @@ class EdupageClient @Inject constructor(
 			sessions[user.id] = session
 			session
 		}
+	}
+
+	private fun todayDate(): LocalDate =
+		kotlinx.datetime.Clock.System.todayIn(kotlinx.datetime.TimeZone.currentSystemDefault())
+
+	private fun fakeSession(): EdupageSession {
+		val today = todayDate()
+		val year = EdupageFakeData.displayStartYear(today)
+		return EdupageSession(
+			subdomain = EdupageFakeData.DEMO_SUBDOMAIN,
+			userId = "Student${EdupageFakeData.STUDENT_ID}",
+			numericUserId = EdupageFakeData.STUDENT_ID,
+			displayName = EdupageFakeData.STUDENT_NAME,
+			isTeacher = false,
+			isParent = false,
+			selectedChildId = null,
+			gsecHash = null,
+			schoolYear = year,
+			schoolYearStart = LocalDate(year, 9, 1),
+			schoolYearEnd = LocalDate(year + 1, 6, 30),
+			dbi = EdupageFakeData.dbi(),
+			initialItems = EdupageFakeData.items(today),
+			userProps = EdupageFakeData.userProps(),
+		)
 	}
 
 	fun invalidateSession(userId: Long) {
@@ -364,6 +397,8 @@ class EdupageClient @Inject constructor(
 		endDate: LocalDate,
 		allElementsByKey: Map<Pair<Long, ElementType>, Element>,
 	): List<Period> {
+		val demoSession = ensureSession(user)
+		if (EdupageFakeData.isDemoSubdomain(demoSession.subdomain)) return EdupageFakeData.periods(startDate, endDate)
 		val session = ensureSession(user)
 		val client = clientFor(user.id)
 		val ownElementId = user.element?.id ?: session.numericUserId
@@ -636,6 +671,9 @@ class EdupageClient @Inject constructor(
 		dateFrom: LocalDate,
 	): Pair<List<JsonObject>, JsonObject> {
 		val session = ensureSession(user)
+		if (EdupageFakeData.isDemoSubdomain(session.subdomain)) {
+			return EdupageFakeData.items(todayDate()) to EdupageFakeData.userProps()
+		}
 		val client = clientFor(user.id)
 		val baseUrl = "https://${session.subdomain}.edupage.org"
 
@@ -665,6 +703,9 @@ class EdupageClient @Inject constructor(
 		content: String,
 	): Long {
 		val session = ensureSession(user)
+		if (EdupageFakeData.isDemoSubdomain(session.subdomain)) {
+			return EdupageFakeData.send(recipientIds, content, todayDate())
+		}
 		val client = clientFor(user.id)
 		val baseUrl = "https://${session.subdomain}.edupage.org"
 

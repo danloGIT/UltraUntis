@@ -54,7 +54,11 @@ class EdupageLoginRepository @Inject constructor(
 		credentials: UserCredentials?,
 	): Result<Long> = runCatching {
 		val creds = credentials
-			?: throw LoginException(LoginException.Type.UNKNOWN, "Anonymous mode is not supported on EduPage; please sign in.")
+			?: if (edupageClient.normalizeSubdomain(school.name) == EdupageFakeData.DEMO_SUBDOMAIN) {
+				UserCredentials("demo", "demo")
+			} else {
+				throw LoginException(LoginException.Type.UNKNOWN, "Anonymous mode is not supported on EduPage; please sign in.")
+			}
 		val subdomain = edupageClient.normalizeSubdomain(school.name.ifBlank { school.api.base })
 		val session = edupageClient.authenticateAndFetchSession(
 			subdomainInput = subdomain,

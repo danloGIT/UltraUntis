@@ -427,4 +427,5 @@
 	<string name="core_ui_homework_mark_done">Als erledigt markieren</string>
 	<string name="core_ui_homework_delete">Hausaufgabe löschen</string>
 	<string name="core_ui_swipe_between_lessons">Wischen zum Wechseln zwischen Stunden</string>
+	<string name="login_test_mode">EduPage-Testmodus (Demo-Konto)</string>
 </resources>

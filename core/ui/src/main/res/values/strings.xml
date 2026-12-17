@@ -451,4 +451,5 @@
 	<string name="core_ui_homework_mark_done">Mark completed</string>
 	<string name="core_ui_homework_delete">Delete homework</string>
 	<string name="core_ui_swipe_between_lessons">Swipe to switch lessons</string>
+	<string name="login_test_mode">EduPage Test Mode (fake account)</string>
 </resources>
