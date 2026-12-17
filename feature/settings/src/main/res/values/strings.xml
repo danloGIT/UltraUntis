@@ -57,14 +57,14 @@
 	<string name="feature_settings_app_desc">An alternative mobile client for the Untis timetable system.</string>
 	<string name="feature_settings_app_name" translatable="false">UltraUntis</string>
 	<string name="feature_settings_category_app_identity">App Identity</string>
-	<string name="feature_settings_preference_disguise_as_untis">Disguise as Untis</string>
-	<string name="feature_settings_preference_disguise_as_untis_desc">Switch launcher icon, app name, and in-app branding to official Untis. Your home screen launcher may take a few seconds to refresh.</string>
-	<string name="feature_settings_preference_untis_logo_variant">Untis logo style</string>
+	<string name="feature_settings_preference_disguise_as_untis">Disguise as EduPage</string>
+	<string name="feature_settings_preference_disguise_as_untis_desc">Switch launcher icon, app name, and in-app branding to official EduPage. Your home screen launcher may take a few seconds to refresh.</string>
+	<string name="feature_settings_preference_untis_logo_variant">EduPage logo style</string>
 	<string name="feature_settings_preference_untis_logo_first">Classic Clock (Orange)</string>
 	<string name="feature_settings_preference_untis_logo_second">Sunburst U (Coral-Orange)</string>
-	<string name="feature_settings_preference_untis_logo_third">Modern Aubergine (un)</string>
-	<string name="feature_settings_toast_identity_switched_untis">Switched to Untis identity. Your launcher may take a few seconds to update.</string>
-	<string name="feature_settings_toast_identity_switched_ultrauntis">Switched to UltraUntis identity. Your launcher may take a few seconds to update.</string>
+	<string name="feature_settings_preference_untis_logo_third">Official EduPage (Blue)</string>
+	<string name="feature_settings_toast_identity_switched_untis">Switched to EduPage identity. Your launcher may take a few seconds to update.</string>
+	<string name="feature_settings_toast_identity_switched_ultrauntis">Switched to UltraEdupage identity. Your launcher may take a few seconds to update.</string>
 	<string name="feature_settings_preference_theme_color_dynamic">System dynamic color</string>
 	<string name="feature_settings_preference_theme_color_dynamic_desc">Use your wallpaper Material You color instead of Untis Aubergine</string>
 	<string name="feature_settings_preferences_theme_color_untis_default">Untis Aubergine (Default)</string>
