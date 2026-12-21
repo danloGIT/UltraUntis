@@ -206,7 +206,8 @@ fun <T> WeekViewContent(
 				val colWidth = dayWidth / event.numSimultaneous.coerceAtLeast(1)
 				val eventOffset = event.offsetSteps * colWidth
 				val eventX = startXPx + eventOffsetDays * dayWidth + eventOffset
-				placeable.place(eventX.toInt(), eventY)
+				val zIndex = if (event.isCancelled || event.eventStyle === EventStyle.Cancelled) 2f else 0f
+				placeable.place(eventX.toInt(), eventY, zIndex = zIndex)
 			}
 		}
 	}

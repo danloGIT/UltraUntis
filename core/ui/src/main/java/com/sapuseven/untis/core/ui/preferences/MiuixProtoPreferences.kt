@@ -136,10 +136,14 @@ private fun StandaloneCardWrapper(
 	modifier: Modifier = Modifier,
 	content: @Composable (Modifier) -> Unit,
 ) {
+	val rowHighlightShape = remember { SquircleShape(14.dp) }
+	val roundedHighlightModifier = Modifier
+		.padding(horizontal = 4.dp, vertical = 2.dp)
+		.clip(rowHighlightShape)
 	val highlightModifier = if (highlight) {
-		Modifier.background(MiuixTheme.colorScheme.primaryContainer.copy(alpha = 0.35f))
+		roundedHighlightModifier.background(MiuixTheme.colorScheme.primaryContainer.copy(alpha = 0.35f))
 	} else {
-		Modifier
+		roundedHighlightModifier
 	}
 	if (LocalInsidePreferenceGroup.current) {
 		content(modifier.then(highlightModifier))

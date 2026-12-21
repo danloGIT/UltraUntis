@@ -166,6 +166,7 @@ internal fun BoxScope.TimetableJumpToTodayPill(
 					refractionHeight = 16.dp,
 					refractionAmount = 26.dp,
 					chromaticAberration = true,
+					allowTilt = true,
 					fallbackColor = UltraPalette.raised(isDark).copy(alpha = 0.94f),
 				)
 				.clip(todayShape)
@@ -298,7 +299,9 @@ internal fun BoxScope.TimetableResetTesterBar(
 					refractionHeight = 16.dp,
 					refractionAmount = 24.dp,
 					chromaticAberration = true,
-					reactive = false,
+					reactive = true,
+					reactiveStrength = 0.60f,
+					allowTilt = false,
 					fallbackColor = UltraPalette.card(isDark).copy(alpha = 0.96f),
 				)
 				.padding(horizontal = 12.dp, vertical = 8.dp)

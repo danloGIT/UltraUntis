@@ -9,6 +9,7 @@ android {
 
 dependencies {
 	implementation(projects.core.domain)
+	implementation(projects.feature.roomfinder)
 	implementation(libs.coil)
 	lintChecks(projects.core.lint)
 }

@@ -120,11 +120,23 @@ fun InfoCenterMessages(viewModel: InfoCenterViewModel = hiltViewModel()) {
 	val scrollBehavior = LocalInfoCenterScrollBehavior.current
 	val scrollModifier = scrollBehavior?.let { Modifier.nestedScroll(it.nestedScrollConnection) } ?: Modifier
 	val devState by DeveloperStressCoordinator.state.collectAsStateWithLifecycle()
-	val messageListState = rememberLazyListState()
+	val inboxListState = rememberLazyListState()
+	val sentListState = rememberLazyListState()
 	val isDark = LocalIsDarkTheme.current
 	val performHaptic = rememberUltraHaptics()
 	val speedScale = LocalAnimationSpeedScale.current
 	val isStressRunning = devState.activeTest == StressTestTarget.INFOCENTER
+
+	LaunchedEffect(showComposeSheet) {
+		if (showComposeSheet) {
+			viewModel.loadComposerMetadata()
+		}
+	}
+
+	LaunchedEffect(attachmentError) {
+		val err = attachmentError?.takeIf { it.isNotBlank() } ?: return@LaunchedEffect
+		Toast.makeText(context, err, Toast.LENGTH_LONG).show()
+	}
 
 	val handleOpenAttachment: (Attachment) -> Unit = { attachment ->
 		if (!attachment.requiresAuth && attachment.url.startsWith("http", ignoreCase = true)) {
@@ -134,7 +146,11 @@ fun InfoCenterMessages(viewModel: InfoCenterViewModel = hiltViewModel()) {
 			}
 		} else {
 			viewModel.downloadAttachment(attachment, attachmentKey(attachment)) { file ->
-				if (!openDownloadedAttachment(context, file)) {
+				val saved = saveAttachmentToDownloads(context, file, attachment.name)
+				if (saved) {
+					Toast.makeText(context, "Saved to Downloads: ${attachment.name}", Toast.LENGTH_SHORT).show()
+				}
+				if (!openDownloadedAttachment(context, file) && !saved) {
 					Toast.makeText(context, R.string.feature_infocenter_messages_attachment_open_error, Toast.LENGTH_SHORT).show()
 				}
 			}
@@ -156,7 +172,7 @@ fun InfoCenterMessages(viewModel: InfoCenterViewModel = hiltViewModel()) {
 				if (DeveloperStressCoordinator.state.value.activeTest != StressTestTarget.INFOCENTER) {
 					return@LaunchedEffect
 				}
-				messageListState.animateScrollBy(
+				inboxListState.animateScrollBy(
 					value = 3400f,
 					animationSpec = tween(durationMillis = 480, easing = FastOutSlowInEasing),
 				)
@@ -167,7 +183,7 @@ fun InfoCenterMessages(viewModel: InfoCenterViewModel = hiltViewModel()) {
 				if (DeveloperStressCoordinator.state.value.activeTest != StressTestTarget.INFOCENTER) {
 					return@LaunchedEffect
 				}
-				messageListState.animateScrollBy(
+				inboxListState.animateScrollBy(
 					value = -3400f,
 					animationSpec = tween(durationMillis = 480, easing = FastOutSlowInEasing),
 				)
@@ -177,7 +193,7 @@ fun InfoCenterMessages(viewModel: InfoCenterViewModel = hiltViewModel()) {
 			}
 			DeveloperStressCoordinator.finishStressTest()
 		} finally {
-			runCatching { messageListState.animateScrollToItem(0) }
+			runCatching { inboxListState.animateScrollToItem(0) }
 		}
 	}
 
@@ -261,8 +277,9 @@ fun InfoCenterMessages(viewModel: InfoCenterViewModel = hiltViewModel()) {
 						}
 					}
 
+					val activeListState = if (state.folder == MessageFolder.SENT) sentListState else inboxListState
 					LazyColumn(
-						state = messageListState,
+						state = activeListState,
 						horizontalAlignment = Alignment.CenterHorizontally,
 						verticalArrangement = Arrangement.spacedBy(8.dp),
 						contentPadding = PaddingValues(
@@ -299,7 +316,9 @@ fun InfoCenterMessages(viewModel: InfoCenterViewModel = hiltViewModel()) {
 							InfoCenterError(it, onRetry = viewModel::refreshAll)
 						}
 
-						if (displayMessages.isEmpty()) {
+						if (state.isLoading && displayMessages.isEmpty()) {
+							items(3) { CardLoading() }
+						} else if (displayMessages.isEmpty()) {
 							item {
 								Text(
 									text = stringResource(R.string.feature_infocenter_messages_empty),
@@ -312,7 +331,7 @@ fun InfoCenterMessages(viewModel: InfoCenterViewModel = hiltViewModel()) {
 								)
 							}
 						} else {
-							itemsIndexed(listMessages, key = { _, msg -> msg.id }) { idx, message ->
+							itemsIndexed(listMessages, key = { _, msg -> "${state.folder}-${msg.id}" }) { idx, message ->
 								val entranceModifier = if (!isStressRunning && idx < 6) {
 									Modifier.ultraEntrance(index = idx + 1)
 								} else {
@@ -681,6 +700,7 @@ sealed interface MessagesUiState {
 		val errors: List<Throwable>,
 		val messages: List<Message>,
 		val folder: MessageFolder = MessageFolder.INBOX,
+		val isLoading: Boolean = false,
 	) : MessagesUiState
 
 	data class Details(

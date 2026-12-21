@@ -1,5 +1,6 @@
 package com.sapuseven.untis.feature.timetable.weekview
 
+import android.graphics.BlurMaskFilter
 import android.view.HapticFeedbackConstants
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
@@ -25,13 +26,19 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Paint
+import androidx.compose.ui.graphics.PaintingStyle
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.addOutline
 import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.nativePaint
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.layoutId
@@ -347,20 +354,65 @@ fun <T> WeekViewEvent(
 			isCompactWidth -> minOf(borderStrokeWidthPx, 7.5f)
 			else -> borderStrokeWidthPx
 		}
-		val outerGlowStrokeExtra = if (isUltraCompactWidth) 3.5f else if (isCompactWidth) 5f else 8f
-		val innerGlowStrokeExtra = if (isUltraCompactWidth) 1.5f else if (isCompactWidth) 2f else 2f
 		val insideGlowStrokeExtra = if (isUltraCompactWidth) 3f else if (isCompactWidth) 4f else 6f
 
 		val outerGlowModifier = if (!isFullDayEvent && showCancelledGlow) {
-			val outerGlowColor = cancelledRed.copy(alpha = if (isDark) 0.26f else 0.19f)
-			val innerGlowColor = cancelledRed.copy(alpha = if (isDark) 0.42f else 0.30f)
 			Modifier.drawWithCache {
 				val outline = tileShape.createOutline(size, layoutDirection, this)
-				val outerStroke = Stroke(width = effectiveBorderStrokeWidthPx + outerGlowStrokeExtra)
-				val innerStroke = Stroke(width = effectiveBorderStrokeWidthPx + innerGlowStrokeExtra)
+				val wideBlurPx = 14.dp.toPx().coerceAtLeast(1f)
+				val coreBlurPx = 6.dp.toPx().coerceAtLeast(1f)
+				val wideGlowPaint = Paint().apply {
+					style = PaintingStyle.Stroke
+					strokeWidth = effectiveBorderStrokeWidthPx + 10.dp.toPx()
+					color = cancelledRed.copy(alpha = if (isDark) 0.52f else 0.36f)
+					nativePaint.maskFilter = BlurMaskFilter(wideBlurPx, BlurMaskFilter.Blur.NORMAL)
+				}
+				val coreGlowPaint = Paint().apply {
+					style = PaintingStyle.Stroke
+					strokeWidth = effectiveBorderStrokeWidthPx + 4.dp.toPx()
+					color = lerp(cancelledRed, Color.White, 0.16f).copy(alpha = if (isDark) 0.74f else 0.52f)
+					nativePaint.maskFilter = BlurMaskFilter(coreBlurPx, BlurMaskFilter.Blur.NORMAL)
+				}
 				onDrawBehind {
-					drawOutline(outline = outline, color = outerGlowColor, style = outerStroke)
-					drawOutline(outline = outline, color = innerGlowColor, style = innerStroke)
+					drawContext.canvas.drawOutline(outline, wideGlowPaint)
+					drawContext.canvas.drawOutline(outline, coreGlowPaint)
+				}
+			}
+		} else if (!isFullDayEvent) {
+			// Realistic progressively-softening cast shadows: near sharp umbra -> mid soft penumbra -> far ambient
+			Modifier.drawWithCache {
+				val outline = tileShape.createOutline(size, layoutDirection, this)
+				val nearOffsetX = 0.5.dp.toPx()
+				val nearOffsetY = 1.5.dp.toPx()
+				val midOffsetX = 1.0.dp.toPx()
+				val midOffsetY = 4.5.dp.toPx()
+				val farOffsetX = 1.5.dp.toPx()
+				val farOffsetY = 9.5.dp.toPx()
+				val nearPaint = Paint().apply {
+					style = PaintingStyle.Fill
+					color = Color.Black.copy(alpha = if (isDark) 0.34f else 0.16f)
+					nativePaint.maskFilter = BlurMaskFilter(2.5.dp.toPx().coerceAtLeast(1f), BlurMaskFilter.Blur.NORMAL)
+				}
+				val midPaint = Paint().apply {
+					style = PaintingStyle.Fill
+					color = Color.Black.copy(alpha = if (isDark) 0.24f else 0.11f)
+					nativePaint.maskFilter = BlurMaskFilter(7.dp.toPx().coerceAtLeast(1f), BlurMaskFilter.Blur.NORMAL)
+				}
+				val farPaint = Paint().apply {
+					style = PaintingStyle.Fill
+					color = Color.Black.copy(alpha = if (isDark) 0.16f else 0.065f)
+					nativePaint.maskFilter = BlurMaskFilter(15.dp.toPx().coerceAtLeast(1f), BlurMaskFilter.Blur.NORMAL)
+				}
+				onDrawBehind {
+					translate(farOffsetX, farOffsetY) {
+						drawContext.canvas.drawOutline(outline, farPaint)
+					}
+					translate(midOffsetX, midOffsetY) {
+						drawContext.canvas.drawOutline(outline, midPaint)
+					}
+					translate(nearOffsetX, nearOffsetY) {
+						drawContext.canvas.drawOutline(outline, nearPaint)
+					}
 				}
 			}
 		} else {
@@ -383,12 +435,23 @@ fun <T> WeekViewEvent(
 					val accentCorner = CornerRadius(1.5.dp.toPx(), 1.5.dp.toPx())
 					val crossOutGlowStroke = if (isUltraCompactWidth) 5f else 8f
 					val crossOutCoreStroke = if (isUltraCompactWidth) 2.2f else 3.5f
-					val crossOutGlowColor = cancelledRed.copy(alpha = 0.26f)
-					val crossOutCoreColor = cancelledRed.copy(alpha = 0.90f)
-					val innerGlowColor = cancelledRed.copy(alpha = 0.24f)
-					val innerGlowStroke = Stroke(width = effectiveBorderStrokeWidthPx + insideGlowStrokeExtra)
+					val crossOutGlowColor = cancelledRed.copy(alpha = if (isDark) 0.56f else 0.38f)
+					val crossOutCoreColor = cancelledRed.copy(alpha = 0.94f)
+					val innerGlowPaint = Paint().apply {
+						style = PaintingStyle.Stroke
+						strokeWidth = effectiveBorderStrokeWidthPx + insideGlowStrokeExtra + 3.dp.toPx()
+						color = cancelledRed.copy(alpha = if (isDark) 0.44f else 0.28f)
+						nativePaint.maskFilter = BlurMaskFilter(6.dp.toPx().coerceAtLeast(1f), BlurMaskFilter.Blur.NORMAL)
+					}
 					val activeBorderStroke = Stroke(width = effectiveBorderStrokeWidthPx)
 					val subtleBorderStroke = Stroke(width = 0.75.dp.toPx())
+					val crossOutGlowPaint = Paint().apply {
+						style = PaintingStyle.Stroke
+						strokeWidth = crossOutGlowStroke + 3.dp.toPx()
+						color = crossOutGlowColor
+						strokeCap = StrokeCap.Round
+						nativePaint.maskFilter = BlurMaskFilter(5.dp.toPx().coerceAtLeast(1f), BlurMaskFilter.Blur.NORMAL)
+					}
 
 					onDrawWithContent {
 						if (!isFullDayEvent) {
@@ -433,22 +496,12 @@ fun <T> WeekViewEvent(
 							}
 						} else {
 							if (showCancelledGlow) {
-								drawOutline(
-									outline = outline,
-									color = innerGlowColor,
-									style = innerGlowStroke,
-								)
+								drawContext.canvas.drawOutline(outline, innerGlowPaint)
 							}
 							if (showCancelledCrossOut) {
 								val p1 = Offset(4f, size.height - 4f)
 								val p2 = Offset(size.width - 4f, 4f)
-								drawLine(
-									color = crossOutGlowColor,
-									start = p1,
-									end = p2,
-									strokeWidth = crossOutGlowStroke,
-									cap = StrokeCap.Round,
-								)
+								drawContext.canvas.drawLine(p1, p2, crossOutGlowPaint)
 								drawLine(
 									color = crossOutCoreColor,
 									start = p1,

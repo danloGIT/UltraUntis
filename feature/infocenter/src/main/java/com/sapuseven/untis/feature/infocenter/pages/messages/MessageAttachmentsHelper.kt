@@ -1,8 +1,12 @@
 package com.sapuseven.untis.feature.infocenter.pages.messages
 
+import android.content.ContentValues
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.os.Build
+import android.os.Environment
+import android.provider.MediaStore
 import android.provider.OpenableColumns
 import android.webkit.MimeTypeMap
 import androidx.compose.foundation.LocalIndication
@@ -64,6 +68,43 @@ internal fun formatFileSize(bytes: Long): String = when {
 	else -> String.format(Locale.getDefault(), "%.1f MB", bytes / (1024.0 * 1024.0))
 }
 
+internal fun saveAttachmentToDownloads(
+	context: Context,
+	sourceFile: File,
+	displayName: String,
+): Boolean = runCatching {
+	val safeName = displayName.substringAfterLast('/').substringAfterLast('\\')
+		.replace(Regex("""[\\/:*?"<>|\u0000-\u001F]"""), "_")
+		.trim('.')
+		.ifBlank { sourceFile.name }
+	val ext = safeName.substringAfterLast('.', "").lowercase(Locale.ROOT)
+	val mimeType = MimeTypeMap.getSingleton().getMimeTypeFromExtension(ext) ?: "application/octet-stream"
+
+	if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+		val values = ContentValues().apply {
+			put(MediaStore.Downloads.DISPLAY_NAME, safeName)
+			put(MediaStore.Downloads.MIME_TYPE, mimeType)
+			put(MediaStore.Downloads.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS)
+			put(MediaStore.Downloads.IS_PENDING, 1)
+		}
+		val resolver = context.contentResolver
+		val uri = resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values) ?: return@runCatching false
+		resolver.openOutputStream(uri)?.use { out ->
+			sourceFile.inputStream().use { input -> input.copyTo(out) }
+		} ?: return@runCatching false
+		values.clear()
+		values.put(MediaStore.Downloads.IS_PENDING, 0)
+		resolver.update(uri, values, null, null)
+		true
+	} else {
+		@Suppress("DEPRECATION")
+		val dir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)
+		if (!dir.exists()) dir.mkdirs()
+		sourceFile.copyTo(File(dir, safeName), overwrite = true)
+		true
+	}
+}.getOrDefault(false)
+
 internal fun openDownloadedAttachment(context: Context, file: File): Boolean = runCatching {
 	val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
 	val ext = file.extension.lowercase(Locale.ROOT)
@@ -76,15 +117,23 @@ internal fun openDownloadedAttachment(context: Context, file: File): Boolean = r
 	try {
 		context.startActivity(viewIntent)
 	} catch (_: Throwable) {
-		val shareIntent = Intent(Intent.ACTION_SEND).apply {
-			type = mimeType
-			putExtra(Intent.EXTRA_STREAM, uri)
-			addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+		try {
+			val viewChooser = Intent.createChooser(viewIntent, file.name).apply {
+				addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+				addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+			}
+			context.startActivity(viewChooser)
+		} catch (_: Throwable) {
+			val shareIntent = Intent(Intent.ACTION_SEND).apply {
+				type = mimeType
+				putExtra(Intent.EXTRA_STREAM, uri)
+				addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+			}
+			val chooser = Intent.createChooser(shareIntent, file.name).apply {
+				addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+			}
+			context.startActivity(chooser)
 		}
-		val chooser = Intent.createChooser(shareIntent, file.name).apply {
-			addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-		}
-		context.startActivity(chooser)
 	}
 	true
 }.getOrDefault(false)

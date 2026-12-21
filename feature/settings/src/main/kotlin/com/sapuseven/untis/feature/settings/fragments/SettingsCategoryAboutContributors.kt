@@ -1,5 +1,7 @@
 package com.sapuseven.untis.feature.settings.fragments
 
+import androidx.compose.animation.EnterExitState
+import androidx.compose.animation.core.Transition
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -46,7 +48,9 @@ import com.sapuseven.untis.core.ui.common.UltraProgressiveBlurContainer
 import com.sapuseven.untis.core.ui.functional.None
 import com.sapuseven.untis.feature.settings.ContributorsUiState
 import com.sapuseven.untis.feature.settings.R
+import com.sapuseven.untis.feature.settings.SettingsExpandBlurContainer
 import com.sapuseven.untis.feature.settings.SettingsViewModel
+import com.sapuseven.untis.feature.settings.navigation.SettingsTransitionState
 import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Card
@@ -60,7 +64,13 @@ import top.yukonga.miuix.kmp.icon.glass.ChevronForward
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
-fun SettingsCategoryAboutContributors(navController: NavController) {
+fun SettingsCategoryAboutContributors(
+	navController: NavController,
+	routeKey: String,
+	entryId: String,
+	transition: Transition<EnterExitState>,
+	transitionState: SettingsTransitionState,
+) {
 	val viewModel: SettingsViewModel = hiltViewModel()
 	val state by viewModel.contributorsState.collectAsStateWithLifecycle()
 	val uriHandler = LocalUriHandler.current
@@ -71,6 +81,13 @@ fun SettingsCategoryAboutContributors(navController: NavController) {
 		viewModel.loadContributors()
 	}
 
+	SettingsExpandBlurContainer(
+		routeKey = routeKey,
+		navController = navController,
+		entryId = entryId,
+		transition = transition,
+		transitionState = transitionState,
+	) {
 	UltraGlassScaffold(
 		topBar = {
 			UltraGlassTopAppBar(
@@ -227,5 +244,6 @@ fun SettingsCategoryAboutContributors(navController: NavController) {
 				}
 			}
 		}
+	}
 	}
 }

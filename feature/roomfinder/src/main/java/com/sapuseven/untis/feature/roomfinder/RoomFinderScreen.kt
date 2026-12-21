@@ -135,6 +135,7 @@ fun RoomFinderScreen(
 						blurRadius = 6.dp,
 						refractionHeight = 18.dp,
 						refractionAmount = 26.dp,
+						allowTilt = true,
 						tintColor = MiuixTheme.colorScheme.primary.copy(alpha = 0.72f),
 						fallbackColor = MiuixTheme.colorScheme.primary,
 					)
@@ -242,6 +243,106 @@ fun RoomFinderScreen(
 }
 
 @Composable
+fun RoomFinderEmbeddedContent(
+	contentPadding: PaddingValues,
+	showElementPicker: Boolean,
+	onShowElementPickerChange: (Boolean) -> Unit,
+	onRoomClick: (id: Long) -> Unit,
+	viewModel: RoomFinderViewModel = hiltViewModel(),
+) {
+	val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+	val isDemoMode = LocalDemoMode.current
+
+	Box(
+		contentAlignment = Alignment.Center,
+		modifier = Modifier.fillMaxSize()
+	) {
+		when (val state = uiState) {
+			is RoomFinderUiState.Loading -> {}
+			is RoomFinderUiState.Success -> {
+				LazyColumn(
+					verticalArrangement = Arrangement.spacedBy(8.dp),
+					contentPadding = PaddingValues(
+						start = 12.dp,
+						end = 12.dp,
+						top = contentPadding.calculateTopPadding() + 8.dp,
+						bottom = contentPadding.calculateBottomPadding() + if (state.roomList.isNotEmpty()) 88.dp else 16.dp
+					),
+					modifier = Modifier.fillMaxSize()
+				) {
+					items(state.roomList, key = { it.room.elementId }) { item ->
+						val rawElement = state.elements[ElementType.ROOM]?.find { element -> element.id == item.room.elementId }
+						val displayElement = rawElement?.let { if (isDemoMode) DemoDataMasker.maskElement(it) else it }
+						RoomListItem(
+							element = displayElement,
+							itemData = item,
+							hourState = state.hourState,
+							onDelete = { viewModel.deleteRoom(item.room) },
+							onClick = { onRoomClick(item.room.elementId) },
+							modifier = Modifier.animateItem()
+						)
+					}
+				}
+
+				AnimatedVisibility(
+					visible = state.roomList.isEmpty(),
+					enter = fadeIn(),
+					exit = fadeOut()
+				) {
+					RoomFinderListEmpty(
+						modifier = Modifier
+							.padding(contentPadding)
+							.clip(SquircleShape(16.dp))
+							.clickable { onShowElementPickerChange(true) }
+					)
+				}
+
+				Box(
+					modifier = Modifier
+						.align(Alignment.BottomCenter)
+						.fillMaxWidth()
+						.padding(bottom = contentPadding.calculateBottomPadding())
+				) {
+					RoomFinderHourSelector(
+						visible = state.roomList.isNotEmpty(),
+						hourState = state.hourState,
+						applyNavigationBarInsets = false,
+					) {
+						viewModel.selectHour(it)
+					}
+				}
+			}
+		}
+	}
+
+	AnimatedVisibility(
+		visible = showElementPicker,
+		enter = fullscreenDialogAnimationEnter(),
+		exit = fullscreenDialogAnimationExit()
+	) {
+		(uiState as? RoomFinderUiState.Success)?.let { success ->
+			ElementPickerDialogFullscreen(
+				title = {
+					Text(
+						text = stringResource(id = com.sapuseven.untis.core.ui.R.string.all_add),
+						style = MiuixTheme.textStyles.title3,
+						fontWeight = FontWeight.SemiBold
+					)
+				},
+				multiSelect = true,
+				hideTypeSelection = true,
+				initialType = ElementType.ROOM,
+				onDismiss = { onShowElementPickerChange(false) },
+				onMultiSelect = { viewModel.addRooms(it) },
+				elements = remember(success.elements, isDemoMode) {
+					if (isDemoMode) DemoDataMasker.maskElementsMap(success.elements) else success.elements
+				}
+			)
+		}
+	}
+}
+
+@Composable
 fun RoomFinderListEmpty(modifier: Modifier = Modifier) {
 	val bodyFontSize = MiuixTheme.textStyles.body1.fontSize
 	val annotatedString = buildAnnotatedString {
@@ -278,6 +379,7 @@ fun RoomFinderListEmpty(modifier: Modifier = Modifier) {
 fun RoomFinderHourSelector(
 	visible: Boolean,
 	hourState: HourState,
+	applyNavigationBarInsets: Boolean = true,
 	onSelectionChange: (Int?) -> Unit
 ) = with(hourState) {
 	val speedScale = LocalAnimationSpeedScale.current
@@ -290,15 +392,22 @@ fun RoomFinderHourSelector(
 		Box(
 			modifier = Modifier
 				.fillMaxWidth()
-				.liquidGlassBar(
-					backdrop = LocalBackdrop.current,
-					shape = RectangleShape,
-					blurRadius = 30.dp,
-					darkAlpha = 0.74f,
-					lightAlpha = 0.80f,
-					edge = EdgeSpecular.Top,
+				.then(
+					if (applyNavigationBarInsets) {
+						Modifier
+							.liquidGlassBar(
+								backdrop = LocalBackdrop.current,
+								shape = RectangleShape,
+								blurRadius = 30.dp,
+								darkAlpha = 0.74f,
+								lightAlpha = 0.80f,
+								edge = EdgeSpecular.Top,
+							)
+							.windowInsetsPadding(WindowInsets.navigationBars)
+					} else {
+						Modifier
+					}
 				)
-				.windowInsetsPadding(WindowInsets.navigationBars)
 		) {
 			hours[selectedIndex].let { hour ->
 				UltraSurfaceCard(

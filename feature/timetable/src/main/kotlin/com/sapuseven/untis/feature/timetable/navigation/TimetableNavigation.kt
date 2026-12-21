@@ -104,6 +104,8 @@ fun NavGraphBuilder.timetableScreen(
 	featureRoutes: @Composable FeatureRoute.() -> List<FeatureRouteItem>,
 	userListDestination: NavGraphBuilder.() -> Unit,
 	periodDetailsDestination: NavGraphBuilder.() -> Unit,
+	useExternalDock: Boolean = false,
+	onRegisterReselectAction: ((() -> Unit)?) -> Unit = {},
 ) {
 	navigation<TimetableBaseRoute>(startDestination = TimetableRoute()) {
 		composable<TimetableRoute>(
@@ -134,7 +136,9 @@ fun NavGraphBuilder.timetableScreen(
 				onElementClick = onElementClick,
 				onPeriodDetails = onPeriodDetails,
 				sharedTransitionScope = sharedTransitionScope,
-				animatedVisibilityScope = this
+				animatedVisibilityScope = this,
+				useExternalDock = useExternalDock,
+				onRegisterReselectAction = onRegisterReselectAction,
 			)
 		}
 

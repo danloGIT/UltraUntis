@@ -54,12 +54,16 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.GraphicsLayerScope
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onSizeChanged
@@ -74,6 +78,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
@@ -250,6 +255,11 @@ fun UltraOverlayHost(
 	modifier: Modifier = Modifier,
 	content: @Composable () -> Unit,
 ) {
+	val existingHost = LocalUltraOverlayHost.current
+	if (existingHost != null) {
+		content()
+		return
+	}
 	val controller = remember { UltraOverlayController() }
 	CompositionLocalProvider(LocalUltraOverlayHost provides controller) {
 		Box(modifier = modifier.fillMaxSize()) {
@@ -427,8 +437,9 @@ fun UltraDialog(
 							refractionAmount = 26.dp,
 							chromaticAberration = true,
 							isOverlay = true,
-							reactive = false,
-							reactiveStrength = 0f,
+							reactive = true,
+							reactiveStrength = 0.65f,
+							allowTilt = false,
 							exportedBackdrop = surfaceBackdrop,
 							fallbackColor = UltraPalette.card(isDark).copy(alpha = 0.96f),
 						)
@@ -532,8 +543,9 @@ fun UltraBottomSheet(
 	allowDismiss: Boolean = true,
 	showEdgeBlur: Boolean = false,
 	useGlass: Boolean = true,
-	reactiveGlass: Boolean = false,
+	reactiveGlass: Boolean = true,
 	edgeToEdge: Boolean = false,
+	footer: (@Composable () -> Unit)? = null,
 	content: @Composable () -> Unit,
 ) {
 	val overlayHost = LocalUltraOverlayHost.current
@@ -604,11 +616,96 @@ fun UltraBottomSheet(
 	val scrimColor = Color.Black.copy(alpha = if (isDark && isOled) 0.68f else if (isDark) 0.54f else 0.32f)
 	val maxSheetHeight = (LocalConfiguration.current.screenHeightDp.dp * if (edgeToEdge) 0.90f else 0.86f).coerceAtLeast(240.dp)
 	val density = LocalDensity.current
-	val dismissThresholdPx = with(density) { 96.dp.toPx() }
+	val dismissThresholdPx = with(density) { 56.dp.toPx() }
+	val flickMinOffsetPx = with(density) { 24.dp.toPx() }
+	val flingMinOffsetPx = with(density) { 16.dp.toPx() }
 	val performHaptic = rememberUltraHaptics()
 	val scope = rememberCoroutineScope()
 	val dragOffset = remember { Animatable(0f) }
 	var crossedDismissThreshold by remember { mutableStateOf(false) }
+
+	val sheetDragDismissModifier = if (allowDismiss) {
+		Modifier.pointerInput(dismissThresholdPx, flickMinOffsetPx, speedScale) {
+			var lastDelta = 0f
+			detectVerticalDragGestures(
+				onDragStart = { lastDelta = 0f },
+				onVerticalDrag = { _, delta ->
+					lastDelta = delta
+					scope.launch {
+						val next = (dragOffset.value + delta).coerceAtLeast(0f)
+						val nowCrossed = next >= dismissThresholdPx
+						if (nowCrossed != crossedDismissThreshold) {
+							crossedDismissThreshold = nowCrossed
+							performHaptic(UltraHaptic.Tick)
+						}
+						dragOffset.snapTo(next)
+					}
+				},
+				onDragEnd = {
+					scope.launch {
+						if (dragOffset.value >= dismissThresholdPx || (dragOffset.value >= flickMinOffsetPx && lastDelta > 12f)) {
+							onDismissRequest?.invoke()
+						} else {
+							dragOffset.animateTo(0f, ultraNoBounceSpring(baseStiffness = 460f, speedScale = speedScale))
+						}
+					}
+				},
+				onDragCancel = {
+					scope.launch {
+						dragOffset.animateTo(0f, ultraNoBounceSpring(baseStiffness = 460f, speedScale = speedScale))
+					}
+				},
+			)
+		}
+	} else {
+		Modifier
+	}
+
+	val sheetNestedScroll = remember(allowDismiss, dismissThresholdPx, flingMinOffsetPx, speedScale) {
+		object : NestedScrollConnection {
+			override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
+				if (!allowDismiss) return Offset.Zero
+				if (dragOffset.value > 0f && available.y < 0f) {
+					val consumedY = maxOf(available.y, -dragOffset.value)
+					scope.launch {
+						val next = (dragOffset.value + consumedY).coerceAtLeast(0f)
+						val nowCrossed = next >= dismissThresholdPx
+						if (nowCrossed != crossedDismissThreshold) {
+							crossedDismissThreshold = nowCrossed
+							performHaptic(UltraHaptic.Tick)
+						}
+						dragOffset.snapTo(next)
+					}
+					return Offset(0f, consumedY)
+				}
+				return Offset.Zero
+			}
+
+			override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
+				if (!allowDismiss || source != NestedScrollSource.UserInput || available.y <= 0f) return Offset.Zero
+				scope.launch {
+					val next = (dragOffset.value + available.y).coerceAtLeast(0f)
+					val nowCrossed = next >= dismissThresholdPx
+					if (nowCrossed != crossedDismissThreshold) {
+						crossedDismissThreshold = nowCrossed
+						performHaptic(UltraHaptic.Tick)
+					}
+					dragOffset.snapTo(next)
+				}
+				return Offset(0f, available.y)
+			}
+
+			override suspend fun onPreFling(available: Velocity): Velocity {
+				if (!allowDismiss || dragOffset.value <= 0f) return Velocity.Zero
+				if (dragOffset.value >= dismissThresholdPx || (available.y > 520f && dragOffset.value > flingMinOffsetPx)) {
+					onDismissRequest?.invoke()
+				} else {
+					dragOffset.animateTo(0f, ultraNoBounceSpring(baseStiffness = 460f, speedScale = speedScale))
+				}
+				return available
+			}
+		}
+	}
 
 	LaunchedEffect(show) {
 		if (show) {
@@ -672,6 +769,7 @@ fun UltraBottomSheet(
 				Column(
 					modifier = modifier
 						.offset { IntOffset(0, dragOffset.value.roundToInt().coerceAtLeast(0)) }
+						.then(if (allowDismiss) Modifier.nestedScroll(sheetNestedScroll) else Modifier)
 						.then(if (edgeToEdge) Modifier else Modifier.widthIn(max = 560.dp))
 						.fillMaxWidth()
 						.heightIn(max = maxSheetHeight)
@@ -688,7 +786,8 @@ fun UltraBottomSheet(
 										chromaticAberration = true,
 										isOverlay = true,
 										reactive = reactiveGlass,
-										reactiveStrength = 0.55f,
+										reactiveStrength = 0.72f,
+										allowTilt = false,
 										exportedBackdrop = surfaceBackdrop,
 										fallbackColor = UltraPalette.card(isDark).copy(alpha = 0.96f),
 									)
@@ -727,41 +826,7 @@ fun UltraBottomSheet(
 						horizontalAlignment = Alignment.CenterHorizontally,
 						modifier = Modifier
 							.fillMaxWidth()
-							.then(
-								if (allowDismiss) {
-									Modifier.pointerInput(Unit) {
-										detectVerticalDragGestures(
-											onVerticalDrag = { _, delta ->
-												scope.launch {
-													val next = (dragOffset.value + delta).coerceAtLeast(0f)
-													val nowCrossed = next >= dismissThresholdPx
-													if (nowCrossed != crossedDismissThreshold) {
-														crossedDismissThreshold = nowCrossed
-														performHaptic(UltraHaptic.Tick)
-													}
-													dragOffset.snapTo(next)
-												}
-											},
-											onDragEnd = {
-												scope.launch {
-													if (dragOffset.value >= dismissThresholdPx) {
-														onDismissRequest?.invoke()
-													} else {
-														dragOffset.animateTo(0f, ultraNoBounceSpring(baseStiffness = 460f, speedScale = speedScale))
-													}
-												}
-											},
-											onDragCancel = {
-												scope.launch {
-													dragOffset.animateTo(0f, ultraNoBounceSpring(baseStiffness = 460f, speedScale = speedScale))
-												}
-											},
-										)
-									}
-								} else {
-									Modifier
-								}
-							)
+							.then(sheetDragDismissModifier)
 							.padding(top = handleTopPad)
 					) {
 						Box(
@@ -812,6 +877,7 @@ fun UltraBottomSheet(
 						.fillMaxWidth()
 						.weight(1f, fill = false)
 						.padding(horizontal = insideMargin.width)
+					val contentBottomPad = if (footer != null) 2.dp else bottomCurveClearance
 					CompositionLocalProvider(
 						LocalContentColor provides UltraPalette.textPrimary(isDark),
 						LocalInGlassOverlay provides effectiveGlass,
@@ -827,17 +893,34 @@ fun UltraBottomSheet(
 								Box(
 									modifier = Modifier
 										.fillMaxWidth()
-										.padding(top = 2.dp, bottom = bottomCurveClearance)
+										.padding(top = 2.dp, bottom = contentBottomPad)
 								) {
 									content()
 								}
 							}
 						} else {
 							Box(
-								modifier = contentWrapperModifier.padding(top = 2.dp, bottom = bottomCurveClearance)
+								modifier = contentWrapperModifier.padding(top = 2.dp, bottom = contentBottomPad)
 							) {
 								content()
 							}
+						}
+
+						if (footer != null) {
+							Box(
+								modifier = Modifier
+									.fillMaxWidth()
+									.then(sheetDragDismissModifier)
+							) {
+								footer()
+							}
+						} else if (allowDismiss) {
+							Box(
+								modifier = Modifier
+									.fillMaxWidth()
+									.height(24.dp)
+									.then(sheetDragDismissModifier)
+							)
 						}
 					}
 				}

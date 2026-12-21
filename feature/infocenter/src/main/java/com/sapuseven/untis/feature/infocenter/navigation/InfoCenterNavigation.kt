@@ -13,13 +13,16 @@ import androidx.navigation.compose.composable
 import com.sapuseven.untis.core.domain.navigation.FeatureRoute
 import com.sapuseven.untis.core.domain.navigation.FeatureRouteDsl
 import com.sapuseven.untis.core.domain.navigation.FeatureRouteItem
+import com.sapuseven.untis.core.ui.common.UltraDockItem
 import com.sapuseven.untis.feature.infocenter.InfoCenterScreen
 import com.sapuseven.untis.feature.infocenter.InfoCenterViewModel
+import com.sapuseven.untis.feature.infocenter.LocalInfoCenterContentPadding
 import com.sapuseven.untis.feature.infocenter.R
 import com.sapuseven.untis.feature.infocenter.pages.InfoCenterAbsences
 import com.sapuseven.untis.feature.infocenter.pages.InfoCenterEvents
 import com.sapuseven.untis.feature.infocenter.pages.messages.InfoCenterMessages
 import com.sapuseven.untis.feature.infocenter.pages.InfoCenterOfficeHours
+import com.sapuseven.untis.feature.roomfinder.RoomFinderEmbeddedContent
 import kotlinx.serialization.Serializable
 
 @Serializable
@@ -29,6 +32,9 @@ data object InfoCenterRoute {
 
 	@Serializable
 	data object Events
+
+	@Serializable
+	data object FreeRooms
 
 	@Serializable
 	data object Absences
@@ -44,6 +50,10 @@ fun NavController.navigateToInfoCenterMessages(
 fun NavController.navigateToInfoCenterEvents(
 	navOptions: NavOptionsBuilder.() -> Unit = {}
 ) = navigateToInfoCenterPage(InfoCenterRoute.Events, navOptions)
+
+fun NavController.navigateToInfoCenterFreeRooms(
+	navOptions: NavOptionsBuilder.() -> Unit = {}
+) = navigateToInfoCenterPage(InfoCenterRoute.FreeRooms, navOptions)
 
 fun NavController.navigateToInfoCenterAbsences(
 	navOptions: NavOptionsBuilder.() -> Unit = {}
@@ -73,20 +83,33 @@ private fun <T : Any> NavController.navigateToInfoCenterPage(
 
 fun NavGraphBuilder.infoCenterScreen(
 	navController: NavHostController,
+	onBackClick: () -> Unit = { navController.popBackStack() },
+	onRoomClick: (id: Long) -> Unit = {},
+	useExternalDock: Boolean = false,
+	onDockTabsChanged: (items: List<UltraDockItem>, selectedIndex: Int, onSelect: (Int) -> Unit) -> Unit = { _, _, _ -> },
 ) {
 	composable<InfoCenterRoute> {
 		val vm = hiltViewModel<InfoCenterViewModel>()
 		InfoCenterScreen(
 			viewModel = vm,
-			onBackClick = navController::popBackStack
+			onBackClick = onBackClick,
+			onRoomClick = onRoomClick,
+			useExternalDock = useExternalDock,
+			onDockTabsChanged = onDockTabsChanged,
 		)
 	}
 }
 
-internal fun NavGraphBuilder.infoCenterPages(sharedViewModel: InfoCenterViewModel? = null) {
+internal fun NavGraphBuilder.infoCenterPages(
+	sharedViewModel: InfoCenterViewModel? = null,
+	onRoomClick: (id: Long) -> Unit = {},
+	showFreeRoomsPicker: Boolean = false,
+	onShowFreeRoomsPickerChange: (Boolean) -> Unit = {},
+) {
 	val pages = listOf(
 		InfoCenterRoute.Messages,
 		InfoCenterRoute.Events,
+		InfoCenterRoute.FreeRooms,
 		InfoCenterRoute.Absences,
 		InfoCenterRoute.OfficeHours
 	).map { it::class.qualifiedName }
@@ -123,6 +146,19 @@ internal fun NavGraphBuilder.infoCenterPages(sharedViewModel: InfoCenterViewMode
 			onToggleCustomHomework = viewModel::toggleCustomHomework,
 			onDeleteCustomHomework = viewModel::deleteCustomHomework,
 			onRetry = viewModel::refreshAll,
+		)
+	}
+
+	composable<InfoCenterRoute.FreeRooms>(
+		enterTransition = { slideIntoContainer(slideDirection()) },
+		exitTransition = { slideOutOfContainer(slideDirection()) },
+	) {
+		val contentPadding = LocalInfoCenterContentPadding.current
+		RoomFinderEmbeddedContent(
+			contentPadding = contentPadding,
+			showElementPicker = showFreeRoomsPicker,
+			onShowElementPickerChange = onShowFreeRoomsPickerChange,
+			onRoomClick = onRoomClick,
 		)
 	}
 

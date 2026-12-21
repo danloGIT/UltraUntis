@@ -7,6 +7,7 @@ import com.sapuseven.untis.core.data.service.config.AuthHttpClientConfig
 import com.sapuseven.untis.core.domain.auth.TokenProvider
 import com.sapuseven.untis.core.domain.util.runSuspendCatching
 import com.sapuseven.untis.core.model.messages.DirectMessage
+import com.sapuseven.untis.core.model.messages.MessageRecipientOption
 import com.sapuseven.untis.core.model.messages.OutgoingAttachment
 import com.sapuseven.untis.core.model.timetable.Attachment
 import com.sapuseven.untis.core.model.user.User
@@ -29,9 +30,16 @@ import io.ktor.http.contentType
 import io.ktor.http.isSuccess
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.longOrNull
 import java.io.File
 import java.net.URI
 import java.net.URLDecoder
+import java.net.URLEncoder
 import java.nio.charset.StandardCharsets
 import java.util.concurrent.ConcurrentHashMap
 import javax.inject.Inject
@@ -49,6 +57,13 @@ class MessagesWriteClient @Inject constructor(
 	private val json: Json,
 ) {
 	private val clients = ConcurrentHashMap<Long, HttpClient>()
+	private val noRedirectClients = ConcurrentHashMap<Long, HttpClient>()
+	private val externalDownloadClient by lazy {
+		HttpClient(engineFactory.create()) {
+			followRedirects = true
+			expectSuccess = false
+		}
+	}
 
 	private fun clientFor(user: User): HttpClient = clients.getOrPut(user.id) {
 		HttpClient(engineFactory.create()) {
@@ -60,8 +75,19 @@ class MessagesWriteClient @Inject constructor(
 		}
 	}
 
+	private fun noRedirectClientFor(user: User): HttpClient = noRedirectClients.getOrPut(user.id) {
+		HttpClient(engineFactory.create()) {
+			authConfig.apply(this) { forceRefresh ->
+				tokenProvider.getValidToken(user, forceRefresh)
+			}
+			followRedirects = false
+			expectSuccess = false
+		}
+	}
+
 	private fun invalidateClient(userId: Long) {
 		clients.remove(userId)
+		noRedirectClients.remove(userId)
 	}
 
 	private suspend fun executeWithAuthRetry(
@@ -73,6 +99,108 @@ class MessagesWriteClient @Inject constructor(
 		tokenProvider.invalidateToken(user.id)
 		invalidateClient(user.id)
 		return block(clientFor(user))
+	}
+
+	private suspend fun executeNoRedirectWithAuthRetry(
+		user: User,
+		block: suspend (HttpClient) -> HttpResponse,
+	): HttpResponse {
+		val first = block(noRedirectClientFor(user))
+		if (first.status != HttpStatusCode.Unauthorized) return first
+		tokenProvider.invalidateToken(user.id)
+		invalidateClient(user.id)
+		return block(noRedirectClientFor(user))
+	}
+
+	/**
+	 * Fetches message recipients using tolerant raw JSON parsing so unknown WebUntis role/group
+	 * enum values (STUDENTS, PARENTS, LEGAL_GUARDIANS, CLASS, etc.) never fail deserialization.
+	 */
+	suspend fun fetchRecipients(
+		user: User,
+		searchText: String? = null,
+	): List<MessageRecipientOption> {
+		val baseUrl = restBaseUrl(user)
+		val urls = buildList {
+			val q = searchText?.trim()?.takeIf { it.isNotEmpty() }
+			if (q != null) {
+				val encoded = URLEncoder.encode(q, StandardCharsets.UTF_8.name())
+				add("$baseUrl/view/v1/messages/recipients/search?searchText=$encoded")
+			}
+			add("$baseUrl/view/v1/messages/recipients/static/persons")
+			if (q == null) {
+				add("$baseUrl/view/v1/messages/recipients/search?searchText=")
+				add("$baseUrl/view/v1/messages/recipients")
+			}
+		}.distinct()
+
+		val seenIds = HashSet<Long>()
+		val collected = ArrayList<MessageRecipientOption>()
+
+		for (url in urls) {
+			val response = runCatching {
+				executeWithAuthRetry(user) { client -> client.get(url) }
+			}.getOrNull() ?: continue
+			if (!response.status.isSuccess()) continue
+			val rawBody = runCatching { response.bodyAsText().trim() }.getOrNull().orEmpty()
+			if (rawBody.isBlank()) continue
+			val root = runCatching { json.parseToJsonElement(rawBody) }.getOrNull() ?: continue
+			extractRecipientsRecursive(root, defaultType = "PERSON", seenIds = seenIds, out = collected)
+			if (collected.isNotEmpty()) break
+		}
+
+		return collected.sortedBy { it.displayName.lowercase() }
+	}
+
+	private fun extractRecipientsRecursive(
+		element: JsonElement,
+		defaultType: String,
+		seenIds: MutableSet<Long>,
+		out: MutableList<MessageRecipientOption>,
+	) {
+		when (element) {
+			is JsonArray -> element.forEach { child ->
+				extractRecipientsRecursive(child, defaultType, seenIds, out)
+			}
+			is JsonObject -> {
+				val groupType = element["type"]?.jsonPrimitive?.contentOrNull?.takeIf { it.isNotBlank() } ?: defaultType
+				val nestedKeys = listOf("persons", "recipients", "personGroups", "groups", "groupRecipients", "items")
+				var hadNestedList = false
+				for (key in nestedKeys) {
+					val nested = element[key]
+					if (nested is JsonArray) {
+						hadNestedList = true
+						extractRecipientsRecursive(nested, groupType, seenIds, out)
+					}
+				}
+				val candidateId = element["userId"]?.jsonPrimitive?.longOrNull
+					?: element["personId"]?.jsonPrimitive?.longOrNull
+					?: element["id"]?.jsonPrimitive?.longOrNull
+				val displayName = element["displayName"]?.jsonPrimitive?.contentOrNull?.takeIf { it.isNotBlank() }
+					?: run {
+						val first = element["firstName"]?.jsonPrimitive?.contentOrNull.orEmpty().trim()
+						val last = element["lastName"]?.jsonPrimitive?.contentOrNull.orEmpty().trim()
+						"$first $last".trim().takeIf { it.isNotEmpty() }
+					}
+					?: element["name"]?.jsonPrimitive?.contentOrNull?.takeIf { it.isNotBlank() }
+				if (candidateId != null && candidateId > 0L && displayName != null && (!hadNestedList || element["userId"] != null || element["personId"] != null)) {
+					if (seenIds.add(candidateId)) {
+						val role = element["role"]?.jsonPrimitive?.contentOrNull?.takeIf { it.isNotBlank() }
+						val subtitle = element["subtitle"]?.jsonPrimitive?.contentOrNull?.takeIf { it.isNotBlank() }
+							?: element["className"]?.jsonPrimitive?.contentOrNull?.takeIf { it.isNotBlank() }
+						val avatar = element["imageUrl"]?.jsonPrimitive?.contentOrNull?.takeIf { it.isNotBlank() }
+						out += MessageRecipientOption(
+							id = candidateId,
+							displayName = displayName,
+							type = role ?: groupType,
+							subtitle = subtitle,
+							avatarUrl = avatar,
+						)
+					}
+				}
+			}
+			else -> Unit
+		}
 	}
 
 	private fun restBaseUrl(user: User): String = user.school.api.rest.trimEnd('/')
@@ -223,30 +351,28 @@ class MessagesWriteClient @Inject constructor(
 		var lastErrorResponse: HttpResponse? = null
 
 		for ((index, candidateUrl) in candidates.withIndex()) {
-			val response = executeWithAuthRetry(user) { client ->
-				client.get(candidateUrl)
-			}
+			val response = followAttachmentRequest(user, candidateUrl, baseUrl)
 			if (response.status.isSuccess()) {
-				val bytes = response.readRawBytes()
-				val headerFileName = extractFilenameFromContentDisposition(
-					response.headers[HttpHeaders.ContentDisposition]
-				)
-				val safeFileName = sanitizeFileName(headerFileName ?: attachment.name)
-				if (!destinationDir.exists()) {
-					destinationDir.mkdirs()
+				val contentType = response.contentType()
+				if (contentType?.match(ContentType.Application.Json) == true) {
+					val bodyText = runCatching { response.bodyAsText().trim() }.getOrDefault("")
+					val redirectUrl = extractDownloadUrlFromJson(bodyText, baseUrl)
+					if (redirectUrl != null) {
+						val fileResp = fetchResolvedDownloadUrl(user, redirectUrl, baseUrl)
+						if (fileResp.status.isSuccess()) {
+							return@runSuspendCatching writeAttachmentResponseToFile(fileResp, attachment, destinationDir)
+						}
+						lastErrorResponse = fileResp
+						continue
+					}
 				}
-				val targetFile = File(destinationDir, "${attachment.id.toULong()}_$safeFileName")
-				val tempFile = File(destinationDir, "${attachment.id.toULong()}_${safeFileName}.tmp")
-				tempFile.writeBytes(bytes)
-				if (!tempFile.renameTo(targetFile)) {
-					targetFile.writeBytes(bytes)
-					tempFile.delete()
-				}
-				return@runSuspendCatching targetFile
+				return@runSuspendCatching writeAttachmentResponseToFile(response, attachment, destinationDir)
 			}
 			lastErrorResponse = response
 			val hasMore = index < candidates.lastIndex
-			val canRetryAlternateRoute = response.status == HttpStatusCode.NotFound ||
+			val canRetryAlternateRoute = response.status == HttpStatusCode.BadRequest ||
+				response.status == HttpStatusCode.Forbidden ||
+				response.status == HttpStatusCode.NotFound ||
 				response.status == HttpStatusCode.MethodNotAllowed
 			if (!hasMore || !canRetryAlternateRoute) {
 				break
@@ -255,6 +381,79 @@ class MessagesWriteClient @Inject constructor(
 
 		val errResp = lastErrorResponse ?: throw IllegalStateException("Download failed")
 		throw IllegalStateException(extractErrorMessage(errResp))
+	}
+
+	private suspend fun followAttachmentRequest(
+		user: User,
+		startUrl: String,
+		baseUrl: String,
+	): HttpResponse {
+		val baseHost = runCatching { URI(baseUrl).host?.lowercase() }.getOrNull()
+		var currentUrl = startUrl
+		var currentResponse = executeNoRedirectWithAuthRetry(user) { client -> client.get(currentUrl) }
+		repeat(5) {
+			val code = currentResponse.status.value
+			if (code !in setOf(301, 302, 303, 307, 308)) return currentResponse
+			val location = currentResponse.headers[HttpHeaders.Location]?.trim()?.takeIf { it.isNotEmpty() }
+				?: return currentResponse
+			val nextUrl = resolveUrlAgainstRestBase(location, currentUrl)
+			currentUrl = nextUrl
+			val nextHost = runCatching { URI(nextUrl).host?.lowercase() }.getOrNull()
+			currentResponse = if (baseHost != null && nextHost != null && baseHost == nextHost) {
+				executeNoRedirectWithAuthRetry(user) { client -> client.get(nextUrl) }
+			} else {
+				// Strip Authorization header when redirecting to external storage (e.g. S3/Azure presigned URLs)
+				externalDownloadClient.get(nextUrl)
+			}
+		}
+		return currentResponse
+	}
+
+	private suspend fun fetchResolvedDownloadUrl(
+		user: User,
+		url: String,
+		baseUrl: String,
+	): HttpResponse {
+		val baseHost = runCatching { URI(baseUrl).host?.lowercase() }.getOrNull()
+		val targetHost = runCatching { URI(url).host?.lowercase() }.getOrNull()
+		return if (baseHost != null && targetHost != null && baseHost == targetHost) {
+			followAttachmentRequest(user, url, baseUrl)
+		} else {
+			externalDownloadClient.get(url)
+		}
+	}
+
+	private fun extractDownloadUrlFromJson(rawBody: String, baseUrl: String): String? {
+		if (rawBody.isBlank()) return null
+		val obj = runCatching { json.parseToJsonElement(rawBody) as? JsonObject }.getOrNull() ?: return null
+		val raw = obj["downloadUrl"]?.jsonPrimitive?.contentOrNull
+			?: obj["url"]?.jsonPrimitive?.contentOrNull
+			?: obj["presignedUrl"]?.jsonPrimitive?.contentOrNull
+			?: return null
+		return raw.trim().takeIf { it.isNotEmpty() }?.let { resolveUrlAgainstRestBase(it, baseUrl) }
+	}
+
+	private suspend fun writeAttachmentResponseToFile(
+		response: HttpResponse,
+		attachment: Attachment,
+		destinationDir: File,
+	): File {
+		val bytes = response.readRawBytes()
+		val headerFileName = extractFilenameFromContentDisposition(
+			response.headers[HttpHeaders.ContentDisposition]
+		)
+		val safeFileName = sanitizeFileName(headerFileName ?: attachment.name)
+		if (!destinationDir.exists()) {
+			destinationDir.mkdirs()
+		}
+		val targetFile = File(destinationDir, "${attachment.id.toULong()}_$safeFileName")
+		val tempFile = File(destinationDir, "${attachment.id.toULong()}_${safeFileName}.tmp")
+		tempFile.writeBytes(bytes)
+		if (!tempFile.renameTo(targetFile)) {
+			targetFile.writeBytes(bytes)
+			tempFile.delete()
+		}
+		return targetFile
 	}
 
 	private suspend fun postMultipartMessage(
@@ -348,6 +547,8 @@ class MessagesWriteClient @Inject constructor(
 				add("$baseUrl/view/v1/messages/$msgId/attachment/$storageId")
 				add("$baseUrl/view/v1/messages/$msgId/attachments/$storageId")
 				add("$baseUrl/view/v1/messages/attachments/$storageId")
+				add("$baseUrl/view/v1/messages/storage/$storageId")
+				add("$baseUrl/view/v1/storage/$storageId")
 			}
 			if (msgId != null && attachment.attachmentType == "BLOB_ATTACHMENT") {
 				add("$baseUrl/view/v1/messages/$msgId/attachment/blob")

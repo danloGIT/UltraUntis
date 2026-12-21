@@ -35,6 +35,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
@@ -72,7 +73,9 @@ class InfoCenterViewModel @Inject constructor(
 	private val zone: TimeZone = TimeZone.currentSystemDefault(),
 ) : ViewModel() {
 	private val activeUser = userRepository.observeActiveUser()
-		.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+		.stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
+	private suspend fun requireActiveUser() = activeUser.value ?: currentUser.filterNotNull().first()
 
 	private val currentUser = userRepository.observeActiveUser()
 
@@ -127,12 +130,24 @@ class InfoCenterViewModel @Inject constructor(
 		if (folder == MessageFolder.SENT) {
 			getDirectMessages.sent(user, forceRefresh = force)
 				.keepLastSuccessWithError()
-				.map { (sent, err) ->
-					MessagesUiState.Success(
-						errors = listOfNotNull(err),
-						messages = sent?.getOrDefault(emptyList()).orEmpty().map(Message::Direct),
-						folder = MessageFolder.SENT,
-					)
+				.map<Pair<Result<List<com.sapuseven.untis.core.model.messages.DirectMessage>>?, Throwable?>, Pair<Result<List<com.sapuseven.untis.core.model.messages.DirectMessage>>?, Throwable?>?> { it }
+				.onStart { emit(null) }
+				.map { sent ->
+					if (sent == null) {
+						MessagesUiState.Success(
+							errors = emptyList(),
+							messages = emptyList(),
+							folder = MessageFolder.SENT,
+							isLoading = true,
+						)
+					} else {
+						MessagesUiState.Success(
+							errors = listOfNotNull(sent.second),
+							messages = sent.first?.getOrDefault(emptyList()).orEmpty().map(Message::Direct).distinctBy { it.id },
+							folder = MessageFolder.SENT,
+							isLoading = false,
+						)
+					}
 				}
 		} else {
 			combine(
@@ -150,8 +165,9 @@ class InfoCenterViewModel @Inject constructor(
 				} else {
 					MessagesUiState.Success(
 						errors = listOfNotNull(day?.second, direct?.second),
-						messages = day?.first?.getOrDefault(emptyList()).orEmpty().map(Message::Day) +
-							direct?.first?.getOrDefault(emptyList()).orEmpty().map(Message::Direct),
+						messages = (day?.first?.getOrDefault(emptyList()).orEmpty().map(Message::Day) +
+							direct?.first?.getOrDefault(emptyList()).orEmpty().map(Message::Direct))
+							.distinctBy { it.id },
 						folder = MessageFolder.INBOX,
 					)
 				}
@@ -337,7 +353,7 @@ class InfoCenterViewModel @Inject constructor(
 	}
 
 	fun loadComposerMetadata() = viewModelScope.launch {
-		val user = activeUser.value ?: return@launch
+		val user = requireActiveUser()
 		if (user.isAnonymous) {
 			_permissions.value = MessagingPermissions(canSend = false)
 			_recipients.value = emptyList()
@@ -347,7 +363,22 @@ class InfoCenterViewModel @Inject constructor(
 		_sendMessageError.value = null
 		runCatching {
 			val perms = directMessageRepository.getPermissions(user)
-			val list = directMessageRepository.getRecipients(user)
+			var list = directMessageRepository.getRecipients(user)
+			if (list.isEmpty()) {
+				val existingMsgs = (messagesState.value as? MessagesUiState.Success)?.messages.orEmpty()
+				val seen = HashSet<Long>()
+				list = existingMsgs.mapNotNull { msg ->
+					val sender = (msg as? Message.Direct)?.sender ?: return@mapNotNull null
+					val senderName = sender.name?.takeIf { it.isNotBlank() } ?: return@mapNotNull null
+					if (sender.id <= 0L || !seen.add(sender.id)) return@mapNotNull null
+					MessageRecipientOption(
+						id = sender.id,
+						displayName = senderName,
+						type = "PERSON",
+						avatarUrl = sender.avatarUrl,
+					)
+				}.sortedBy { it.displayName.lowercase() }
+			}
 			_permissions.value = perms.copy(canSend = perms.canSend || list.isNotEmpty())
 			_recipients.value = list
 		}
@@ -363,7 +394,7 @@ class InfoCenterViewModel @Inject constructor(
 	}
 
 	private fun loadPermissionsIfNeeded() = viewModelScope.launch {
-		val user = activeUser.value ?: return@launch
+		val user = requireActiveUser()
 		if (user.isAnonymous) return@launch
 		if (_permissions.value.maxFileSizeBytes != null && _permissions.value.maxFileCount != null) return@launch
 		runCatching { directMessageRepository.getPermissions(user) }
@@ -375,7 +406,7 @@ class InfoCenterViewModel @Inject constructor(
 		attachmentKey: String,
 		onDownloaded: (File) -> Unit,
 	) = viewModelScope.launch {
-		val user = activeUser.value ?: return@launch
+		val user = requireActiveUser()
 		_downloadingAttachmentKey.value = attachmentKey
 		_attachmentError.value = null
 		try {
@@ -400,7 +431,7 @@ class InfoCenterViewModel @Inject constructor(
 		attachments: List<OutgoingAttachment> = emptyList(),
 		onSuccess: () -> Unit = {},
 	) = viewModelScope.launch {
-		val user = activeUser.value ?: return@launch
+		val user = requireActiveUser()
 		_isSendingMessage.value = true
 		_sendMessageError.value = null
 		val result = directMessageRepository.sendMessage(
@@ -429,7 +460,7 @@ class InfoCenterViewModel @Inject constructor(
 		attachments: List<OutgoingAttachment> = emptyList(),
 		onSuccess: () -> Unit = {},
 	) = viewModelScope.launch {
-		val user = activeUser.value ?: return@launch
+		val user = requireActiveUser()
 		_isSendingMessage.value = true
 		_sendMessageError.value = null
 		val result = directMessageRepository.replyToMessage(
@@ -452,7 +483,7 @@ class InfoCenterViewModel @Inject constructor(
 	}
 
 	fun deleteMessage(messageId: Long) = viewModelScope.launch {
-		val user = activeUser.value ?: return@launch
+		val user = requireActiveUser()
 		_isSendingMessage.value = true
 		_sendMessageError.value = null
 		val result = directMessageRepository.deleteMessage(user, messageId)
@@ -498,20 +529,20 @@ class InfoCenterViewModel @Inject constructor(
 	}
 
 	fun addCustomHomework(subject: Element?, endDate: LocalDate, text: String) = viewModelScope.launch {
-		val user = activeUser.value ?: return@launch
+		val user = requireActiveUser()
 		val today = clock.todayIn(zone)
 		customHomeworkRepository.addCustomHomework(user.id, subject, today, endDate, text)
 		runCatching { homeworkNotificationService.syncHomeworkRemindersForUser(user) }
 	}
 
 	fun toggleCustomHomework(homeworkId: Long, completed: Boolean) = viewModelScope.launch {
-		val user = activeUser.value ?: return@launch
+		val user = requireActiveUser()
 		customHomeworkRepository.setCompleted(user.id, homeworkId, completed)
 		runCatching { homeworkNotificationService.syncHomeworkRemindersForUser(user) }
 	}
 
 	fun deleteCustomHomework(homeworkId: Long) = viewModelScope.launch {
-		val user = activeUser.value ?: return@launch
+		val user = requireActiveUser()
 		customHomeworkRepository.deleteCustomHomework(user.id, homeworkId)
 		runCatching { homeworkNotificationService.syncHomeworkRemindersForUser(user) }
 	}

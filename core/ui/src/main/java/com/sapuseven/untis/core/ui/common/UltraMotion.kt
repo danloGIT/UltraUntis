@@ -35,8 +35,8 @@ fun <T> ultraSpring(
 fun <T> ultraPressSpring(
 	speedScale: Float = DEFAULT_ANIMATION_SPEED_SCALE,
 ): SpringSpec<T> = ultraSpring(
-	dampingRatio = 0.68f,
-	baseStiffness = 560f,
+	dampingRatio = 0.56f,
+	baseStiffness = 520f,
 	speedScale = speedScale,
 )
 

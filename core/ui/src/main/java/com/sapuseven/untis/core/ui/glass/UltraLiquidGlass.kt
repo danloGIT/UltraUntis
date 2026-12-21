@@ -122,6 +122,7 @@ fun Modifier.ultraLiquidGlass(
 	enableShadow: Boolean = true,
 	reactive: Boolean = true,
 	reactiveStrength: Float = 1f,
+	allowTilt: Boolean = false,
 	externalPullX: Float = 0f,
 	externalPullY: Float = 0f,
 	externalPress: Float = 0f,
@@ -224,7 +225,7 @@ fun Modifier.ultraLiquidGlass(
 						val h = sizePx.height.toFloat().coerceAtLeast(with(density) { 48.dp.toPx() })
 						val resistanceX = (w * 0.28f).coerceIn(with(density) { 30.dp.toPx() }, with(density) { 92.dp.toPx() })
 						val resistanceY = (h * 0.30f).coerceIn(with(density) { 26.dp.toPx() }, with(density) { 78.dp.toPx() })
-						val pressSpec = ultraSpring<Float>(dampingRatio = 0.66f, baseStiffness = 560f, speedScale = speedScale)
+						val pressSpec = ultraSpring<Float>(dampingRatio = 0.56f, baseStiffness = 500f, speedScale = speedScale)
 						val startPress = pressAmount
 						pressJob = scope.launch {
 							animate(
@@ -251,8 +252,8 @@ fun Modifier.ultraLiquidGlass(
 							val startPullX = pullX
 							val startPullY = pullY
 							val releaseStartPress = pressAmount
-							val releaseSpec = ultraSpring<Float>(dampingRatio = 0.60f, baseStiffness = 380f, speedScale = speedScale)
-							val pressReleaseSpec = ultraSpring<Float>(dampingRatio = 0.64f, baseStiffness = 430f, speedScale = speedScale)
+							val releaseSpec = ultraSpring<Float>(dampingRatio = 0.48f, baseStiffness = 340f, speedScale = speedScale)
+							val pressReleaseSpec = ultraSpring<Float>(dampingRatio = 0.56f, baseStiffness = 400f, speedScale = speedScale)
 							releaseJob = scope.launch {
 								coroutineScope {
 									launch {
@@ -286,16 +287,24 @@ fun Modifier.ultraLiquidGlass(
 				val pr = (pressAmount + extPressState.floatValue).coerceIn(0f, 1.2f)
 				val absX = abs(px)
 				val absY = abs(py)
-				val maxExpandPx = with(density) { 8.5.dp.toPx() }
-				val maxScaleDeltaX = if (size.width > 1f) (2f * maxExpandPx / size.width).coerceAtMost(0.085f) else 0.06f
-				val maxScaleDeltaY = if (size.height > 1f) (2f * maxExpandPx / size.height).coerceAtMost(0.085f) else 0.06f
-				val rawDeltaX = (0.018f * pr + 0.082f * absX - 0.036f * absY) * strength
-				val rawDeltaY = (0.014f * pr + 0.082f * absY - 0.036f * absX) * strength
+				val maxExpandPx = with(density) { 11.dp.toPx() }
+				val maxScaleDeltaX = if (size.width > 1f) (2f * maxExpandPx / size.width).coerceAtMost(0.105f) else 0.08f
+				val maxScaleDeltaY = if (size.height > 1f) (2f * maxExpandPx / size.height).coerceAtMost(0.105f) else 0.08f
+				val rawDeltaX = (0.022f * pr + 0.102f * absX - 0.048f * absY) * strength
+				val rawDeltaY = (0.018f * pr + 0.102f * absY - 0.048f * absX) * strength
 				transformOrigin = TransformOrigin.Center
-				scaleX = (1f + rawDeltaX.coerceIn(-0.048f, maxScaleDeltaX)).coerceIn(0.945f, 1.085f)
-				scaleY = (1f + rawDeltaY.coerceIn(-0.048f, maxScaleDeltaY)).coerceIn(0.945f, 1.085f)
-				translationX = 0f
-				translationY = 0f
+				scaleX = (1f + rawDeltaX.coerceIn(-0.06f, maxScaleDeltaX)).coerceIn(0.92f, 1.105f)
+				scaleY = (1f + rawDeltaY.coerceIn(-0.06f, maxScaleDeltaY)).coerceIn(0.92f, 1.105f)
+				translationX = (px * with(density) { 4.5.dp.toPx() } * strength).coerceIn(-16f, 16f)
+				translationY = (py * with(density) { 3.5.dp.toPx() } * strength).coerceIn(-12f, 12f)
+				if (allowTilt) {
+					cameraDistance = 12f * density.density
+					rotationY = (px * 7.5f * strength).coerceIn(-9f, 9f)
+					rotationX = (-py * 7.5f * strength).coerceIn(-9f, 9f)
+				} else {
+					rotationX = 0f
+					rotationY = 0f
+				}
 			}
 		} else {
 			null

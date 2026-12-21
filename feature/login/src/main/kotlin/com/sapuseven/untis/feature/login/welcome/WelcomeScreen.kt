@@ -349,7 +349,8 @@ fun WelcomeScreen(
 								.ultraLiquidGlass(
 									backdrop = backdrop,
 									shape = backShape,
-									reactive = false,
+									reactive = true,
+									allowTilt = true,
 									fallbackColor = UltraPalette.card(isDark),
 								)
 								.ultraButtonEdgeGlow(
@@ -566,7 +567,9 @@ private fun WelcomeVisualsPage(
 				.ultraLiquidGlass(
 					backdrop = backdrop,
 					shape = glassCardShape,
-					reactive = false,
+					reactive = true,
+					reactiveStrength = 0.70f,
+					allowTilt = false,
 					fallbackColor = UltraPalette.card(isDark),
 				)
 				.padding(16.dp)
@@ -669,7 +672,9 @@ private fun WelcomeNotificationsPage(
 				.ultraLiquidGlass(
 					backdrop = backdrop,
 					shape = glassCardShape,
-					reactive = false,
+					reactive = true,
+					reactiveStrength = 0.70f,
+					allowTilt = false,
 					fallbackColor = UltraPalette.card(isDark),
 				)
 				.padding(16.dp)
@@ -764,7 +769,9 @@ private fun WelcomeIdentityPage(
 				.ultraLiquidGlass(
 					backdrop = backdrop,
 					shape = glassCardShape,
-					reactive = false,
+					reactive = true,
+					reactiveStrength = 0.70f,
+					allowTilt = false,
 					fallbackColor = UltraPalette.card(isDark),
 				)
 				.padding(16.dp)

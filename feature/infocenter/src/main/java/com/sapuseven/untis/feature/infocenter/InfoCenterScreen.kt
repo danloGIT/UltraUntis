@@ -1,17 +1,15 @@
 package com.sapuseven.untis.feature.infocenter
 
+import androidx.activity.compose.BackHandler
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
-import androidx.compose.animation.slideInHorizontally
-import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
@@ -19,6 +17,7 @@ import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.displayCutout
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.navigationBars
@@ -26,14 +25,19 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.union
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -44,10 +48,9 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavHostController
-import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.rememberNavController
-import androidx.navigation.compose.currentBackStackEntryAsState
 import com.sapuseven.untis.core.ui.animation.fullscreenDialogAnimationEnter
 import com.sapuseven.untis.core.ui.animation.fullscreenDialogAnimationExit
 import com.sapuseven.untis.core.ui.common.LocalAnimationSpeedScale
@@ -57,19 +60,24 @@ import com.sapuseven.untis.core.ui.common.UltraGlassFloatingDock
 import com.sapuseven.untis.core.ui.common.UltraGlassIconButton
 import com.sapuseven.untis.core.ui.common.UltraGlassScaffold
 import com.sapuseven.untis.core.ui.common.UltraGlassTopAppBar
+import com.sapuseven.untis.core.ui.common.UltraHaptic
+import com.sapuseven.untis.core.ui.common.rememberUltraHaptics
 import com.sapuseven.untis.core.ui.common.ultraDuration
 import com.sapuseven.untis.core.ui.common.ultraSpring
 import com.sapuseven.untis.core.ui.functional.None
 import com.sapuseven.untis.core.ui.functional.bottomInsets
 import com.sapuseven.untis.feature.infocenter.navigation.InfoCenterRoute
-import com.sapuseven.untis.feature.infocenter.navigation.infoCenterPages
-import com.sapuseven.untis.feature.infocenter.navigation.navigateToInfoCenterAbsences
-import com.sapuseven.untis.feature.infocenter.navigation.navigateToInfoCenterEvents
-import com.sapuseven.untis.feature.infocenter.navigation.navigateToInfoCenterMessages
-import com.sapuseven.untis.feature.infocenter.navigation.navigateToInfoCenterOfficeHours
+import com.sapuseven.untis.feature.infocenter.pages.InfoCenterAbsences
+import com.sapuseven.untis.feature.infocenter.pages.InfoCenterEvents
+import com.sapuseven.untis.feature.infocenter.pages.InfoCenterOfficeHours
+import com.sapuseven.untis.feature.infocenter.pages.messages.InfoCenterMessages
+import com.sapuseven.untis.feature.infocenter.pages.messages.MessagesUiState
+import com.sapuseven.untis.feature.roomfinder.RoomFinderEmbeddedContent
+import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.ScrollBehavior
 import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.glass.Add
 import top.yukonga.miuix.kmp.icon.glass.Back
 import top.yukonga.miuix.kmp.icon.glass.Filter
 import top.yukonga.miuix.kmp.icon.glass.Refresh
@@ -83,68 +91,117 @@ private data class InfoCenterTab(
 	@DrawableRes val icon: Int,
 	@DrawableRes val iconActive: Int,
 	@StringRes val label: Int,
-	val navigate: () -> Unit,
 )
 
 @Composable
 fun InfoCenterScreen(
 	viewModel: InfoCenterViewModel = hiltViewModel(),
-	bottomNavController: NavHostController = rememberNavController(),
+	@Suppress("UNUSED_PARAMETER") bottomNavController: NavHostController = rememberNavController(),
 	onBackClick: () -> Unit,
+	onRoomClick: (id: Long) -> Unit = {},
+	useExternalDock: Boolean = false,
+	onDockTabsChanged: (items: List<UltraDockItem>, selectedIndex: Int, onSelect: (Int) -> Unit) -> Unit = { _, _, _ -> },
 ) {
 	var absenceFilterDialog by rememberSaveable { mutableStateOf(false) }
+	var showFreeRoomsPicker by rememberSaveable { mutableStateOf(false) }
+	val scope = rememberCoroutineScope()
+	val performHaptic = rememberUltraHaptics()
 
-	val currentRoute by bottomNavController.currentBackStackEntryAsState()
 	val showAbsences by viewModel.shouldShowAbsences.collectAsState()
 	val showOfficeHours by viewModel.shouldShowOfficeHours.collectAsState()
+	val messagesState by viewModel.messagesState.collectAsStateWithLifecycle()
+	val isViewingMessageDetails = messagesState is MessagesUiState.Details
 
-	fun <T : Any> isCurrentRoute(route: T) =
-		currentRoute?.destination?.route == route::class.qualifiedName
-
-	val tabs = buildList {
-		add(
-			InfoCenterTab(
-				route = InfoCenterRoute.Messages,
-				icon = R.drawable.feature_infocenter_messages,
-				iconActive = R.drawable.feature_infocenter_messages_active,
-				label = R.string.feature_infocenter_page_messagesofday,
-				navigate = bottomNavController::navigateToInfoCenterMessages
-			)
-		)
-		add(
-			InfoCenterTab(
-				route = InfoCenterRoute.Events,
-				icon = R.drawable.feature_infocenter_events,
-				iconActive = R.drawable.feature_infocenter_events_active,
-				label = R.string.feature_infocenter_page_events,
-				navigate = bottomNavController::navigateToInfoCenterEvents
-			)
-		)
-		if (showAbsences) {
+	val tabs = remember(showAbsences, showOfficeHours) {
+		buildList {
 			add(
 				InfoCenterTab(
-					route = InfoCenterRoute.Absences,
-					icon = R.drawable.feature_infocenter_absences,
-					iconActive = R.drawable.feature_infocenter_absences_active,
-					label = R.string.feature_infocenter_page_absences,
-					navigate = bottomNavController::navigateToInfoCenterAbsences
+					route = InfoCenterRoute.Messages,
+					icon = R.drawable.feature_infocenter_messages,
+					iconActive = R.drawable.feature_infocenter_messages_active,
+					label = R.string.feature_infocenter_page_messagesofday,
 				)
 			)
-		}
-		if (showOfficeHours) {
 			add(
 				InfoCenterTab(
-					route = InfoCenterRoute.OfficeHours,
-					icon = R.drawable.feature_infocenter_officehours,
-					iconActive = R.drawable.feature_infocenter_officehours_active,
-					label = R.string.feature_infocenter_page_officehours,
-					navigate = bottomNavController::navigateToInfoCenterOfficeHours
+					route = InfoCenterRoute.Events,
+					icon = R.drawable.feature_infocenter_events,
+					iconActive = R.drawable.feature_infocenter_events_active,
+					label = R.string.feature_infocenter_page_events,
 				)
 			)
+			add(
+				InfoCenterTab(
+					route = InfoCenterRoute.FreeRooms,
+					icon = com.sapuseven.untis.feature.roomfinder.R.drawable.feature_roomfinder_nav_icon,
+					iconActive = com.sapuseven.untis.feature.roomfinder.R.drawable.feature_roomfinder_nav_icon,
+					label = com.sapuseven.untis.feature.roomfinder.R.string.feature_roomfinder_title,
+				)
+			)
+			if (showAbsences) {
+				add(
+					InfoCenterTab(
+						route = InfoCenterRoute.Absences,
+						icon = R.drawable.feature_infocenter_absences,
+						iconActive = R.drawable.feature_infocenter_absences_active,
+						label = R.string.feature_infocenter_page_absences,
+					)
+				)
+			}
+			if (showOfficeHours) {
+				add(
+					InfoCenterTab(
+						route = InfoCenterRoute.OfficeHours,
+						icon = R.drawable.feature_infocenter_officehours,
+						iconActive = R.drawable.feature_infocenter_officehours_active,
+						label = R.string.feature_infocenter_page_officehours,
+					)
+				)
+			}
 		}
 	}
 
-	val selectedIndex = tabs.indexOfFirst { isCurrentRoute(it.route) }.coerceAtLeast(0)
+	val pagerState = rememberPagerState(initialPage = 0) { tabs.size }
+	val selectedIndex = pagerState.currentPage.coerceIn(0, (tabs.size - 1).coerceAtLeast(0))
+	val activeRoute = tabs.getOrNull(selectedIndex)?.route
+
+	var initialSettled by remember { mutableStateOf(true) }
+	LaunchedEffect(pagerState.settledPage) {
+		if (initialSettled) {
+			initialSettled = false
+		} else {
+			performHaptic(UltraHaptic.Tick)
+		}
+	}
+
+	BackHandler(enabled = !isViewingMessageDetails) {
+		onBackClick()
+	}
+
+	val dockItems = tabs.mapIndexed { idx, tab ->
+		val iconRes = if (idx == selectedIndex) tab.iconActive else tab.icon
+		val labelText = stringResource(tab.label)
+		UltraDockItem(
+			label = labelText,
+			icon = { tint ->
+				Icon(
+					painter = painterResource(id = iconRes),
+					contentDescription = labelText,
+					tint = tint,
+					modifier = Modifier.size(20.dp),
+				)
+			},
+		)
+	}
+	if (useExternalDock) {
+		SideEffect {
+			onDockTabsChanged(dockItems, selectedIndex) { idx ->
+				if (idx in tabs.indices) {
+					scope.launch { pagerState.animateScrollToPage(idx) }
+				}
+			}
+		}
+	}
 	val speedScale = LocalAnimationSpeedScale.current
 	val density = LocalDensity.current
 	val layoutDirection = LocalLayoutDirection.current
@@ -175,6 +232,21 @@ fun InfoCenterScreen(
 						}
 					},
 					actions = {
+						AnimatedVisibility(
+							visible = activeRoute == InfoCenterRoute.FreeRooms,
+							enter = fadeIn(tween(ultraDuration(200, speedScale))) +
+								scaleIn(ultraSpring(dampingRatio = 0.70f, baseStiffness = 450f, speedScale = speedScale), initialScale = 0.8f),
+							exit = fadeOut(tween(ultraDuration(140, speedScale))) +
+								scaleOut(tween(ultraDuration(140, speedScale)), targetScale = 0.8f),
+						) {
+							UltraGlassIconButton(onClick = { showFreeRoomsPicker = true }) {
+								Icon(
+									imageVector = MiuixIcons.Glass.Add,
+									contentDescription = stringResource(id = com.sapuseven.untis.core.ui.R.string.all_add),
+									tint = MiuixTheme.colorScheme.onSurface
+								)
+							}
+						}
 						UltraGlassIconButton(onClick = viewModel::refreshAll) {
 							Icon(
 								imageVector = MiuixIcons.Glass.Refresh,
@@ -183,7 +255,7 @@ fun InfoCenterScreen(
 							)
 						}
 						AnimatedVisibility(
-							visible = isCurrentRoute(InfoCenterRoute.Absences),
+							visible = activeRoute == InfoCenterRoute.Absences,
 							enter = fadeIn(tween(ultraDuration(200, speedScale))) +
 								scaleIn(ultraSpring(dampingRatio = 0.70f, baseStiffness = 450f, speedScale = speedScale), initialScale = 0.8f),
 							exit = fadeOut(tween(ultraDuration(140, speedScale))) +
@@ -202,36 +274,28 @@ fun InfoCenterScreen(
 			}
 		},
 		bottomBar = {
-			val dockItems = tabs.mapIndexed { idx, tab ->
-				val iconRes = if (idx == selectedIndex) tab.iconActive else tab.icon
-				val labelText = stringResource(tab.label)
-				UltraDockItem(
-					label = labelText,
-					icon = { tint ->
-						Icon(
-							painter = painterResource(id = iconRes),
-							contentDescription = labelText,
-							tint = tint,
-							modifier = Modifier.size(20.dp),
-						)
-					},
-				)
-			}
-			Box(
-				modifier = Modifier
-					.fillMaxWidth()
-					.onSizeChanged { bottomBarHeightPx = it.height }
-			) {
-				UltraGlassFloatingDock(
-					items = dockItems,
-					selectedIndex = selectedIndex,
-					onSelect = { idx -> tabs.getOrNull(idx)?.navigate?.invoke() },
-					backdrop = LocalBackdrop.current,
+			if (!useExternalDock) {
+				Box(
 					modifier = Modifier
 						.fillMaxWidth()
-						.bottomInsets()
-						.padding(horizontal = 16.dp, vertical = 12.dp),
-				)
+						.onSizeChanged { bottomBarHeightPx = it.height }
+				) {
+					UltraGlassFloatingDock(
+						items = dockItems,
+						selectedIndex = selectedIndex,
+						onSelect = { idx ->
+							if (idx in tabs.indices) {
+								scope.launch { pagerState.animateScrollToPage(idx) }
+							}
+						},
+						backdrop = LocalBackdrop.current,
+						dockGroupKey = "infocenter",
+						modifier = Modifier
+							.fillMaxWidth()
+							.bottomInsets()
+							.padding(horizontal = 16.dp, vertical = 12.dp),
+					)
+				}
 			}
 		},
 		contentWindowInsets = WindowInsets.None
@@ -248,37 +312,47 @@ fun InfoCenterScreen(
 			LocalInfoCenterContentPadding provides resolvedPadding,
 			LocalInfoCenterScrollBehavior provides null,
 		) {
-			NavHost(
-				navController = bottomNavController,
-				startDestination = InfoCenterRoute.Messages,
-				enterTransition = {
-					val forward = infoCenterRouteOrder(targetState.destination.route) >= infoCenterRouteOrder(initialState.destination.route)
-					val sign = if (forward) 1 else -1
-					fadeIn(tween(ultraDuration(230, speedScale), easing = FastOutSlowInEasing)) +
-						slideInHorizontally(tween(ultraDuration(260, speedScale), easing = FastOutSlowInEasing)) { sign * it / 6 } +
-						scaleIn(tween(ultraDuration(260, speedScale), easing = FastOutSlowInEasing), initialScale = 0.97f)
-				},
-				exitTransition = {
-					val forward = infoCenterRouteOrder(targetState.destination.route) >= infoCenterRouteOrder(initialState.destination.route)
-					val sign = if (forward) -1 else 1
-					fadeOut(tween(ultraDuration(170, speedScale), easing = FastOutSlowInEasing)) +
-						slideOutHorizontally(tween(ultraDuration(200, speedScale), easing = FastOutSlowInEasing)) { sign * it / 10 }
-				},
-				popEnterTransition = {
-					val forward = infoCenterRouteOrder(targetState.destination.route) >= infoCenterRouteOrder(initialState.destination.route)
-					val sign = if (forward) 1 else -1
-					fadeIn(tween(ultraDuration(230, speedScale), easing = FastOutSlowInEasing)) +
-						slideInHorizontally(tween(ultraDuration(260, speedScale), easing = FastOutSlowInEasing)) { sign * it / 6 } +
-						scaleIn(tween(ultraDuration(260, speedScale), easing = FastOutSlowInEasing), initialScale = 0.97f)
-				},
-				popExitTransition = {
-					val forward = infoCenterRouteOrder(targetState.destination.route) >= infoCenterRouteOrder(initialState.destination.route)
-					val sign = if (forward) -1 else 1
-					fadeOut(tween(ultraDuration(170, speedScale), easing = FastOutSlowInEasing)) +
-						slideOutHorizontally(tween(ultraDuration(200, speedScale), easing = FastOutSlowInEasing)) { sign * it / 10 }
-				},
-			) {
-				infoCenterPages(sharedViewModel = viewModel)
+			HorizontalPager(
+				state = pagerState,
+				beyondViewportPageCount = 1,
+				userScrollEnabled = !isViewingMessageDetails,
+				key = { page -> tabs[page].route::class.qualifiedName ?: page.toString() },
+				modifier = Modifier.fillMaxSize(),
+			) { page ->
+				when (tabs.getOrNull(page)?.route) {
+					InfoCenterRoute.Messages -> InfoCenterMessages(viewModel)
+					InfoCenterRoute.Events -> {
+						val state by viewModel.eventsState.collectAsStateWithLifecycle()
+						val subjects by viewModel.subjects.collectAsStateWithLifecycle()
+						val homeworkStats by viewModel.homeworkStats.collectAsStateWithLifecycle()
+						InfoCenterEvents(
+							uiState = state,
+							subjects = subjects,
+							homeworkStats = homeworkStats,
+							onAddCustomHomework = viewModel::addCustomHomework,
+							onToggleCustomHomework = viewModel::toggleCustomHomework,
+							onDeleteCustomHomework = viewModel::deleteCustomHomework,
+							onRetry = viewModel::refreshAll,
+						)
+					}
+					InfoCenterRoute.FreeRooms -> {
+						RoomFinderEmbeddedContent(
+							contentPadding = resolvedPadding,
+							showElementPicker = showFreeRoomsPicker,
+							onShowElementPickerChange = { showFreeRoomsPicker = it },
+							onRoomClick = onRoomClick,
+						)
+					}
+					InfoCenterRoute.Absences -> {
+						val state by viewModel.absencesState.collectAsStateWithLifecycle()
+						InfoCenterAbsences(state, onRetry = viewModel::refreshAll)
+					}
+					InfoCenterRoute.OfficeHours -> {
+						val state by viewModel.officeHoursState.collectAsStateWithLifecycle()
+						InfoCenterOfficeHours(state, onRetry = viewModel::refreshAll)
+					}
+					else -> Unit
+				}
 			}
 		}
 	}
@@ -290,12 +364,4 @@ fun InfoCenterScreen(
 	) {
 		// Reserved for AbsenceFilterDialog
 	}
-}
-
-private fun infoCenterRouteOrder(route: String?): Int = when (route) {
-	InfoCenterRoute.Messages::class.qualifiedName -> 0
-	InfoCenterRoute.Events::class.qualifiedName -> 1
-	InfoCenterRoute.Absences::class.qualifiedName -> 2
-	InfoCenterRoute.OfficeHours::class.qualifiedName -> 3
-	else -> 0
 }

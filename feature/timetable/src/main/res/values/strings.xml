@@ -58,7 +58,7 @@
 	<string name="feature_timetable_yes">Yes</string>
 	<string name="feature_timetable_app_desc">An alternative mobile client for the Untis timetable system.</string>
 	<string name="feature_timetable_app_name" translatable="false">UltraUntis</string>
-	<string name="feature_timetable_dock_schedule">Schedule</string>
+	<string name="feature_timetable_dock_schedule">Timetable</string>
 	<string name="feature_timetable_elementpicker_hint_search">Search…</string>
 	<string name="feature_timetable_elementpicker_hint_search_classes">Search for classes…</string>
 	<string name="feature_timetable_elementpicker_hint_search_rooms">Search for rooms…</string>

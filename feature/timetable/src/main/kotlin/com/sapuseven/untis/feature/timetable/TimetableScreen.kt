@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -68,6 +69,8 @@ internal fun TimetableScreen(
 	onElementClick: (id: Long?, type: ElementType?) -> Unit,
 	@Suppress("UNUSED_PARAMETER")
 	onPeriodDetails: (id: Long, type: ElementType, timetablePage: Int, periodIds: List<Long>, initialPeriod: Int) -> Unit,
+	useExternalDock: Boolean = false,
+	onRegisterReselectAction: ((() -> Unit)?) -> Unit = {},
 ) {
 	val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 	val rawElements by viewModel.elements.collectAsStateWithLifecycle()
@@ -133,6 +136,22 @@ internal fun TimetableScreen(
 	LaunchedEffect(devState.timetableResetTesterActive) {
 		if (!devState.timetableResetTesterActive) {
 			manualResetVersions = emptyMap()
+		}
+	}
+
+	val currentPageForReselect by rememberUpdatedState(uiState.currentPage)
+	DisposableEffect(useExternalDock) {
+		if (useExternalDock) {
+			onRegisterReselectAction {
+				if (currentPageForReselect != 0) {
+					jumpToTodaySignal++
+				} else {
+					showSwitcherSheet = true
+				}
+			}
+		}
+		onDispose {
+			if (useExternalDock) onRegisterReselectAction(null)
 		}
 	}
 
@@ -333,14 +352,16 @@ internal fun TimetableScreen(
 									},
 								)
 
-								TimetableFloatingDock(
-									routes = routes,
-									currentPage = uiState.currentPage,
-									backdrop = timetableBackdrop,
-									onJumpToToday = { jumpToTodaySignal++ },
-									onOpenSwitcherSheet = { showSwitcherSheet = true },
-									onNavigate = onNavigate,
-								)
+								if (!useExternalDock) {
+									TimetableFloatingDock(
+										routes = routes,
+										currentPage = uiState.currentPage,
+										backdrop = timetableBackdrop,
+										onJumpToToday = { jumpToTodaySignal++ },
+										onOpenSwitcherSheet = { showSwitcherSheet = true },
+										onNavigate = onNavigate,
+									)
+								}
 							}
 						}
 					}

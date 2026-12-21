@@ -54,6 +54,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.zIndex
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -82,6 +83,7 @@ import com.sapuseven.untis.feature.infocenter.LocalInfoCenterContentPadding
 import com.sapuseven.untis.feature.infocenter.LocalInfoCenterScrollBehavior
 import com.sapuseven.untis.feature.infocenter.R
 import com.sapuseven.untis.feature.infocenter.computeHomeworkStats
+import kotlinx.coroutines.delay
 import kotlinx.datetime.Clock
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
@@ -124,6 +126,7 @@ fun InfoCenterEvents(
 
 	AnimatedContent(
 		targetState = uiState,
+		contentKey = { state -> if (state is EventsUiState.Loading) "loading" else "success" },
 		transitionSpec = {
 			(fadeIn(tween(ultraDuration(220, speedScale), easing = FastOutSlowInEasing)) +
 				slideInVertically(ultraSpring(dampingRatio = 0.82f, baseStiffness = 380f, speedScale = speedScale)) { it / 24 } +
@@ -168,7 +171,7 @@ fun InfoCenterEvents(
 				}
 			}
 
-			item {
+			item(key = "exams-header") {
 				SmallTitle(
 					text = stringResource(R.string.feature_infocenter_exam),
 					insideMargin = PaddingValues(horizontal = 8.dp, vertical = 6.dp),
@@ -177,15 +180,15 @@ fun InfoCenterEvents(
 			}
 
 			when (state) {
-				EventsUiState.Loading -> item { InfoCenterLoading() }
+				EventsUiState.Loading -> item(key = "exams-loading") { InfoCenterLoading() }
 				is EventsUiState.Success -> {
 					if (state.examsLoading) {
-						item { InfoCenterLoading() }
+						item(key = "exams-loading") { InfoCenterLoading() }
 					} else {
 						state.exams.fold(
 							onSuccess = { examsList ->
 								if (state.isExamsEmpty) {
-									item {
+									item(key = "exams-empty") {
 										Text(
 											text = stringResource(R.string.feature_infocenter_exams_empty),
 											style = MiuixTheme.textStyles.body1,
@@ -212,13 +215,13 @@ fun InfoCenterEvents(
 									}
 								}
 							},
-							onFailure = { item { InfoCenterError(it, onRetry = onRetry) } }
+							onFailure = { item(key = "exams-error") { InfoCenterError(it, onRetry = onRetry) } }
 						)
 					}
 				}
 			}
 
-			item {
+			item(key = "homework-header") {
 				SmallTitle(
 					text = stringResource(R.string.feature_infocenter_homework),
 					insideMargin = PaddingValues(horizontal = 8.dp, vertical = 6.dp),
@@ -227,15 +230,15 @@ fun InfoCenterEvents(
 			}
 
 			when (state) {
-				EventsUiState.Loading -> item { InfoCenterLoading() }
+				EventsUiState.Loading -> item(key = "homework-loading") { InfoCenterLoading() }
 				is EventsUiState.Success -> {
 					if (state.homeworkLoading) {
-						item { InfoCenterLoading() }
+						item(key = "homework-loading") { InfoCenterLoading() }
 					} else {
 						state.homework.fold(
 							onSuccess = { hwList ->
 								if (state.isHomeworkEmpty) {
-									item {
+									item(key = "homework-empty") {
 										Text(
 											text = stringResource(R.string.feature_infocenter_homework_empty),
 											style = MiuixTheme.textStyles.body1,
@@ -247,7 +250,7 @@ fun InfoCenterEvents(
 										)
 									}
 								} else {
-									itemsIndexed(hwList, key = { _, hw -> hw.id }) { idx, item ->
+									itemsIndexed(hwList, key = { _, hw -> hw.id }) { _, item ->
 										HomeworkItem(
 											item = item,
 											today = today,
@@ -257,18 +260,16 @@ fun InfoCenterEvents(
 											onDelete = {
 												onDeleteCustomHomework(item.id)
 											},
-											modifier = Modifier
-												.animateItem(
-													fadeInSpec = tween(ultraDuration(200, speedScale)),
-													fadeOutSpec = tween(ultraDuration(140, speedScale)),
-													placementSpec = ultraSpring(dampingRatio = 0.80f, baseStiffness = 380f, speedScale = speedScale),
-												)
-												.then(if (idx < 6) Modifier.ultraEntrance(index = idx + 1) else Modifier),
+											modifier = Modifier.animateItem(
+												fadeInSpec = tween(ultraDuration(180, speedScale)),
+												fadeOutSpec = tween(ultraDuration(140, speedScale)),
+												placementSpec = ultraSpring(dampingRatio = 0.78f, baseStiffness = 300f, speedScale = speedScale),
+											),
 										)
 									}
 								}
 							},
-							onFailure = { item { InfoCenterError(it, onRetry = onRetry) } }
+							onFailure = { item(key = "homework-error") { InfoCenterError(it, onRetry = onRetry) } }
 						)
 					}
 				}
@@ -633,13 +634,21 @@ private fun HomeworkItem(
 	val isOverdue = !item.completed && isValidDisplayDate(item.endDate) && item.endDate < today
 
 	val checkPop = remember { Animatable(1f) }
+	var isShuffling by remember { mutableStateOf(false) }
+	var lastCompleted by remember { mutableStateOf(item.completed) }
 	LaunchedEffect(item.completed) {
-		if (item.completed) {
-			checkPop.snapTo(1.20f)
-			checkPop.animateTo(
-				targetValue = 1f,
-				animationSpec = ultraSpring(dampingRatio = 0.50f, baseStiffness = 500f, speedScale = speedScale),
-			)
+		if (item.completed != lastCompleted) {
+			lastCompleted = item.completed
+			isShuffling = true
+			if (item.completed) {
+				checkPop.snapTo(1.20f)
+				checkPop.animateTo(
+					targetValue = 1f,
+					animationSpec = ultraSpring(dampingRatio = 0.50f, baseStiffness = 500f, speedScale = speedScale),
+				)
+			}
+			delay(ultraDuration(420, speedScale).toLong())
+			isShuffling = false
 		}
 	}
 
@@ -670,8 +679,13 @@ private fun HomeworkItem(
 	)
 
 	InfoCenterCard(
+		onClick = {
+			performHaptic(if (!item.completed) UltraHaptic.Confirm else UltraHaptic.Tick)
+			onToggleComplete(!item.completed)
+		},
 		modifier = modifier
 			.fillMaxWidth()
+			.zIndex(if (isShuffling) 1f else 0f)
 			.alpha(itemAlpha),
 	) {
 		Row(

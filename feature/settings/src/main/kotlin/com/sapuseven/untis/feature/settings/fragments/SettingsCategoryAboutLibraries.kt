@@ -1,5 +1,7 @@
 package com.sapuseven.untis.feature.settings.fragments
 
+import androidx.compose.animation.EnterExitState
+import androidx.compose.animation.core.Transition
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -42,6 +44,8 @@ import com.sapuseven.untis.core.ui.common.UltraPalette
 import com.sapuseven.untis.core.ui.common.UltraProgressiveBlurContainer
 import com.sapuseven.untis.core.ui.functional.None
 import com.sapuseven.untis.feature.settings.R
+import com.sapuseven.untis.feature.settings.SettingsExpandBlurContainer
+import com.sapuseven.untis.feature.settings.navigation.SettingsTransitionState
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.Icon
@@ -53,7 +57,13 @@ import top.yukonga.miuix.kmp.icon.glass.Back
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
-fun SettingsCategoryAboutLibraries(navController: NavController) {
+fun SettingsCategoryAboutLibraries(
+	navController: NavController,
+	routeKey: String,
+	entryId: String,
+	transition: Transition<EnterExitState>,
+	transitionState: SettingsTransitionState,
+) {
 	val context = LocalContext.current
 	val isDark = LocalIsDarkTheme.current
 	val libraries = remember(context) {
@@ -81,6 +91,13 @@ fun SettingsCategoryAboutLibraries(navController: NavController) {
 	var selectedLibrary by remember { mutableStateOf<Library?>(null) }
 	val listState = rememberLazyListState()
 
+	SettingsExpandBlurContainer(
+		routeKey = routeKey,
+		navController = navController,
+		entryId = entryId,
+		transition = transition,
+		transitionState = transitionState,
+	) {
 	UltraGlassScaffold(
 		topBar = {
 			UltraGlassTopAppBar(
@@ -252,5 +269,6 @@ fun SettingsCategoryAboutLibraries(navController: NavController) {
 				)
 			}
 		}
+	}
 	}
 }

@@ -122,6 +122,9 @@ internal fun PeriodDetailsBottomSheet(
 	var attachmentsDialog by rememberSaveable { mutableStateOf<List<Attachment>?>(null) }
 	var addHomeworkContext by remember { mutableStateOf<Pair<Element?, LocalDate>?>(null) }
 
+	val safeInitial = initialIndex.coerceIn(0, (periods.size - 1).coerceAtLeast(0))
+	val pagerState = rememberPagerState(initialPage = safeInitial) { periods.size }
+
 	UltraBottomSheet(
 		show = show && periods.isNotEmpty(),
 		onDismissRequest = onDismiss,
@@ -139,7 +142,36 @@ internal fun PeriodDetailsBottomSheet(
 					tint = MiuixTheme.colorScheme.onSurface
 				)
 			}
-		}
+		},
+		footer = if (periods.size > 1) {
+			{
+				val footerIsDark = LocalIsDarkTheme.current
+				Row(
+					verticalAlignment = Alignment.CenterVertically,
+					horizontalArrangement = Arrangement.SpaceBetween,
+					modifier = Modifier
+						.fillMaxWidth()
+						.navigationBarsPadding()
+						.padding(start = 24.dp, end = 24.dp, top = 8.dp, bottom = 14.dp)
+				) {
+					Text(
+						text = stringResource(id = com.sapuseven.untis.core.ui.R.string.core_ui_swipe_between_lessons),
+						fontSize = 11.5.sp,
+						color = UltraPalette.textSecondary(footerIsDark),
+					)
+					HorizontalPagerIndicator(
+						pagerState = pagerState,
+						activeColor = MiuixTheme.colorScheme.primary,
+						inactiveColor = UltraPalette.textMuted(footerIsDark).copy(alpha = 0.35f),
+						indicatorWidth = 7.dp,
+						indicatorHeight = 7.dp,
+						spacing = 6.dp,
+					)
+				}
+			}
+		} else {
+			null
+		},
 	) {
 		val isDark = LocalIsDarkTheme.current
 		val inGlassOverlay = LocalInGlassOverlay.current
@@ -151,8 +183,6 @@ internal fun PeriodDetailsBottomSheet(
 		val performHaptic = rememberUltraHaptics()
 		val speedScale = LocalAnimationSpeedScale.current
 		val scope = rememberCoroutineScope()
-		val safeInitial = initialIndex.coerceIn(0, (periods.size - 1).coerceAtLeast(0))
-		val pagerState = rememberPagerState(initialPage = safeInitial) { periods.size }
 
 		LaunchedEffect(periods, safeInitial) {
 			if (pagerState.currentPage != safeInitial) {
@@ -264,31 +294,6 @@ internal fun PeriodDetailsBottomSheet(
 						onDeleteCustomHomework = onDeleteCustomHomework,
 						onToggleLocallyCancelled = { onTogglePeriodLocallyCancelled(period.id) },
 						onHideLesson = { onHidePeriod(period.id) },
-					)
-				}
-			}
-
-			if (periods.size > 1) {
-				Row(
-					verticalAlignment = Alignment.CenterVertically,
-					horizontalArrangement = Arrangement.SpaceBetween,
-					modifier = Modifier
-						.fillMaxWidth()
-						.navigationBarsPadding()
-						.padding(start = 24.dp, end = 24.dp, top = 2.dp, bottom = 14.dp)
-				) {
-					Text(
-						text = stringResource(id = com.sapuseven.untis.core.ui.R.string.core_ui_swipe_between_lessons),
-						fontSize = 11.5.sp,
-						color = UltraPalette.textSecondary(isDark),
-					)
-					HorizontalPagerIndicator(
-						pagerState = pagerState,
-						activeColor = MiuixTheme.colorScheme.primary,
-						inactiveColor = UltraPalette.textMuted(isDark).copy(alpha = 0.35f),
-						indicatorWidth = 7.dp,
-						indicatorHeight = 7.dp,
-						spacing = 6.dp,
 					)
 				}
 			}

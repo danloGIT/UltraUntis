@@ -109,6 +109,8 @@ class UntisDirectMessageRepository @Inject constructor(
 	}
 
 	override suspend fun getRecipients(user: User): List<MessageRecipientOption> {
+		val tolerant = runCatching { writeClient.fetchRecipients(user) }.getOrDefault(emptyList())
+		if (tolerant.isNotEmpty()) return tolerant
 		val groups = runCatching { withAuthRetry(user) { api -> api.getMessagesRecipientsStaticPersons().body() } }
 			.getOrDefault(emptyList())
 		val seenIds = HashSet<Long>()
