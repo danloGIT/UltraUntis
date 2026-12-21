@@ -6,6 +6,7 @@ import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
@@ -47,14 +48,22 @@ class SettingsTransitionState {
 	var activeOriginSlotKey by mutableStateOf<String?>(null)
 	var originBounds by mutableStateOf<Rect?>(null)
 	var originCornerRadius by mutableStateOf(14.dp)
+	var originPreview by mutableStateOf<(@Composable () -> Unit)?>(null)
 	var expandProgress by mutableFloatStateOf(0f)
 	var isTransitioning by mutableStateOf(false)
 
-	fun startTransition(routeKey: String, originSlotKey: String, bounds: Rect?, cornerRadius: Dp = 14.dp) {
+	fun startTransition(
+		routeKey: String,
+		originSlotKey: String,
+		bounds: Rect?,
+		cornerRadius: Dp = 14.dp,
+		originPreview: (@Composable () -> Unit)? = null,
+	) {
 		activeRouteKey = routeKey
 		activeOriginSlotKey = originSlotKey
 		originBounds = bounds
 		originCornerRadius = cornerRadius
+		this.originPreview = originPreview
 		expandProgress = 0f
 		isTransitioning = true
 	}
@@ -64,6 +73,7 @@ class SettingsTransitionState {
 		expandProgress = 0f
 		activeRouteKey = null
 		activeOriginSlotKey = null
+		originPreview = null
 	}
 }
 
@@ -160,12 +170,13 @@ fun NavGraphBuilder.settingsScreen(
 				SettingsScreen(
 					onBackPressed = { navController.popBackStack() },
 					transitionState = transitionState,
-					onNavigate = { route, originSlotKey, origin, cornerRadius ->
+					onNavigate = { route, originSlotKey, origin, cornerRadius, originPreview ->
 						transitionState.startTransition(
 							routeKey = routeTransitionKey(route),
 							originSlotKey = originSlotKey,
 							bounds = origin,
 							cornerRadius = cornerRadius,
+							originPreview = originPreview,
 						)
 						navController.navigate(route)
 					},

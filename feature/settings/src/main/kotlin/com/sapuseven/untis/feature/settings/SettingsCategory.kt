@@ -37,6 +37,58 @@ import top.yukonga.miuix.kmp.icon.glass.ChevronForward
 import top.yukonga.miuix.kmp.theme.LocalContentColor
 
 @Composable
+fun SettingsCategoryRowContent(
+	title: String,
+	summary: String? = null,
+	icon: (@Composable () -> Unit)? = null,
+	iconColor: Color? = null,
+	modifier: Modifier = Modifier,
+) {
+	val isDark = LocalIsDarkTheme.current
+	Row(
+		verticalAlignment = Alignment.CenterVertically,
+		modifier = modifier
+			.fillMaxWidth()
+			.padding(horizontal = 12.dp, vertical = 10.dp)
+	) {
+		if (icon != null) {
+			val iconTint = iconColor ?: UltraPalette.textSecondary(isDark)
+			CompositionLocalProvider(LocalContentColor provides iconTint) {
+				Box(modifier = Modifier.size(24.dp), contentAlignment = Alignment.Center) {
+					icon()
+				}
+			}
+			Spacer(Modifier.width(14.dp))
+		}
+
+		Column(modifier = Modifier.weight(1f)) {
+			Text(
+				text = title,
+				fontSize = 15.sp,
+				fontWeight = FontWeight.Medium,
+				color = UltraPalette.textPrimary(isDark),
+			)
+			if (!summary.isNullOrBlank()) {
+				Text(
+					text = summary,
+					fontSize = 13.sp,
+					color = UltraPalette.textSecondary(isDark),
+				)
+			}
+		}
+
+		Spacer(Modifier.width(8.dp))
+
+		Icon(
+			imageVector = MiuixIcons.Glass.ChevronForward,
+			contentDescription = null,
+			tint = UltraPalette.textMuted(isDark),
+			modifier = Modifier.size(16.dp)
+		)
+	}
+}
+
+@Composable
 fun <T : Any> SettingsCategory(
 	key: T,
 	title: String,
@@ -53,10 +105,12 @@ fun <T : Any> SettingsCategory(
 	val rowHighlightShape = remember { SquircleShape(14.dp) }
 
 	Column(modifier = Modifier.fillMaxWidth()) {
-		Row(
-			verticalAlignment = Alignment.CenterVertically,
+		SettingsCategoryRowContent(
+			title = title,
+			summary = summary,
+			icon = icon,
+			iconColor = iconBackgroundColor,
 			modifier = Modifier
-				.fillMaxWidth()
 				.padding(horizontal = 4.dp, vertical = 2.dp)
 				.onGloballyPositioned { itemBounds = it.boundsInRoot() }
 				.clip(rowHighlightShape)
@@ -68,43 +122,7 @@ fun <T : Any> SettingsCategory(
 					}
 				}
 				.graphicsLayer { alpha = contentAlpha }
-				.padding(horizontal = 12.dp, vertical = 10.dp)
-		) {
-			if (icon != null) {
-				val iconTint = iconBackgroundColor ?: UltraPalette.textSecondary(isDark)
-				CompositionLocalProvider(LocalContentColor provides iconTint) {
-					Box(modifier = Modifier.size(24.dp), contentAlignment = Alignment.Center) {
-						icon()
-					}
-				}
-				Spacer(Modifier.width(14.dp))
-			}
-
-			Column(modifier = Modifier.weight(1f)) {
-				Text(
-					text = title,
-					fontSize = 15.sp,
-					fontWeight = FontWeight.Medium,
-					color = UltraPalette.textPrimary(isDark),
-				)
-				if (!summary.isNullOrBlank()) {
-					Text(
-						text = summary,
-						fontSize = 13.sp,
-						color = UltraPalette.textSecondary(isDark),
-					)
-				}
-			}
-
-			Spacer(Modifier.width(8.dp))
-
-			Icon(
-				imageVector = MiuixIcons.Glass.ChevronForward,
-				contentDescription = null,
-				tint = UltraPalette.textMuted(isDark),
-				modifier = Modifier.size(16.dp)
-			)
-		}
+		)
 
 		if (showDivider) {
 			HorizontalDivider(

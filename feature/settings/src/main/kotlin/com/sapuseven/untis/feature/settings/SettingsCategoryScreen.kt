@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -26,6 +27,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
@@ -79,6 +81,9 @@ fun SettingsExpandBlurContainer(
 	}
 	val matchedCornerDp = remember(routeKey) {
 		if (transitionState.activeRouteKey == routeKey) transitionState.originCornerRadius else 14.dp
+	}
+	val matchedPreview = remember(routeKey) {
+		if (transitionState.activeRouteKey == routeKey) transitionState.originPreview else null
 	}
 	val progress = remember { Animatable(0f) }
 
@@ -158,6 +163,7 @@ fun SettingsExpandBlurContainer(
 		val cornerDp = matchedCornerDp * (1f - p)
 		val expandShape = SquircleShape(cornerDp)
 		val surfaceColor = lerp(UltraPalette.card(isDark), UltraPalette.canvas(isDark), p)
+		val sourceAlpha = (1f - (p / 0.40f)).coerceIn(0f, 1f)
 		val contentAlpha = ((p - 0.45f) / 0.40f).coerceIn(0f, 1f)
 
 		Box(
@@ -170,6 +176,24 @@ fun SettingsExpandBlurContainer(
 				.then(if (p < 0.999f) Modifier.clip(expandShape) else Modifier)
 				.background(surfaceColor)
 		) {
+			if (matchedPreview != null && sourceAlpha > 0.005f) {
+				Box(
+					contentAlignment = Alignment.Center,
+					modifier = Modifier
+						.fillMaxSize()
+						.graphicsLayer { alpha = sourceAlpha }
+				) {
+					Box(
+						modifier = Modifier.requiredSize(
+							width = with(density) { startWidth.toDp() },
+							height = with(density) { startHeight.toDp() },
+						)
+					) {
+						matchedPreview()
+					}
+				}
+			}
+
 			Box(
 				modifier = Modifier
 					.fillMaxSize()

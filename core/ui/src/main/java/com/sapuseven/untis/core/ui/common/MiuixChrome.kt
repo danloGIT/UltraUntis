@@ -59,6 +59,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
@@ -826,6 +827,9 @@ fun UltraGlassFloatingDock(
 
 		// Layer 3: Morphing tab icons, labels, and smoothed horizontal bubble drag gesture
 		val deadzonePx = with(density) { 2.8.dp.toPx() }
+		val currentOnSelect by rememberUpdatedState(onSelect)
+		val currentClampedSelected by rememberUpdatedState(clampedSelected)
+		val currentPerformHaptic by rememberUpdatedState(performHaptic)
 		Box(
 			modifier = Modifier
 				.fillMaxWidth()
@@ -841,6 +845,7 @@ fun UltraGlassFloatingDock(
 					var prevFilteredX = 0f
 					var prevTimeMs = 0L
 					var dragStartRawTab = 0f
+					var latestRawTab = 0f
 					var smoothedVel = 0f
 					var recentPeakVel = 0f
 					var stopReboundJob: Job? = null
@@ -883,6 +888,7 @@ fun UltraGlassFloatingDock(
 							val unshiftedX = startOffset.x + shiftPx
 							val rawStart = unshiftedX / slotWidthPx - 0.5f
 							dragStartRawTab = rawStart
+							latestRawTab = rawStart
 							anchorX = unshiftedX
 							filteredX = unshiftedX
 							prevFilteredX = unshiftedX
@@ -899,12 +905,13 @@ fun UltraGlassFloatingDock(
 									animationSpec = spring(dampingRatio = 0.74f, stiffness = 240f),
 								)
 							}
-							performHaptic(UltraHaptic.GestureStart)
+							currentPerformHaptic(UltraHaptic.GestureStart)
 						},
 						onHorizontalDrag = { change, _ ->
 							change.consume()
 							val shiftPx = dockShiftAnim.value * density.density
 							val unshiftedX = change.position.x + shiftPx
+							latestRawTab = unshiftedX / slotWidthPx - 0.5f
 							// Ignore minuscule hand trembles inside deadzone
 							if (abs(unshiftedX - anchorX) < deadzonePx) {
 								smoothedVel *= 0.72f
@@ -963,18 +970,18 @@ fun UltraGlassFloatingDock(
 							val hoveringTab = targetDragPos.roundToInt().coerceIn(0, itemCount - 1)
 							if (hoveringTab != lastDragTab) {
 								lastDragTab = hoveringTab
-								performHaptic(UltraHaptic.Tick)
+								currentPerformHaptic(UltraHaptic.Tick)
 							}
 						},
 						onDragEnd = {
 							stopReboundJob?.cancel()
 							expandJob?.cancel()
 							stretchJob?.cancel()
-							val targetIndex = targetDragPos.roundToInt().coerceIn(0, itemCount - 1)
+							val targetIndex = latestRawTab.roundToInt().coerceIn(0, itemCount - 1)
 							val peak = if (abs(recentPeakVel) >= abs(smoothedVel)) recentPeakVel else smoothedVel
 							targetDockShiftDp = 0f
 							isDragging = false
-							performHaptic(UltraHaptic.Confirm)
+							currentPerformHaptic(UltraHaptic.Confirm)
 							releasePosJob = scope.launch {
 								bubblePosAnim.animateTo(
 									targetValue = targetIndex.toFloat(),
@@ -996,7 +1003,7 @@ fun UltraGlassFloatingDock(
 								dockShiftAnim.snapTo(0f)
 							}
 							triggerStopBounce(if (abs(peak) > 0.4f) peak else sign(targetIndex - bubblePosAnim.value) * 1.4f)
-							onSelect(targetIndex)
+							currentOnSelect(targetIndex)
 						},
 						onDragCancel = {
 							stopReboundJob?.cancel()
@@ -1007,7 +1014,7 @@ fun UltraGlassFloatingDock(
 							isDragging = false
 							releasePosJob = scope.launch {
 								bubblePosAnim.animateTo(
-									targetValue = clampedSelected.toFloat(),
+									targetValue = currentClampedSelected.toFloat(),
 									animationSpec = spring(dampingRatio = 0.74f, stiffness = 225f),
 								)
 							}

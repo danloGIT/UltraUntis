@@ -87,6 +87,7 @@ import com.sapuseven.untis.core.ui.glass.ultraFrostedBar
 import com.sapuseven.untis.feature.settings.R
 import com.sapuseven.untis.feature.settings.ResolvedSettingsSearchEntry
 import com.sapuseven.untis.feature.settings.SettingsCategory
+import com.sapuseven.untis.feature.settings.SettingsCategoryRowContent
 import com.sapuseven.untis.feature.settings.SettingsSearchCatalog
 import com.sapuseven.untis.feature.settings.SettingsViewModel
 import com.sapuseven.untis.feature.settings.filterSettingsSearch
@@ -103,7 +104,13 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 fun SettingsScreen(
 	@Suppress("UNUSED_PARAMETER") onBackPressed: () -> Unit,
 	transitionState: SettingsTransitionState,
-	onNavigate: (route: Any, originSlotKey: String, originBounds: Rect?, cornerRadius: Dp) -> Unit,
+	onNavigate: (
+		route: Any,
+		originSlotKey: String,
+		originBounds: Rect?,
+		cornerRadius: Dp,
+		originPreview: (@Composable () -> Unit)?,
+	) -> Unit,
 	viewModel: SettingsViewModel = hiltViewModel(),
 ) {
 	val isDark = LocalIsDarkTheme.current
@@ -145,8 +152,7 @@ fun SettingsScreen(
 	}
 
 	fun slotContentAlpha(slotKey: String): Float {
-		if (!transitionState.isTransitioning || transitionState.activeOriginSlotKey != slotKey) return 1f
-		return (1f - (transitionState.expandProgress / 0.40f)).coerceIn(0f, 1f)
+		return if (transitionState.isTransitioning && transitionState.activeOriginSlotKey == slotKey) 0f else 1f
 	}
 
 	val resolvedEntries = remember(context) {
@@ -356,7 +362,9 @@ fun SettingsScreen(
 									contentAlpha = slotContentAlpha(slotKey),
 									onClick = { bounds ->
 										performHaptic(UltraHaptic.Tap)
-										onNavigate(entry.route, slotKey, bounds, 14.dp)
+										onNavigate(entry.route, slotKey, bounds, 14.dp) {
+											SettingsSearchResultRowContent(entry = entry)
+										}
 									},
 								)
 							}
@@ -366,9 +374,18 @@ fun SettingsScreen(
 			} else {
 				item {
 					var heroBounds by remember { mutableStateOf<Rect?>(null) }
+					val heroSubtitle = stringResource(id = R.string.feature_settings_brand_hero_subtitle)
 					BrandHeroBanner(
-						subtitle = stringResource(id = R.string.feature_settings_brand_hero_subtitle),
-						onClick = { onNavigate(SettingsRoute.Styling, "hero", heroBounds, 16.dp) },
+						subtitle = heroSubtitle,
+						onClick = {
+							onNavigate(SettingsRoute.Styling, "hero", heroBounds, 16.dp) {
+								BrandHeroBanner(
+									subtitle = heroSubtitle,
+									onClick = null,
+									modifier = Modifier.fillMaxWidth(),
+								)
+							}
+						},
 						modifier = Modifier
 							.fillMaxWidth()
 							.onGloballyPositioned { heroBounds = it.boundsInRoot() }
@@ -385,72 +402,160 @@ fun SettingsScreen(
 							.fillMaxWidth()
 							.ultraEntrance(index = 1),
 					) {
+						val generalTitle = stringResource(id = R.string.feature_settings_preferences_general)
+						val generalSummary = stringResource(id = R.string.feature_settings_preferences_general_summary)
+						val generalColor = Color(0xFF2F7CF6)
+						val generalIcon: @Composable () -> Unit = {
+							Icon(
+								painter = painterResource(id = R.drawable.feature_settings_general),
+								contentDescription = null
+							)
+						}
 						SettingsCategory(
 							key = SettingsRoute.General,
-							title = stringResource(id = R.string.feature_settings_preferences_general),
-							summary = stringResource(id = R.string.feature_settings_preferences_general_summary),
-							iconBackgroundColor = Color(0xFF2F7CF6),
-							icon = {
-								Icon(
-									painter = painterResource(id = R.drawable.feature_settings_general),
-									contentDescription = null
-								)
-							},
+							title = generalTitle,
+							summary = generalSummary,
+							iconBackgroundColor = generalColor,
+							icon = generalIcon,
 							showDivider = true,
 							contentAlpha = slotContentAlpha("category:General"),
-							onNavigate = { onNavigate(it, "category:General", null, 14.dp) },
-							onNavigateWithOrigin = { route, bounds -> onNavigate(route, "category:General", bounds, 14.dp) },
+							onNavigate = {
+								onNavigate(it, "category:General", null, 14.dp) {
+									SettingsCategoryRowContent(
+										title = generalTitle,
+										summary = generalSummary,
+										icon = generalIcon,
+										iconColor = generalColor,
+									)
+								}
+							},
+							onNavigateWithOrigin = { route, bounds ->
+								onNavigate(route, "category:General", bounds, 14.dp) {
+									SettingsCategoryRowContent(
+										title = generalTitle,
+										summary = generalSummary,
+										icon = generalIcon,
+										iconColor = generalColor,
+									)
+								}
+							},
 						)
 
+						val stylingTitle = stringResource(id = R.string.feature_settings_preferences_styling)
+						val stylingSummary = stringResource(id = R.string.feature_settings_preferences_styling_summary)
+						val stylingColor = Color(0xFFFF4F79)
+						val stylingIcon: @Composable () -> Unit = {
+							Icon(
+								painter = painterResource(id = R.drawable.settings_styling),
+								contentDescription = null
+							)
+						}
 						SettingsCategory(
 							key = SettingsRoute.Styling,
-							title = stringResource(id = R.string.feature_settings_preferences_styling),
-							summary = stringResource(id = R.string.feature_settings_preferences_styling_summary),
-							iconBackgroundColor = Color(0xFFFF4F79),
-							icon = {
-								Icon(
-									painter = painterResource(id = R.drawable.settings_styling),
-									contentDescription = null
-								)
-							},
+							title = stylingTitle,
+							summary = stylingSummary,
+							iconBackgroundColor = stylingColor,
+							icon = stylingIcon,
 							showDivider = true,
 							contentAlpha = slotContentAlpha("category:Styling"),
-							onNavigate = { onNavigate(it, "category:Styling", null, 14.dp) },
-							onNavigateWithOrigin = { route, bounds -> onNavigate(route, "category:Styling", bounds, 14.dp) },
+							onNavigate = {
+								onNavigate(it, "category:Styling", null, 14.dp) {
+									SettingsCategoryRowContent(
+										title = stylingTitle,
+										summary = stylingSummary,
+										icon = stylingIcon,
+										iconColor = stylingColor,
+									)
+								}
+							},
+							onNavigateWithOrigin = { route, bounds ->
+								onNavigate(route, "category:Styling", bounds, 14.dp) {
+									SettingsCategoryRowContent(
+										title = stylingTitle,
+										summary = stylingSummary,
+										icon = stylingIcon,
+										iconColor = stylingColor,
+									)
+								}
+							},
 						)
 
+						val timetableTitle = stringResource(id = R.string.feature_settings_preferences_timetable)
+						val timetableSummary = stringResource(id = R.string.feature_settings_preferences_timetable_summary)
+						val timetableColor = Color(0xFF1DB974)
+						val timetableIcon: @Composable () -> Unit = {
+							Icon(
+								painter = painterResource(id = R.drawable.settings_timetable),
+								contentDescription = null
+							)
+						}
 						SettingsCategory(
 							key = SettingsRoute.Timetable(),
-							title = stringResource(id = R.string.feature_settings_preferences_timetable),
-							summary = stringResource(id = R.string.feature_settings_preferences_timetable_summary),
-							iconBackgroundColor = Color(0xFF1DB974),
-							icon = {
-								Icon(
-									painter = painterResource(id = R.drawable.settings_timetable),
-									contentDescription = null
-								)
-							},
+							title = timetableTitle,
+							summary = timetableSummary,
+							iconBackgroundColor = timetableColor,
+							icon = timetableIcon,
 							showDivider = true,
 							contentAlpha = slotContentAlpha("category:Timetable"),
-							onNavigate = { onNavigate(it, "category:Timetable", null, 14.dp) },
-							onNavigateWithOrigin = { route, bounds -> onNavigate(route, "category:Timetable", bounds, 14.dp) },
+							onNavigate = {
+								onNavigate(it, "category:Timetable", null, 14.dp) {
+									SettingsCategoryRowContent(
+										title = timetableTitle,
+										summary = timetableSummary,
+										icon = timetableIcon,
+										iconColor = timetableColor,
+									)
+								}
+							},
+							onNavigateWithOrigin = { route, bounds ->
+								onNavigate(route, "category:Timetable", bounds, 14.dp) {
+									SettingsCategoryRowContent(
+										title = timetableTitle,
+										summary = timetableSummary,
+										icon = timetableIcon,
+										iconColor = timetableColor,
+									)
+								}
+							},
 						)
 
+						val notifTitle = stringResource(id = R.string.feature_settings_preferences_notifications)
+						val notifSummary = stringResource(id = R.string.feature_settings_preferences_notifications_summary)
+						val notifColor = Color(0xFFFF8A1F)
+						val notifIcon: @Composable () -> Unit = {
+							Icon(
+								painter = painterResource(id = R.drawable.settings_notifications),
+								contentDescription = null
+							)
+						}
 						SettingsCategory(
 							key = SettingsRoute.Notifications,
-							title = stringResource(id = R.string.feature_settings_preferences_notifications),
-							summary = stringResource(id = R.string.feature_settings_preferences_notifications_summary),
-							iconBackgroundColor = Color(0xFFFF8A1F),
-							icon = {
-								Icon(
-									painter = painterResource(id = R.drawable.settings_notifications),
-									contentDescription = null
-								)
-							},
+							title = notifTitle,
+							summary = notifSummary,
+							iconBackgroundColor = notifColor,
+							icon = notifIcon,
 							showDivider = false,
 							contentAlpha = slotContentAlpha("category:Notifications"),
-							onNavigate = { onNavigate(it, "category:Notifications", null, 14.dp) },
-							onNavigateWithOrigin = { route, bounds -> onNavigate(route, "category:Notifications", bounds, 14.dp) },
+							onNavigate = {
+								onNavigate(it, "category:Notifications", null, 14.dp) {
+									SettingsCategoryRowContent(
+										title = notifTitle,
+										summary = notifSummary,
+										icon = notifIcon,
+										iconColor = notifColor,
+									)
+								}
+							},
+							onNavigateWithOrigin = { route, bounds ->
+								onNavigate(route, "category:Notifications", bounds, 14.dp) {
+									SettingsCategoryRowContent(
+										title = notifTitle,
+										summary = notifSummary,
+										icon = notifIcon,
+										iconColor = notifColor,
+									)
+								}
+							},
 						)
 					}
 				}
@@ -463,26 +568,104 @@ fun SettingsScreen(
 							.fillMaxWidth()
 							.ultraEntrance(index = 2),
 					) {
+						val aboutTitle = stringResource(id = R.string.feature_settings_preferences_info)
+						val aboutSummary = stringResource(id = R.string.feature_settings_preferences_info_summary)
+						val aboutColor = Color(0xFF5856D6)
+						val aboutIcon: @Composable () -> Unit = {
+							Icon(
+								painter = painterResource(id = R.drawable.feature_settings_info),
+								contentDescription = null
+							)
+						}
 						SettingsCategory(
 							key = SettingsRoute.About,
-							title = stringResource(id = R.string.feature_settings_preferences_info),
-							summary = stringResource(id = R.string.feature_settings_preferences_info_summary),
-							iconBackgroundColor = Color(0xFF5856D6),
-							icon = {
-								Icon(
-									painter = painterResource(id = R.drawable.feature_settings_info),
-									contentDescription = null
-								)
-							},
+							title = aboutTitle,
+							summary = aboutSummary,
+							iconBackgroundColor = aboutColor,
+							icon = aboutIcon,
 							showDivider = false,
 							contentAlpha = slotContentAlpha("category:About"),
-							onNavigate = { onNavigate(it, "category:About", null, 14.dp) },
-							onNavigateWithOrigin = { route, bounds -> onNavigate(route, "category:About", bounds, 14.dp) },
+							onNavigate = {
+								onNavigate(it, "category:About", null, 14.dp) {
+									SettingsCategoryRowContent(
+										title = aboutTitle,
+										summary = aboutSummary,
+										icon = aboutIcon,
+										iconColor = aboutColor,
+									)
+								}
+							},
+							onNavigateWithOrigin = { route, bounds ->
+								onNavigate(route, "category:About", bounds, 14.dp) {
+									SettingsCategoryRowContent(
+										title = aboutTitle,
+										summary = aboutSummary,
+										icon = aboutIcon,
+										iconColor = aboutColor,
+									)
+								}
+							},
 						)
 					}
 				}
 			}
 		}
+	}
+}
+
+@Composable
+private fun SettingsSearchResultRowContent(
+	entry: ResolvedSettingsSearchEntry,
+	modifier: Modifier = Modifier,
+) {
+	val isDark = LocalIsDarkTheme.current
+	val badgeShape = remember { SquircleShape(8.dp) }
+	Row(
+		verticalAlignment = Alignment.CenterVertically,
+		modifier = modifier
+			.fillMaxWidth()
+			.padding(horizontal = 12.dp, vertical = 10.dp),
+	) {
+		Column(modifier = Modifier.weight(1f)) {
+			Text(
+				text = entry.title,
+				fontSize = 15.sp,
+				fontWeight = FontWeight.Medium,
+				color = UltraPalette.textPrimary(isDark),
+				maxLines = 1,
+				overflow = TextOverflow.Ellipsis,
+			)
+			if (entry.summary.isNotBlank()) {
+				Spacer(Modifier.height(2.dp))
+				Text(
+					text = entry.summary,
+					fontSize = 12.5.sp,
+					color = UltraPalette.textSecondary(isDark),
+					maxLines = 2,
+					overflow = TextOverflow.Ellipsis,
+				)
+			}
+			Spacer(Modifier.height(6.dp))
+			Text(
+				text = entry.categoryTitle,
+				fontSize = 11.sp,
+				fontWeight = FontWeight.SemiBold,
+				color = MiuixTheme.colorScheme.primary,
+				modifier = Modifier
+					.clip(badgeShape)
+					.background(MiuixTheme.colorScheme.primary.copy(alpha = 0.12f))
+					.padding(horizontal = 7.dp, vertical = 2.dp),
+			)
+		}
+
+		Spacer(Modifier.width(10.dp))
+
+		Icon(
+			imageVector = MiuixIcons.Glass.ChevronForward,
+			contentDescription = null,
+			tint = UltraPalette.textMuted(isDark),
+			modifier = Modifier.size(16.dp),
+		)
 	}
 }
 
@@ -494,16 +677,14 @@ private fun SettingsSearchResultRow(
 	onClick: (Rect?) -> Unit,
 ) {
 	val isDark = LocalIsDarkTheme.current
-	val badgeShape = remember { SquircleShape(8.dp) }
 	val rowHighlightShape = remember { SquircleShape(14.dp) }
 	val rowInteraction = remember { MutableInteractionSource() }
 	var rowBounds by remember { mutableStateOf<Rect?>(null) }
 
 	Column(modifier = Modifier.fillMaxWidth()) {
-		Row(
-			verticalAlignment = Alignment.CenterVertically,
+		SettingsSearchResultRowContent(
+			entry = entry,
 			modifier = Modifier
-				.fillMaxWidth()
 				.padding(horizontal = 4.dp, vertical = 2.dp)
 				.onGloballyPositioned { rowBounds = it.boundsInRoot() }
 				.ultraPressScale(rowInteraction, pressedScale = 0.98f, bouncy = false)
@@ -514,49 +695,7 @@ private fun SettingsSearchResultRow(
 					onClick = { onClick(rowBounds) },
 				)
 				.graphicsLayer { alpha = contentAlpha }
-				.padding(horizontal = 12.dp, vertical = 10.dp),
-		) {
-			Column(modifier = Modifier.weight(1f)) {
-				Text(
-					text = entry.title,
-					fontSize = 15.sp,
-					fontWeight = FontWeight.Medium,
-					color = UltraPalette.textPrimary(isDark),
-					maxLines = 1,
-					overflow = TextOverflow.Ellipsis,
-				)
-				if (entry.summary.isNotBlank()) {
-					Spacer(Modifier.height(2.dp))
-					Text(
-						text = entry.summary,
-						fontSize = 12.5.sp,
-						color = UltraPalette.textSecondary(isDark),
-						maxLines = 2,
-						overflow = TextOverflow.Ellipsis,
-					)
-				}
-				Spacer(Modifier.height(6.dp))
-				Text(
-					text = entry.categoryTitle,
-					fontSize = 11.sp,
-					fontWeight = FontWeight.SemiBold,
-					color = MiuixTheme.colorScheme.primary,
-					modifier = Modifier
-						.clip(badgeShape)
-						.background(MiuixTheme.colorScheme.primary.copy(alpha = 0.12f))
-						.padding(horizontal = 7.dp, vertical = 2.dp),
-				)
-			}
-
-			Spacer(Modifier.width(10.dp))
-
-			Icon(
-				imageVector = MiuixIcons.Glass.ChevronForward,
-				contentDescription = null,
-				tint = UltraPalette.textMuted(isDark),
-				modifier = Modifier.size(16.dp),
-			)
-		}
+		)
 
 		if (showDivider) {
 			HorizontalDivider(
