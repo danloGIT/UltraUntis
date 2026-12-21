@@ -9,16 +9,15 @@
         android:scaleX="0.132"
         android:scaleY="0.132">
         <group
-            android:translateX="-207"
-            android:translateY="-242">
+            android:translateX="-204.27"
+            android:translateY="-242.10">
             <path
                 android:fillColor="#A6FFFFFF"
                 android:pathData="M0,115.55 h66.66 v142.34 c0,28.57 16.5,49.62 46.61,49.62 29.57,0 46.61,-20.04 46.61,-48.61 v-143.35 h66.66 v246.58 h-66.66 v-26.56 c-13.53,23.05 -42.1,33.08 -68.16,33.08 -59.64,0 -91.72,-43.6 -91.72,-97.23 z" />
             <group android:translateX="182">
                 <path
                     android:fillColor="#FFFFFFFF"
-                    android:fillType="evenOdd"
-                    android:pathData="M116,109 C186,109 232,162 232,232 L232,254 L60,254 C62,296 86,320 124,320 C152,320 170,308 178,292 L228,312 C210,348 170,369 120,369 C48,369 0,315 0,239 C0,162 48,109 116,109 Z M60,212 L172,212 C170,176 149,156 116,156 C83,156 62,176 60,212 Z" />
+                    android:pathData="M0,115.55 h66.66 v142.34 c0,28.57 16.5,49.62 46.61,49.62 29.57,0 46.61,-20.04 46.61,-48.61 v-143.35 h66.66 v246.58 h-66.66 v-26.56 c-13.53,23.05 -42.1,33.08 -68.16,33.08 -59.64,0 -91.72,-43.6 -91.72,-97.23 z" />
             </group>
         </group>
     </group>

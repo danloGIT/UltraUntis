@@ -64,9 +64,9 @@
 	<string name="all_teachers">Teachers</string>
 	<string name="all_yes">Yes</string>
 	<string name="app_desc">An alternative mobile client for the Untis timetable system.</string>
-	<string name="app_name" translatable="false">UltraEdupage</string>
-	<string name="app_name_ultrauntis" translatable="false">UltraEdupage</string>
-	<string name="app_name_untis" translatable="false">EduPage</string>
+	<string name="app_name" translatable="false">UltraUntis</string>
+	<string name="app_name_ultrauntis" translatable="false">UltraUntis</string>
+	<string name="app_name_untis" translatable="false">Untis</string>
 	<string name="elementpicker_hint_search">Search…</string>
 	<string name="elementpicker_hint_search_classes">Search for classes…</string>
 	<string name="elementpicker_hint_search_rooms">Search for rooms…</string>
@@ -142,7 +142,7 @@
 	<string name="login_please_log_in">Choose one of the following options to login:</string>
 	<string name="login_scan_code">Scan QR code</string>
 	<string name="login_search_by_school_name_or_address">Search by school name or address</string>
-	<string name="login_welcome">Welcome to UltraEdupage!</string>
+	<string name="login_welcome">Welcome to UltraUntis!</string>
 	<string name="logindatainput_adding_user_unknown_error">An unknown error happened while adding the user.</string>
 	<string name="logindatainput_anonymous_login">Anonymous login</string>
 	<string name="logindatainput_api_url">Untis API path</string>
@@ -183,7 +183,7 @@
 	<string name="main_dialog_update_profile_message">A recent app update has changed the way user data is saved. Please update your current profile to continue using the app.</string>
 	<string name="main_dialog_update_profile_title">Profile update required</string>
 	<string name="main_drawer_close">Close navigation drawer</string>
-	<string name="main_drawer_image_logo">UltraEdupage Logo</string>
+	<string name="main_drawer_image_logo">UltraUntis Logo</string>
 	<string name="main_drawer_open">Open navigation drawer</string>
 	<string name="main_go_to_settings">Go to settings</string>
 	<string name="main_last_refreshed">Last refreshed: %1$s</string>

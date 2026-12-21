@@ -42,9 +42,7 @@ import com.sapuseven.untis.core.ui.common.UltraHaptic
 import com.sapuseven.untis.core.ui.common.UltraPalette
 import com.sapuseven.untis.core.ui.common.rememberUltraHaptics
 import com.sapuseven.untis.core.ui.common.ultraPressScale
-import com.sapuseven.untis.core.ui.theme.EdupageBlue
-import com.sapuseven.untis.core.ui.theme.EdupageDarkBlue
-import com.sapuseven.untis.core.ui.theme.EdupageOfficialBlue
+import com.sapuseven.untis.core.ui.theme.UntisAubergine
 import com.sapuseven.untis.core.ui.theme.UntisClassicOrange
 import com.sapuseven.untis.core.ui.theme.UntisSunburstOrange
 import top.yukonga.miuix.kmp.basic.Icon
@@ -63,7 +61,7 @@ enum class AppBrand(
 	ULTRA_UNTIS(
 		isOfficialUntis = false,
 		logoVariant = -1,
-		defaultThemeColor = EdupageDarkBlue,
+		defaultThemeColor = UntisAubergine,
 		appNameRes = R.string.app_name_ultrauntis,
 		aliasClassName = "com.sapuseven.untis.LauncherUltraUntis",
 	),
@@ -84,7 +82,7 @@ enum class AppBrand(
 	OFFICIAL_UNTIS(
 		isOfficialUntis = true,
 		logoVariant = 2,
-		defaultThemeColor = EdupageOfficialBlue,
+		defaultThemeColor = UntisAubergine,
 		appNameRes = R.string.app_name_untis,
 		aliasClassName = "com.sapuseven.untis.LauncherOfficialUntis",
 	);
@@ -270,11 +268,11 @@ fun BrandHeroBanner(
 			.background(baseCard)
 			.drawBehind {
 				val primaryAccent = brand.defaultThemeColor
-				val navyGlow = primaryAccent.copy(alpha = if (isOledTheme) 0.16f else if (isDarkTheme) 0.28f else 0.11f)
-				val blueGlow = EdupageBlue.copy(alpha = if (isOledTheme) 0.10f else if (isDarkTheme) 0.16f else 0.08f)
+				val aubergineGlow = primaryAccent.copy(alpha = if (isOledTheme) 0.16f else if (isDarkTheme) 0.26f else 0.10f)
+				val coralGlow = Color(0xFFFF5E3D).copy(alpha = if (isOledTheme) 0.09f else if (isDarkTheme) 0.14f else 0.07f)
 				drawCircle(
 					brush = Brush.radialGradient(
-						colors = listOf(blueGlow, Color.Transparent),
+						colors = listOf(coralGlow, Color.Transparent),
 						center = Offset(size.width * 0.18f, size.height * 0.25f),
 						radius = size.width * 0.55f,
 					),
@@ -283,7 +281,7 @@ fun BrandHeroBanner(
 				)
 				drawCircle(
 					brush = Brush.radialGradient(
-						colors = listOf(navyGlow, Color.Transparent),
+						colors = listOf(aubergineGlow, Color.Transparent),
 						center = Offset(size.width * 0.85f, size.height * 0.78f),
 						radius = size.width * 0.60f,
 					),

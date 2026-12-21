@@ -104,7 +104,7 @@ fun SettingsCategoryStyling(viewModel: SettingsViewModel) {
 			onCheckedChange = { enabled ->
 				performHaptic(if (enabled) UltraHaptic.ToggleOn else UltraHaptic.ToggleOff)
 				viewModel.setDisguiseAsUntis(enabled)
-				val newBrand = AppBrand.fromSettings(enabled, untisLogoVariant = 2)
+				val newBrand = AppBrand.fromSettings(enabled, untisLogoVariant)
 				AppIdentityManager.applyBrand(context, newBrand)
 				viewModel.setBrandThemeColor(newBrand.defaultThemeColor.toArgb())
 				val msgRes = if (enabled) {
@@ -117,7 +117,7 @@ fun SettingsCategoryStyling(viewModel: SettingsViewModel) {
 		)
 
 		AnimatedVisibility(
-			visible = false && disguiseAsUntis,
+			visible = disguiseAsUntis,
 			enter = fadeIn(ultraTween(220, speedScale)) +
 				expandVertically(ultraSmoothSpring(speedScale = speedScale)),
 			exit = fadeOut(ultraTween(150, speedScale)) +

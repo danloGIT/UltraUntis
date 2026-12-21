@@ -1,14 +1,14 @@
 package com.sapuseven.untis.core.data.di
 
-import com.sapuseven.untis.core.data.edupage.EdupageDirectMessageRepository
-import com.sapuseven.untis.core.data.edupage.EdupageInfoCenterRepository
-import com.sapuseven.untis.core.data.edupage.EdupageLoginRepository
-import com.sapuseven.untis.core.data.edupage.EdupageSchoolRepository
-import com.sapuseven.untis.core.data.edupage.EdupageTimetableRepository
 import com.sapuseven.untis.core.data.repository.CustomHomeworkRepositoryImpl
 import com.sapuseven.untis.core.data.repository.GenericRoomFinderRepository
+import com.sapuseven.untis.core.data.repository.UntisDirectMessageRepository
 import com.sapuseven.untis.core.data.repository.UntisElementRepository
+import com.sapuseven.untis.core.data.repository.UntisInfoCenterRepository
+import com.sapuseven.untis.core.data.repository.UntisLoginRepository
+import com.sapuseven.untis.core.data.repository.UntisSchoolRepository
 import com.sapuseven.untis.core.data.repository.UntisSchoolYearRepository
+import com.sapuseven.untis.core.data.repository.UntisTimetableRepository
 import com.sapuseven.untis.core.data.repository.UserProfileRepositoryImpl
 import com.sapuseven.untis.core.data.repository.UserRepositoryImpl
 import com.sapuseven.untis.core.domain.repository.CustomHomeworkRepository
@@ -38,17 +38,17 @@ internal interface RepositoryModule {
 
 	@Binds
 	fun bindTimetableRepository(
-		impl: EdupageTimetableRepository,
+		impl: UntisTimetableRepository,
 	): TimetableRepository
 
 	@Binds
 	fun bindSchoolRepository(
-		impl: EdupageSchoolRepository,
+		impl: UntisSchoolRepository,
 	): SchoolRepository
 
 	@Binds
 	fun bindAuthRepository(
-		impl: EdupageLoginRepository,
+		impl: UntisLoginRepository,
 	): LoginRepository
 
 	@Binds
@@ -68,12 +68,12 @@ internal interface RepositoryModule {
 
 	@Binds
 	fun bindInfoCenterRepository(
-		impl: EdupageInfoCenterRepository,
+		impl: UntisInfoCenterRepository,
 	): InfoCenterRepository
 
 	@Binds
 	fun bindDirectMessagesRepository(
-		impl: EdupageDirectMessageRepository,
+		impl: UntisDirectMessageRepository,
 	): DirectMessageRepository
 
 	@Binds

@@ -23,7 +23,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
-const val DEMO_API_URL = "https://login1.edupage.org"
+const val DEMO_API_URL = "https://demo.webuntis.com/WebUntis/jsonrpc_intern.do"
 
 @HiltViewModel
 class LoginDataInputViewModel @Inject constructor(
