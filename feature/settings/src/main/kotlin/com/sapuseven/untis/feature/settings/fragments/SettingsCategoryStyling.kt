@@ -210,7 +210,7 @@ fun SettingsCategoryStyling(viewModel: SettingsViewModel) {
 						modifier = Modifier
 							.fillMaxWidth()
 							.heightIn(min = 68.dp)
-							.ultraPressScale(cardInteraction, pressedScale = 0.98f)
+							.ultraPressScale(cardInteraction, pressedScale = 0.98f, bouncy = false)
 							.clip(cardShape)
 							.background(cardBg)
 							.border(1.dp, borderColor, cardShape)

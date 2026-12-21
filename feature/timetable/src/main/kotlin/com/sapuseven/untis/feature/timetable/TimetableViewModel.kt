@@ -291,11 +291,11 @@ class TimetableViewModel @AssistedInject constructor(
 			.filterNotNull()
 			.distinctUntilChangedBy { it.id }
 			.onEach { user ->
-				_uiState.update { it.copy(userProfileImageUrl = null) }
+				_uiState.update { it.copy(userProfileImageUrl = it.userProfileImageUrls[user.id]) }
 				val avatarUrl = runCatching { userProfileRepository.getProfileImageUrl(user) }.getOrNull()
 				_uiState.update { state ->
 					state.copy(
-						userProfileImageUrl = avatarUrl,
+						userProfileImageUrl = avatarUrl ?: state.userProfileImageUrls[user.id],
 						userProfileImageUrls = if (avatarUrl != null) {
 							state.userProfileImageUrls + (user.id to avatarUrl)
 						} else {

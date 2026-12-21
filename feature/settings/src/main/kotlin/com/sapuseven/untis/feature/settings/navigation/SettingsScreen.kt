@@ -146,7 +146,7 @@ fun SettingsScreen(
 
 	fun slotContentAlpha(slotKey: String): Float {
 		if (!transitionState.isTransitioning || transitionState.activeOriginSlotKey != slotKey) return 1f
-		return (1f - (transitionState.expandProgress / 0.25f)).coerceIn(0f, 1f)
+		return (1f - (transitionState.expandProgress / 0.40f)).coerceIn(0f, 1f)
 	}
 
 	val resolvedEntries = remember(context) {
@@ -506,7 +506,7 @@ private fun SettingsSearchResultRow(
 				.fillMaxWidth()
 				.padding(horizontal = 4.dp, vertical = 2.dp)
 				.onGloballyPositioned { rowBounds = it.boundsInRoot() }
-				.ultraPressScale(rowInteraction, pressedScale = 0.98f)
+				.ultraPressScale(rowInteraction, pressedScale = 0.98f, bouncy = false)
 				.clip(rowHighlightShape)
 				.clickable(
 					interactionSource = rowInteraction,

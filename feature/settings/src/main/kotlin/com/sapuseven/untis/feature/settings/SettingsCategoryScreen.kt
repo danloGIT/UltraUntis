@@ -158,7 +158,7 @@ fun SettingsExpandBlurContainer(
 		val cornerDp = matchedCornerDp * (1f - p)
 		val expandShape = SquircleShape(cornerDp)
 		val surfaceColor = lerp(UltraPalette.card(isDark), UltraPalette.canvas(isDark), p)
-		val contentAlpha = ((p - 0.90f) / 0.08f).coerceIn(0f, 1f)
+		val contentAlpha = ((p - 0.45f) / 0.40f).coerceIn(0f, 1f)
 
 		Box(
 			modifier = Modifier

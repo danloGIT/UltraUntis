@@ -294,7 +294,7 @@ internal fun TimetableScreen(
 										weekRangeSubtitle = weekRangeSubtitle,
 										displayUserName = displayUserName,
 										userDisplayNameForContentDescription = uiState.user?.displayName,
-										userProfileImageUrl = uiState.userProfileImageUrl,
+										userProfileImageUrl = uiState.userProfileImageUrl ?: uiState.user?.id?.let { uiState.userProfileImageUrls[it] },
 										isDemoMode = isDemoMode,
 										isDark = isDark,
 										visibleStartDate = visibleStartDate,

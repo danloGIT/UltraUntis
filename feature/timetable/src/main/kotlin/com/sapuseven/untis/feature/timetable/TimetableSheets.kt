@@ -184,7 +184,7 @@ internal fun TimetableSwitcherSheet(
 					verticalAlignment = Alignment.CenterVertically,
 					modifier = Modifier
 						.fillMaxWidth()
-						.ultraPressScale(addBookmarkInteraction, pressedScale = 0.98f)
+						.ultraPressScale(addBookmarkInteraction, pressedScale = 0.98f, bouncy = false)
 						.clickable(
 							interactionSource = addBookmarkInteraction,
 							indication = LocalIndication.current,
@@ -519,7 +519,7 @@ private fun SwitcherSheetRow(
 		verticalAlignment = Alignment.CenterVertically,
 		modifier = Modifier
 			.fillMaxWidth()
-			.ultraPressScale(rowInteraction, pressedScale = 0.98f)
+			.ultraPressScale(rowInteraction, pressedScale = 0.98f, bouncy = false)
 			.clickable(
 				interactionSource = rowInteraction,
 				indication = LocalIndication.current,

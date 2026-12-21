@@ -261,7 +261,7 @@ fun BrandHeroBanner(
 		modifier = modifier
 			.fillMaxWidth()
 			.then(
-				if (onClick != null) Modifier.ultraPressScale(interactionSource, pressedScale = 0.985f)
+				if (onClick != null) Modifier.ultraPressScale(interactionSource, pressedScale = 0.985f, bouncy = false)
 				else Modifier
 			)
 			.clip(heroShape)

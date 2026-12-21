@@ -3,6 +3,8 @@ package com.sapuseven.untis.core.data.repository
 import com.sapuseven.untis.core.data.service.factory.UserApiFactory
 import com.sapuseven.untis.core.domain.repository.UserProfileRepository
 import com.sapuseven.untis.core.model.user.User
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import java.net.URI
 import java.util.concurrent.ConcurrentHashMap
 import javax.inject.Inject
@@ -13,22 +15,26 @@ class UserProfileRepositoryImpl @Inject constructor(
 	private val userApiFactory: UserApiFactory,
 ) : UserProfileRepository {
 	private val cachedImageUrls = ConcurrentHashMap<Long, String>()
-	private val attemptedUsers = ConcurrentHashMap.newKeySet<Long>()
+	private val userMutexes = ConcurrentHashMap<Long, Mutex>()
 
 	override suspend fun getProfileImageUrl(user: User): String? {
 		if (user.isAnonymous) return null
 		cachedImageUrls[user.id]?.let { return it }
-		if (!attemptedUsers.add(user.id)) return cachedImageUrls[user.id]
 
-		val rawUrl = runCatching {
-			userApiFactory.create(user).getMobileData().body().user?.person?.imageUrl?.toString()
-		}.getOrNull()?.trim()?.takeIf { it.isNotBlank() }
+		val mutex = userMutexes.computeIfAbsent(user.id) { Mutex() }
+		return mutex.withLock {
+			cachedImageUrls[user.id]?.let { return@withLock it }
 
-		val resolvedUrl = rawUrl?.let { resolveImageUrl(it, user.school.api.rest) }
-		if (resolvedUrl != null) {
-			cachedImageUrls[user.id] = resolvedUrl
+			val rawUrl = runCatching {
+				userApiFactory.create(user).getMobileData().body().user?.person?.imageUrl?.toString()
+			}.getOrNull()?.trim()?.takeIf { it.isNotBlank() }
+
+			val resolvedUrl = rawUrl?.let { resolveImageUrl(it, user.school.api.rest) }
+			if (resolvedUrl != null) {
+				cachedImageUrls[user.id] = resolvedUrl
+			}
+			resolvedUrl
 		}
-		return resolvedUrl
 	}
 
 	private fun resolveImageUrl(raw: String, restBaseUrl: String): String {

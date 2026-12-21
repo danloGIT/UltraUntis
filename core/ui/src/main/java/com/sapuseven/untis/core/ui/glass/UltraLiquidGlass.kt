@@ -39,6 +39,7 @@ import androidx.compose.ui.unit.dp
 import com.sapuseven.untis.core.ui.branding.LocalIsDarkTheme
 import com.sapuseven.untis.core.ui.branding.LocalIsOledTheme
 import com.sapuseven.untis.core.ui.common.LocalAnimationSpeedScale
+import com.sapuseven.untis.core.ui.common.ultraNoBounceSpring
 import com.sapuseven.untis.core.ui.common.ultraSpring
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.coroutineScope
@@ -225,7 +226,11 @@ fun Modifier.ultraLiquidGlass(
 						val h = sizePx.height.toFloat().coerceAtLeast(with(density) { 48.dp.toPx() })
 						val resistanceX = (w * 0.28f).coerceIn(with(density) { 30.dp.toPx() }, with(density) { 92.dp.toPx() })
 						val resistanceY = (h * 0.30f).coerceIn(with(density) { 26.dp.toPx() }, with(density) { 78.dp.toPx() })
-						val pressSpec = ultraSpring<Float>(dampingRatio = 0.56f, baseStiffness = 500f, speedScale = speedScale)
+						val pressSpec = if (allowTilt) {
+							ultraSpring<Float>(dampingRatio = 0.56f, baseStiffness = 500f, speedScale = speedScale)
+						} else {
+							ultraNoBounceSpring<Float>(baseStiffness = 460f, speedScale = speedScale)
+						}
 						val startPress = pressAmount
 						pressJob = scope.launch {
 							animate(
@@ -252,8 +257,16 @@ fun Modifier.ultraLiquidGlass(
 							val startPullX = pullX
 							val startPullY = pullY
 							val releaseStartPress = pressAmount
-							val releaseSpec = ultraSpring<Float>(dampingRatio = 0.48f, baseStiffness = 340f, speedScale = speedScale)
-							val pressReleaseSpec = ultraSpring<Float>(dampingRatio = 0.56f, baseStiffness = 400f, speedScale = speedScale)
+							val releaseSpec = if (allowTilt) {
+								ultraSpring<Float>(dampingRatio = 0.48f, baseStiffness = 340f, speedScale = speedScale)
+							} else {
+								ultraNoBounceSpring<Float>(baseStiffness = 380f, speedScale = speedScale)
+							}
+							val pressReleaseSpec = if (allowTilt) {
+								ultraSpring<Float>(dampingRatio = 0.56f, baseStiffness = 400f, speedScale = speedScale)
+							} else {
+								ultraNoBounceSpring<Float>(baseStiffness = 380f, speedScale = speedScale)
+							}
 							releaseJob = scope.launch {
 								coroutineScope {
 									launch {

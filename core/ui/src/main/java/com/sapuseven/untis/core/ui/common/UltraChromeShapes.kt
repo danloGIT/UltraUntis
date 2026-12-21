@@ -39,12 +39,17 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 fun Modifier.ultraPressScale(
 	interactionSource: MutableInteractionSource,
 	pressedScale: Float = 0.96f,
+	bouncy: Boolean = true,
 ): Modifier {
 	val pressed by interactionSource.collectIsPressedAsState()
 	val speedScale = LocalAnimationSpeedScale.current
 	val scale by animateFloatAsState(
 		targetValue = if (pressed) pressedScale else 1f,
-		animationSpec = ultraPressSpring(speedScale = speedScale),
+		animationSpec = if (bouncy) {
+			ultraPressSpring(speedScale = speedScale)
+		} else {
+			ultraNoBounceSpring(baseStiffness = 520f, speedScale = speedScale)
+		},
 		label = "ultraPressBounce",
 	)
 	return this.graphicsLayer {

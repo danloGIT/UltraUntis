@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -40,11 +41,14 @@ internal fun UserProfileAvatar(
 	val context = LocalContext.current
 	val resolvedUrl = if (isDemoMode) null else imageUrl?.takeIf { it.isNotBlank() }
 	val avatarPainter = resolvedUrl?.let { url ->
-		rememberAsyncImagePainter(
-			model = ImageRequest.Builder(context)
+		val request = remember(context, url) {
+			ImageRequest.Builder(context)
 				.data(url)
 				.crossfade(true)
-				.build(),
+				.build()
+		}
+		rememberAsyncImagePainter(
+			model = request,
 			contentScale = ContentScale.Crop,
 		)
 	}

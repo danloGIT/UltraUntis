@@ -1,6 +1,5 @@
 package com.sapuseven.untis.feature.settings
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -72,21 +71,13 @@ fun <T : Any> SettingsCategory(
 				.padding(horizontal = 12.dp, vertical = 10.dp)
 		) {
 			if (icon != null) {
-				Box(
-					contentAlignment = Alignment.Center,
-					modifier = Modifier
-						.size(36.dp)
-						.clip(SquircleShape(10.dp))
-						.background(iconBackgroundColor ?: UltraPalette.raised(isDark))
-				) {
-					val iconTint = if (iconBackgroundColor != null) Color.White else UltraPalette.textSecondary(isDark)
-					CompositionLocalProvider(LocalContentColor provides iconTint) {
-						Box(modifier = Modifier.size(20.dp), contentAlignment = Alignment.Center) {
-							icon()
-						}
+				val iconTint = iconBackgroundColor ?: UltraPalette.textSecondary(isDark)
+				CompositionLocalProvider(LocalContentColor provides iconTint) {
+					Box(modifier = Modifier.size(24.dp), contentAlignment = Alignment.Center) {
+						icon()
 					}
 				}
-				Spacer(Modifier.width(12.dp))
+				Spacer(Modifier.width(14.dp))
 			}
 
 			Column(modifier = Modifier.weight(1f)) {
