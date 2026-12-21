@@ -12,12 +12,13 @@
 
 **A fast, open-source Android client for WebUntis without the bloat or tracking.**
 
-[![Latest Pre-Release](https://img.shields.io/github/v/release/danloGIT/UltraUntis?include_prereleases&label=pre-release&style=for-the-badge&color=f4a7c5&labelColor=18181b)](https://github.com/danloGIT/UltraUntis/releases)
+[![Latest Release](https://img.shields.io/github/v/release/danloGIT/UltraUntis?style=for-the-badge&color=f4a7c5&labelColor=18181b)](https://github.com/danloGIT/UltraUntis/releases/latest)
+[![Latest Pre-Release](https://img.shields.io/github/v/release/danloGIT/UltraUntis?include_prereleases&label=pre-release&style=for-the-badge&color=f4a7c5&labelColor=18181b)](https://github.com/danloGIT/UltraUntis/releases?q=prerelease%3Atrue)
 [![Downloads](https://img.shields.io/github/downloads/danloGIT/UltraUntis/total?style=for-the-badge&color=a78bfa&labelColor=18181b)](https://github.com/danloGIT/UltraUntis/releases)
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-6ee7b7?style=for-the-badge&labelColor=18181b)](LICENSE)
 [![Kotlin](https://img.shields.io/badge/Kotlin-Compose-7F52FF?style=for-the-badge&labelColor=18181b)](https://kotlinlang.org)
 
-[Download Latest APK](https://github.com/danloGIT/UltraUntis/releases/latest) · [Report a Bug](https://github.com/danloGIT/UltraUntis/issues) · [Roadmap](#roadmap)
+[Download Latest APK](https://github.com/danloGIT/UltraUntis/releases/latest) · [Download Latest Pre-Release](https://github.com/danloGIT/UltraUntis/releases?q=prerelease%3Atrue) · [Report a Bug](https://github.com/danloGIT/UltraUntis/issues) · [Roadmap](#roadmap)
 
 </div>
 
@@ -25,7 +26,7 @@
 
 ## Download & Install
 
-Get the latest APK from the **[Releases page](https://github.com/danloGIT/UltraUntis/releases/latest)**:
+Get the latest stable APK from the **[Releases page](https://github.com/danloGIT/UltraUntis/releases/latest)**, or try the newest beta/alpha from the **[Pre-Releases page](https://github.com/danloGIT/UltraUntis/releases?q=prerelease%3Atrue)**:
 
 | Build | Which one should I pick? |
 | :--- | :--- |
