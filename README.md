@@ -12,7 +12,7 @@
 
 **A fast, open-source Android client for WebUntis without the bloat or tracking.**
 
-[![Latest Release](https://img.shields.io/github/v/release/danloGIT/UltraUntis?style=for-the-badge&color=f4a7c5&labelColor=18181b)](https://github.com/danloGIT/UltraUntis/releases/latest)
+[![Latest Pre-Release](https://img.shields.io/github/v/release/danloGIT/UltraUntis?include_prereleases&label=pre-release&style=for-the-badge&color=f4a7c5&labelColor=18181b)](https://github.com/danloGIT/UltraUntis/releases)
 [![Downloads](https://img.shields.io/github/downloads/danloGIT/UltraUntis/total?style=for-the-badge&color=a78bfa&labelColor=18181b)](https://github.com/danloGIT/UltraUntis/releases)
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-6ee7b7?style=for-the-badge&labelColor=18181b)](LICENSE)
 [![Kotlin](https://img.shields.io/badge/Kotlin-Compose-7F52FF?style=for-the-badge&labelColor=18181b)](https://kotlinlang.org)
