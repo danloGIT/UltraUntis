@@ -365,6 +365,8 @@ internal class SubmenuEdgeBlurShaderHolder {
 		shaderV ?: AndroidRuntimeShader(SubmenuEdgeBlurVShaderString).also { shaderV = it }
 }
 
+private val FallbackSubmenuEdgeBlurHolder = ThreadLocal.withInitial { SubmenuEdgeBlurShaderHolder() }
+
 internal fun createSubmenuEdgeBlurEffect(
 	widthPx: Float,
 	heightPx: Float,
@@ -403,7 +405,8 @@ internal fun createSubmenuEdgeBlurEffect(
 	val maxBlurCap = if (renderScale >= 0.80f) 42f else 24f
 	val safeBlur = blurRadiusPx.coerceIn(3f, maxBlurCap)
 	return runCatching {
-		val shaderH = (shaderHolder?.obtainH() ?: AndroidRuntimeShader(SubmenuEdgeBlurHShaderString)).apply {
+		val activeHolder = shaderHolder ?: FallbackSubmenuEdgeBlurHolder.get()!!
+		val shaderH = activeHolder.obtainH().apply {
 			setFloatUniform("size", widthPx, heightPx)
 			setFloatUniform("topHeight", clampedTop)
 			setFloatUniform("bottomHeight", clampedBottom)
@@ -411,7 +414,7 @@ internal fun createSubmenuEdgeBlurEffect(
 			setFloatUniform("rightWidth", clampedRight)
 			setFloatUniform("maxRadius", safeBlur)
 		}
-		val shaderV = (shaderHolder?.obtainV() ?: AndroidRuntimeShader(SubmenuEdgeBlurVShaderString)).apply {
+		val shaderV = activeHolder.obtainV().apply {
 			setFloatUniform("size", widthPx, heightPx)
 			setFloatUniform("topHeight", clampedTop)
 			setFloatUniform("bottomHeight", clampedBottom)

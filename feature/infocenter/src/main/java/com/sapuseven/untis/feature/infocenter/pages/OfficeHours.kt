@@ -21,7 +21,9 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -43,6 +45,7 @@ import com.sapuseven.untis.core.ui.dev.DemoDataMasker
 import com.sapuseven.untis.core.ui.dev.LocalDemoMode
 import com.sapuseven.untis.feature.infocenter.LocalInfoCenterContentPadding
 import com.sapuseven.untis.feature.infocenter.LocalInfoCenterScrollBehavior
+import com.sapuseven.untis.feature.infocenter.LocalInfoCenterScrollToTopSignal
 import com.sapuseven.untis.feature.infocenter.R
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.toJavaLocalDateTime
@@ -58,9 +61,17 @@ fun InfoCenterOfficeHours(
 ) {
 	val infoPadding = LocalInfoCenterContentPadding.current
 	val scrollBehavior = LocalInfoCenterScrollBehavior.current
+	val scrollToTopSignal = LocalInfoCenterScrollToTopSignal.current
 	val scrollModifier = scrollBehavior?.let { Modifier.nestedScroll(it.nestedScrollConnection) } ?: Modifier
+	val listState = rememberLazyListState()
 	val isDark = LocalIsDarkTheme.current
 	val speedScale = LocalAnimationSpeedScale.current
+
+	LaunchedEffect(scrollToTopSignal) {
+		if (scrollToTopSignal > 0) {
+			listState.animateScrollToItem(0)
+		}
+	}
 
 	AnimatedContent(
 		targetState = uiState,
@@ -92,6 +103,7 @@ fun InfoCenterOfficeHours(
 							}
 						} else {
 							LazyColumn(
+								state = listState,
 								horizontalAlignment = Alignment.CenterHorizontally,
 								verticalArrangement = Arrangement.spacedBy(8.dp),
 								contentPadding = PaddingValues(

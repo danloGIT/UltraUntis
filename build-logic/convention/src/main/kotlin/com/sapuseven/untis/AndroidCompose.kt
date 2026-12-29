@@ -2,7 +2,9 @@ package com.sapuseven.untis
 
 import com.android.build.api.dsl.CommonExtension
 import org.gradle.api.Project
+import org.gradle.kotlin.dsl.configure
 import org.gradle.kotlin.dsl.dependencies
+import org.jetbrains.kotlin.compose.compiler.gradle.ComposeCompilerGradlePluginExtension
 
 internal fun Project.configureAndroidCompose(
 	commonExtension: CommonExtension,
@@ -27,5 +29,11 @@ internal fun Project.configureAndroidCompose(
 				isIncludeAndroidResources = true
 			}
 		}
+	}
+
+	extensions.configure<ComposeCompilerGradlePluginExtension> {
+		stabilityConfigurationFiles.add(
+			rootProject.layout.projectDirectory.file("compose-stability.conf")
+		)
 	}
 }

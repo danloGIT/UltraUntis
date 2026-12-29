@@ -22,6 +22,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
@@ -53,6 +54,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
@@ -68,6 +70,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Paint
@@ -79,15 +82,19 @@ import androidx.compose.ui.graphics.addOutline
 import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.nativePaint
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.sapuseven.untis.core.ui.branding.LocalIsDarkTheme
@@ -116,6 +123,8 @@ import kotlin.math.tanh
 
 val LocalBackdrop = GlassLocalBackdrop
 val LocalUltraGlowSurfaceEnabled = compositionLocalOf { true }
+val LocalUltraCardBorderEnabled = compositionLocalOf { true }
+val LocalUltraSoftOuterRing = compositionLocalOf { false }
 
 typealias EdgeSpecular = com.sapuseven.untis.core.ui.glass.EdgeSpecular
 
@@ -195,6 +204,7 @@ fun UltraSurfaceCard(
 	cornerRadius: Dp = 20.dp,
 	insideMargin: PaddingValues = PaddingValues(0.dp),
 	backgroundColor: Color? = null,
+	showBorder: Boolean = LocalUltraCardBorderEnabled.current,
 	onClick: (() -> Unit)? = null,
 	content: @Composable ColumnScope.() -> Unit,
 ) {
@@ -253,7 +263,7 @@ fun UltraSurfaceCard(
 						Modifier
 					}
 				)
-				.then(if (!glowSurfaceEnabled) Modifier.border(1.dp, border, shape) else Modifier)
+				.then(if (!glowSurfaceEnabled && showBorder) Modifier.border(1.dp, border, shape) else Modifier)
 				.padding(insideMargin),
 			content = content,
 		)
@@ -434,7 +444,7 @@ fun UltraGlassIconButton(
 				chromaticAberration = true,
 				enableShadow = false,
 				reactiveStrength = 1.15f,
-				allowTilt = true,
+				allowTilt = false,
 				fallbackColor = UltraPalette.raised(isDark).copy(alpha = 0.88f),
 			)
 			.clip(CircleShape)
@@ -712,6 +722,21 @@ fun UltraGlassFloatingDock(
 	}
 
 	val density = LocalDensity.current
+	val glassConfig = LocalLiquidGlassConfig.current
+	val isGlassLensActive by remember { derivedStateOf { isDragging || dragExpand.value > 0.01f } }
+	val canUseRefractiveLens = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && glassConfig.enabled && backdrop != null
+	val dockLayerBackdrop = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+		rememberLayerBackdrop()
+	} else {
+		null
+	}
+	val bubbleBackdrop: Backdrop? = if (canUseRefractiveLens && dockLayerBackdrop != null) {
+		remember(backdrop, dockLayerBackdrop) {
+			CompositeBackdrop(lower = backdrop, upper = dockLayerBackdrop)
+		}
+	} else {
+		backdrop
+	}
 
 	BoxWithConstraints(
 		modifier = modifier
@@ -735,6 +760,24 @@ fun UltraGlassFloatingDock(
 		val animatedSlotWidthPx = with(density) { animatedSlotWidth.toPx() }.coerceAtLeast(1f)
 		val maxIndex = (itemCount - 1).toFloat()
 
+		// Dock base box records shell + idle pill + icons/labels into dockLayerBackdrop ONLY while dragging
+		Box(
+			modifier = Modifier
+				.fillMaxWidth()
+				.height(62.dp)
+				.pointerInput(Unit) {
+					detectVerticalDragGestures { change, _ ->
+						change.consume()
+					}
+				}
+				.then(
+					if (isGlassLensActive && canUseRefractiveLens && dockLayerBackdrop != null) {
+						Modifier.layerBackdrop(dockLayerBackdrop)
+					} else {
+						Modifier
+					}
+				)
+		) {
 		// Layer 1: Dock glass shell — zero vertical or horizontal stretching, zero tilt
 		Box(
 			modifier = Modifier
@@ -751,9 +794,7 @@ fun UltraGlassFloatingDock(
 				)
 		)
 
-		// Layer 2: Unclipped viscous selection bubble — stays completely persistent during dock morphs,
-		// widens when dragging right and slims/elongates when dragging left, rebounds oppositely,
-		// and returns exactly to its untouched idle pill shape (scale = 1f, 1f, border alpha = 0f).
+		// Layer 2A: Borderless idle selection pill — fades out smoothly as the refractive drag lens takes over
 		Box(
 			contentAlignment = Alignment.CenterStart,
 			modifier = Modifier
@@ -770,6 +811,7 @@ fun UltraGlassFloatingDock(
 						val rawExpand = dragExpand.value
 						val rawStretch = stretchAnim.value
 						val isIdle = !isDragging && abs(rawExpand) < 0.002f && abs(rawStretch) < 0.002f
+						alpha = (1f - rawExpand.coerceIn(0f, 1f)).coerceIn(0f, 1f)
 						translationX = clampedXPos * animatedSlotWidthPx
 						if (isIdle) {
 							scaleX = 1f
@@ -800,26 +842,9 @@ fun UltraGlassFloatingDock(
 								Color.White.copy(alpha = botAlpha),
 							)
 						)
-						val borderColor = if (isDark) {
-							Color.White.copy(alpha = 0.24f)
-						} else {
-							Color.Black.copy(alpha = 0.10f)
-						}
 						val outline = pillShape.createOutline(size, layoutDirection, this)
 						onDrawBehind {
 							drawOutline(outline = outline, brush = fillBrush)
-							val expandAlpha = if (!isDragging && abs(dragExpand.value) < 0.002f) {
-								0f
-							} else {
-								dragExpand.value.coerceIn(0f, 1f)
-							}
-							if (expandAlpha > 0.02f) {
-								drawOutline(
-									outline = outline,
-									color = borderColor.copy(alpha = borderColor.alpha * expandAlpha),
-									style = Stroke(width = 1.dp.toPx()),
-								)
-							}
 						}
 					}
 			)
@@ -1118,5 +1143,74 @@ fun UltraGlassFloatingDock(
 				}
 			}
 		}
+		}
+
+		// Layer 2B: Borderless refractive Ultra Glass dragging selection lens floating ON TOP of dock & icons
+		if (isGlassLensActive) {
+			UltraDockDragLens(
+				bubblePosAnim = bubblePosAnim,
+				dragExpand = dragExpand,
+				stretchAnim = stretchAnim,
+				maxIndex = maxIndex,
+				animatedSlotWidthPx = animatedSlotWidthPx,
+				bubbleBackdrop = bubbleBackdrop,
+				isDark = isDark,
+			)
+		}
 	}
+}
+
+@Composable
+private fun UltraDockDragLens(
+	bubblePosAnim: Animatable<Float, *>,
+	dragExpand: Animatable<Float, *>,
+	stretchAnim: Animatable<Float, *>,
+	maxIndex: Float,
+	animatedSlotWidthPx: Float,
+	bubbleBackdrop: Backdrop?,
+	isDark: Boolean,
+) {
+	val density = LocalDensity.current
+	val baseHPx = with(density) { 50.dp.toPx() }
+	val padStartPx = with(density) { 6.dp.toPx() }
+	val centerYPx = with(density) { 31.dp.toPx() }
+
+	Box(
+		modifier = Modifier
+			.layout { measurable, _ ->
+				val currentPos = bubblePosAnim.value.coerceIn(-0.10f, maxIndex + 0.10f)
+				val expand = dragExpand.value.coerceIn(0f, 1.05f)
+				val s = stretchAnim.value.coerceIn(-0.22f, 0.24f)
+				val effScaleX = ((1f + 0.24f * expand) * (1f + s * 0.50f)).coerceIn(0.88f, 1.44f)
+				val effScaleY = ((1f + 0.50f * expand) * (1f - s * 0.42f)).coerceIn(0.80f, 1.54f)
+				val curW = (animatedSlotWidthPx * effScaleX).roundToInt().coerceAtLeast(1)
+				val curH = (baseHPx * effScaleY).roundToInt().coerceAtLeast(1)
+				val centerX = padStartPx + (currentPos + 0.5f) * animatedSlotWidthPx
+				val leftPx = (centerX - curW * 0.5f).roundToInt()
+				val topPx = (centerYPx - curH * 0.5f).roundToInt()
+				val placeable = measurable.measure(Constraints.fixed(curW, curH))
+				layout(0, 0) {
+					placeable.placeWithLayer(leftPx, topPx) {
+						alpha = dragExpand.value.coerceIn(0f, 1f)
+					}
+				}
+			}
+			.ultraLiquidGlass(
+				backdrop = bubbleBackdrop,
+				shape = CircleShape,
+				blurRadius = 0.dp,
+				refractionHeight = 8.dp,
+				refractionAmount = 12.dp,
+				chromaticAberration = true,
+				isOverlay = false,
+				tintColor = if (isDark) Color.White.copy(alpha = 0.08f) else Color.White.copy(alpha = 0.16f),
+				enableShadow = false,
+				reactive = false,
+				allowTilt = false,
+				externalPullX = (stretchAnim.value * 2.5f).coerceIn(-0.85f, 0.85f),
+				liquidPhase = bubblePosAnim.value * 2.4f,
+				liquidWobble = (abs(stretchAnim.value) * 3.0f).coerceIn(0f, 0.72f),
+				fallbackColor = Color.White.copy(alpha = if (isDark) 0.14f else 0.34f),
+			)
+	)
 }

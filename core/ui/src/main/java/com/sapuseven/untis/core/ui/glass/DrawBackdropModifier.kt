@@ -9,7 +9,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.GraphicsLayerScope
 import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.graphics.Shape
@@ -120,6 +119,7 @@ fun Modifier.drawPlainBackdrop(
 	onDrawSurface: (DrawScope.() -> Unit)? = null,
 	onDrawFront: (DrawScope.() -> Unit)? = null,
 	backdropScale: Float = 1f,
+	backdropMinIntervalNs: Long = 0L,
 	shapeKey: Any? = null,
 ): Modifier {
 	val shapeProvider = ShapeProvider(shapeKey ?: shape, shape)
@@ -137,6 +137,7 @@ fun Modifier.drawPlainBackdrop(
 				onDrawSurface = onDrawSurface,
 				onDrawFront = onDrawFront,
 				backdropScale = backdropScale.coerceIn(0.1f, 1f),
+				backdropMinIntervalNs = backdropMinIntervalNs.coerceAtLeast(0L),
 			)
 		)
 }
@@ -154,6 +155,7 @@ fun Modifier.drawBackdrop(
 	onDrawSurface: (DrawScope.() -> Unit)? = null,
 	onDrawFront: (DrawScope.() -> Unit)? = null,
 	backdropScale: Float = 1f,
+	backdropMinIntervalNs: Long = 0L,
 	shapeKey: Any? = null,
 ): Modifier {
 	val shapeProvider = ShapeProvider(shapeKey ?: shape, shape)
@@ -179,6 +181,7 @@ fun Modifier.drawBackdrop(
 				onDrawSurface = onDrawSurface,
 				onDrawFront = onDrawFront,
 				backdropScale = backdropScale.coerceIn(0.1f, 1f),
+				backdropMinIntervalNs = backdropMinIntervalNs.coerceAtLeast(0L),
 			)
 		)
 }
@@ -194,6 +197,7 @@ private class DrawBackdropElement(
 	val onDrawSurface: (DrawScope.() -> Unit)?,
 	val onDrawFront: (DrawScope.() -> Unit)?,
 	val backdropScale: Float,
+	val backdropMinIntervalNs: Long,
 ) : ModifierNodeElement<DrawBackdropNode>() {
 	override fun create(): DrawBackdropNode = DrawBackdropNode(
 		backdrop = backdrop,
@@ -206,6 +210,7 @@ private class DrawBackdropElement(
 		onDrawSurface = onDrawSurface,
 		onDrawFront = onDrawFront,
 		backdropScale = backdropScale,
+		backdropMinIntervalNs = backdropMinIntervalNs,
 	)
 
 	override fun update(node: DrawBackdropNode) {
@@ -213,6 +218,7 @@ private class DrawBackdropElement(
 			node.shapeProvider != shapeProvider ||
 			node.effects != effects ||
 			node.backdropScale != backdropScale
+		val intervalChanged = node.backdropMinIntervalNs != backdropMinIntervalNs
 		node.backdrop = backdrop
 		node.shapeProvider = shapeProvider
 		node.effects = effects
@@ -226,7 +232,8 @@ private class DrawBackdropElement(
 		node.onDrawSurface = onDrawSurface
 		node.onDrawFront = onDrawFront
 		node.backdropScale = backdropScale
-		if (effectsChanged) {
+		node.backdropMinIntervalNs = backdropMinIntervalNs
+		if (effectsChanged || intervalChanged) {
 			node.invalidateDrawCache()
 		}
 	}
@@ -236,6 +243,7 @@ private class DrawBackdropElement(
 		properties["backdrop"] = backdrop
 		properties["shapeProvider"] = shapeProvider
 		properties["backdropScale"] = backdropScale
+		properties["backdropMinIntervalNs"] = backdropMinIntervalNs
 	}
 
 	override fun equals(other: Any?): Boolean {
@@ -250,7 +258,8 @@ private class DrawBackdropElement(
 			onDrawBackdrop == other.onDrawBackdrop &&
 			onDrawSurface == other.onDrawSurface &&
 			onDrawFront == other.onDrawFront &&
-			backdropScale == other.backdropScale
+			backdropScale == other.backdropScale &&
+			backdropMinIntervalNs == other.backdropMinIntervalNs
 	}
 
 	override fun hashCode(): Int {
@@ -264,6 +273,7 @@ private class DrawBackdropElement(
 		result = 31 * result + (onDrawSurface?.hashCode() ?: 0)
 		result = 31 * result + (onDrawFront?.hashCode() ?: 0)
 		result = 31 * result + backdropScale.hashCode()
+		result = 31 * result + backdropMinIntervalNs.hashCode()
 		return result
 	}
 }
@@ -279,6 +289,7 @@ private class DrawBackdropNode(
 	var onDrawSurface: (DrawScope.() -> Unit)?,
 	var onDrawFront: (DrawScope.() -> Unit)?,
 	var backdropScale: Float,
+	var backdropMinIntervalNs: Long,
 ) : LayoutModifierNode, DrawModifierNode, GlobalPositionAwareModifierNode, ObserverModifierNode, Modifier.Node() {
 
 	private val effectScope = object : BackdropEffectScopeImpl() {
@@ -290,11 +301,15 @@ private class DrawBackdropNode(
 	private val layoutLayerBlock: GraphicsLayerScope.() -> Unit = {
 		clip = true
 		shape = shapeProvider.shape
-		compositingStrategy = CompositingStrategy.Offscreen
 	}
 
 	private var layoutCoordinates: LayoutCoordinates? by mutableStateOf(null, neverEqualPolicy())
 	private var padding by mutableFloatStateOf(0f)
+	private var lastBackdropRecordNs: Long = 0L
+	private var lastRecordedSize: IntSize = IntSize.Zero
+	private var lastRecordedPadding: Float = Float.NaN
+	private var lastRecordedScale: Float = Float.NaN
+	private var forceNextRecord: Boolean = true
 
 	private val recordBackdropBlock: (DrawScope.() -> Unit) = {
 		val canvas = drawContext.canvas
@@ -337,16 +352,31 @@ private class DrawBackdropNode(
 		if (layer != null && size.width.isFinite() && size.height.isFinite() && size.width >= 1f && size.height >= 1f) {
 			val pad = padding
 			val sc = backdropScale
-			recordLayer(
-				this@DrawBackdropNode,
-				layer,
-				size = IntSize(
-					((size.width * sc).toInt() + pad.toInt() * 2).coerceAtLeast(1),
-					((size.height * sc).toInt() + pad.toInt() * 2).coerceAtLeast(1),
-				),
-				block = recordBackdropBlock,
+			val targetSize = IntSize(
+				((size.width * sc).toInt() + pad.toInt() * 2).coerceAtLeast(1),
+				((size.height * sc).toInt() + pad.toInt() * 2).coerceAtLeast(1),
 			)
-			layer.topLeft = if (pad != 0f) IntOffset(-pad.toInt(), -pad.toInt()) else IntOffset.Zero
+			val nowNs = if (backdropMinIntervalNs > 0L) System.nanoTime() else 0L
+			val shouldRecord = forceNextRecord ||
+				backdropMinIntervalNs <= 0L ||
+				lastRecordedSize != targetSize ||
+				lastRecordedPadding != pad ||
+				lastRecordedScale != sc ||
+				(nowNs - lastBackdropRecordNs) >= backdropMinIntervalNs
+			if (shouldRecord) {
+				recordLayer(
+					this@DrawBackdropNode,
+					layer,
+					size = targetSize,
+					block = recordBackdropBlock,
+				)
+				layer.topLeft = if (pad != 0f) IntOffset(-pad.toInt(), -pad.toInt()) else IntOffset.Zero
+				lastBackdropRecordNs = nowNs
+				lastRecordedSize = targetSize
+				lastRecordedPadding = pad
+				lastRecordedScale = sc
+				forceNextRecord = false
+			}
 			drawRecordedBackdrop()
 		}
 	}
@@ -405,6 +435,7 @@ private class DrawBackdropNode(
 	}
 
 	fun invalidateDrawCache() {
+		forceNextRecord = true
 		observeEffects()
 	}
 
@@ -427,6 +458,7 @@ private class DrawBackdropNode(
 	}
 
 	override fun onAttach() {
+		forceNextRecord = true
 		graphicsLayer = requireGraphicsContext().createGraphicsLayer()
 		observeEffects()
 	}
@@ -437,5 +469,10 @@ private class DrawBackdropNode(
 		effectScope.reset()
 		layoutCoordinates = null
 		exportedBackdrop?.layerCoordinates = null
+		forceNextRecord = true
+		lastBackdropRecordNs = 0L
+		lastRecordedSize = IntSize.Zero
+		lastRecordedPadding = Float.NaN
+		lastRecordedScale = Float.NaN
 	}
 }

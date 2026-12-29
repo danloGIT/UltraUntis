@@ -4,6 +4,7 @@ import com.sapuseven.untis.core.data.repository.CustomHomeworkRepositoryImpl
 import com.sapuseven.untis.core.data.repository.GenericRoomFinderRepository
 import com.sapuseven.untis.core.data.repository.UntisDirectMessageRepository
 import com.sapuseven.untis.core.data.repository.UntisElementRepository
+import com.sapuseven.untis.core.data.repository.UntisHolidayRepository
 import com.sapuseven.untis.core.data.repository.UntisInfoCenterRepository
 import com.sapuseven.untis.core.data.repository.UntisLoginRepository
 import com.sapuseven.untis.core.data.repository.UntisSchoolRepository
@@ -14,6 +15,7 @@ import com.sapuseven.untis.core.data.repository.UserRepositoryImpl
 import com.sapuseven.untis.core.domain.repository.CustomHomeworkRepository
 import com.sapuseven.untis.core.domain.repository.DirectMessageRepository
 import com.sapuseven.untis.core.domain.repository.ElementRepository
+import com.sapuseven.untis.core.domain.repository.HolidayRepository
 import com.sapuseven.untis.core.domain.repository.InfoCenterRepository
 import com.sapuseven.untis.core.domain.repository.LoginRepository
 import com.sapuseven.untis.core.domain.repository.RoomFinderRepository
@@ -55,6 +57,11 @@ internal interface RepositoryModule {
 	fun bindElementRepository(
 		impl: UntisElementRepository,
 	): ElementRepository
+
+	@Binds
+	fun bindHolidayRepository(
+		impl: UntisHolidayRepository,
+	): HolidayRepository
 
 	@Binds
 	fun bindSchoolYearRepository(

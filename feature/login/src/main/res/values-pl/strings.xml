@@ -20,6 +20,8 @@
 	<string name="welcome_feature_outlines_desc">Wyraźne ramki dla sprawdzianów, zastępstw i odwołanych zajęć</string>
 	<string name="welcome_feature_cancelled_glow">Poświata odwołanych lekcji</string>
 	<string name="welcome_feature_cancelled_glow_desc">Delikatna czerwona poświata wokół odwołanych zajęć</string>
+	<string name="welcome_feature_soft_outer_ring">Styl miękkiego pierścienia zewnętrznego</string>
+	<string name="welcome_feature_soft_outer_ring_desc">Wyłącza cienie i poświatę lekcji, rysując zamiast tego drugi, nieco mniej kryjący pierścień zewnętrzny</string>
 	<string name="welcome_alerts_title">Powiadomienia i inteligentne budziki</string>
 	<string name="welcome_alerts_desc">Wszystko jest domyślnie wyłączone. Włącz tylko potrzebne przypomnienia.</string>
 	<string name="welcome_feature_autoalarm">Automatyczny budzik</string>

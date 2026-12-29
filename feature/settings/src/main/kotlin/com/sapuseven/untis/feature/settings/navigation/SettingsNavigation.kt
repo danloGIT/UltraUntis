@@ -11,6 +11,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Rect
@@ -28,18 +29,28 @@ import androidx.navigation.toRoute
 import com.sapuseven.untis.core.domain.navigation.FeatureRoute
 import com.sapuseven.untis.core.domain.navigation.FeatureRouteDsl
 import com.sapuseven.untis.core.domain.navigation.FeatureRouteItem
+import com.sapuseven.untis.core.ui.common.LocalUltraCardBorderEnabled
 import com.sapuseven.untis.core.ui.common.LocalUltraGlowSurfaceEnabled
+import com.sapuseven.untis.core.ui.common.isReducedMotionScale
+import com.sapuseven.untis.core.ui.common.oHealthRelativeScale
 import com.sapuseven.untis.core.ui.common.ultraDuration
+import kotlin.math.roundToInt
 import com.sapuseven.untis.feature.settings.R
 import com.sapuseven.untis.feature.settings.SettingsCategoryScreen
 import com.sapuseven.untis.feature.settings.fragments.SettingsCategoryAbout
 import com.sapuseven.untis.feature.settings.fragments.SettingsCategoryAboutContributors
 import com.sapuseven.untis.feature.settings.fragments.SettingsCategoryAboutLibraries
+import com.sapuseven.untis.feature.settings.fragments.SettingsCategoryBreakNotifications
 import com.sapuseven.untis.feature.settings.fragments.SettingsCategoryDeveloper
 import com.sapuseven.untis.feature.settings.fragments.SettingsCategoryGeneral
+import com.sapuseven.untis.feature.settings.fragments.SettingsCategoryHomeworkReminders
+import com.sapuseven.untis.feature.settings.fragments.SettingsCategoryLessonAlerts
 import com.sapuseven.untis.feature.settings.fragments.SettingsCategoryNotifications
 import com.sapuseven.untis.feature.settings.fragments.SettingsCategoryStyling
 import com.sapuseven.untis.feature.settings.fragments.SettingsCategoryTimetable
+import com.sapuseven.untis.feature.settings.fragments.SettingsCategoryTimetableColors
+import com.sapuseven.untis.feature.settings.fragments.SettingsCategoryTimetableTileLayout
+import com.sapuseven.untis.feature.settings.fragments.SettingsCategoryWakeUpAlarms
 import kotlinx.serialization.Serializable
 
 @Stable
@@ -48,28 +59,34 @@ class SettingsTransitionState {
 	var activeOriginSlotKey by mutableStateOf<String?>(null)
 	var originBounds by mutableStateOf<Rect?>(null)
 	var originCornerRadius by mutableStateOf(14.dp)
-	var originPreview by mutableStateOf<(@Composable () -> Unit)?>(null)
+	var originPreview by mutableStateOf<(@Composable (arrowProgress: Float) -> Unit)?>(null)
 	var expandProgress by mutableFloatStateOf(0f)
 	var isTransitioning by mutableStateOf(false)
+	var isOverlayMounted by mutableStateOf(false)
+	var transitionToken by mutableLongStateOf(0L)
 
 	fun startTransition(
 		routeKey: String,
 		originSlotKey: String,
 		bounds: Rect?,
 		cornerRadius: Dp = 14.dp,
-		originPreview: (@Composable () -> Unit)? = null,
+		originPreview: (@Composable (arrowProgress: Float) -> Unit)? = null,
 	) {
+		transitionToken += 1L
 		activeRouteKey = routeKey
 		activeOriginSlotKey = originSlotKey
 		originBounds = bounds
 		originCornerRadius = cornerRadius
 		this.originPreview = originPreview
 		expandProgress = 0f
+		isOverlayMounted = false
 		isTransitioning = true
 	}
 
-	fun finishClose() {
+	fun finishClose(expectedToken: Long? = null) {
+		if (expectedToken != null && transitionToken != expectedToken) return
 		isTransitioning = false
+		isOverlayMounted = false
 		expandProgress = 0f
 		activeRouteKey = null
 		activeOriginSlotKey = null
@@ -81,7 +98,13 @@ fun routeTransitionKey(route: Any): String = when (route) {
 	is SettingsRoute.General -> "General"
 	is SettingsRoute.Styling -> "Styling"
 	is SettingsRoute.Timetable -> "Timetable"
+	is SettingsRoute.Timetable.TileLayout -> "Timetable.TileLayout"
+	is SettingsRoute.Timetable.ColorsAndOutlines -> "Timetable.ColorsAndOutlines"
 	is SettingsRoute.Notifications -> "Notifications"
+	is SettingsRoute.Notifications.WakeUpAlarms -> "Notifications.WakeUpAlarms"
+	is SettingsRoute.Notifications.BreakNotifications -> "Notifications.BreakNotifications"
+	is SettingsRoute.Notifications.LessonAlerts -> "Notifications.LessonAlerts"
+	is SettingsRoute.Notifications.Homework -> "Notifications.Homework"
 	is SettingsRoute.About -> "About"
 	is SettingsRoute.About.Contributors -> "About.Contributors"
 	is SettingsRoute.About.Libraries -> "About.Libraries"
@@ -93,7 +116,13 @@ private fun NavDestination.isSettingsSubRoute(): Boolean =
 	hasRoute<SettingsRoute.General>() ||
 		hasRoute<SettingsRoute.Styling>() ||
 		hasRoute<SettingsRoute.Timetable>() ||
+		hasRoute<SettingsRoute.Timetable.TileLayout>() ||
+		hasRoute<SettingsRoute.Timetable.ColorsAndOutlines>() ||
 		hasRoute<SettingsRoute.Notifications>() ||
+		hasRoute<SettingsRoute.Notifications.WakeUpAlarms>() ||
+		hasRoute<SettingsRoute.Notifications.BreakNotifications>() ||
+		hasRoute<SettingsRoute.Notifications.LessonAlerts>() ||
+		hasRoute<SettingsRoute.Notifications.Homework>() ||
 		hasRoute<SettingsRoute.About>() ||
 		hasRoute<SettingsRoute.About.Contributors>() ||
 		hasRoute<SettingsRoute.About.Libraries>() ||
@@ -111,10 +140,28 @@ data object SettingsRoute {
 	data object Styling
 
 	@Serializable
-	data class Timetable(@StringRes val highlightTitle: Int = -1)
+	data class Timetable(@StringRes val highlightTitle: Int = -1) {
+		@Serializable
+		data object TileLayout
+
+		@Serializable
+		data object ColorsAndOutlines
+	}
 
 	@Serializable
-	data object Notifications
+	data object Notifications {
+		@Serializable
+		data object WakeUpAlarms
+
+		@Serializable
+		data object BreakNotifications
+
+		@Serializable
+		data object LessonAlerts
+
+		@Serializable
+		data object Homework
+	}
 
 	@Serializable
 	data object About {
@@ -138,15 +185,21 @@ fun NavGraphBuilder.settingsScreen(
 	navController: NavHostController,
 	transitionState: SettingsTransitionState,
 	getSpeedScale: () -> Float = { 1f },
+	onRegisterReselectAction: ((() -> Unit)?) -> Unit = {},
 	onLaunchTimetableStressTest: () -> Unit = {},
 	onLaunchInfoCenterStressTest: () -> Unit = {},
 	onRestartWelcome: () -> Unit = {},
+	onReplayTutorial: () -> Unit = {},
 ) {
 	val subEnterTransition: () -> EnterTransition = {
-		fadeIn(tween(ultraDuration(420, getSpeedScale()) + 30), initialAlpha = 0.999f)
+		val speed = getSpeedScale()
+		val dur = if (isReducedMotionScale(speed)) 0 else (480f * oHealthRelativeScale(speed)).roundToInt().coerceAtLeast(220)
+		fadeIn(tween(dur), initialAlpha = 0.999f)
 	}
 	val subPopExitTransition: () -> ExitTransition = {
-		fadeOut(tween(ultraDuration(380, getSpeedScale()) + 30), targetAlpha = 0.999f)
+		val speed = getSpeedScale()
+		val dur = if (isReducedMotionScale(speed)) 0 else (520f * oHealthRelativeScale(speed)).roundToInt().coerceAtLeast(240)
+		fadeOut(tween(dur), targetAlpha = 0.999f)
 	}
 
 	navigation<SettingsRoute>(startDestination = SettingsRoute.Categories) {
@@ -166,8 +219,12 @@ fun NavGraphBuilder.settingsScreen(
 				}
 			},
 		) {
-			CompositionLocalProvider(LocalUltraGlowSurfaceEnabled provides false) {
+			CompositionLocalProvider(
+				LocalUltraGlowSurfaceEnabled provides false,
+				LocalUltraCardBorderEnabled provides false,
+			) {
 				SettingsScreen(
+					navController = navController,
 					onBackPressed = { navController.popBackStack() },
 					transitionState = transitionState,
 					onNavigate = { route, originSlotKey, origin, cornerRadius, originPreview ->
@@ -180,6 +237,7 @@ fun NavGraphBuilder.settingsScreen(
 						)
 						navController.navigate(route)
 					},
+					onRegisterReselectAction = onRegisterReselectAction,
 				)
 			}
 		}
@@ -190,7 +248,10 @@ fun NavGraphBuilder.settingsScreen(
 			popEnterTransition = { EnterTransition.None },
 			popExitTransition = { subPopExitTransition() },
 		) { entry ->
-			CompositionLocalProvider(LocalUltraGlowSurfaceEnabled provides false) {
+			CompositionLocalProvider(
+				LocalUltraGlowSurfaceEnabled provides false,
+				LocalUltraCardBorderEnabled provides false,
+			) {
 				SettingsCategoryScreen(
 					navController = navController,
 					title = stringResource(id = R.string.feature_settings_preferences_general),
@@ -210,7 +271,10 @@ fun NavGraphBuilder.settingsScreen(
 			popEnterTransition = { EnterTransition.None },
 			popExitTransition = { subPopExitTransition() },
 		) { entry ->
-			CompositionLocalProvider(LocalUltraGlowSurfaceEnabled provides false) {
+			CompositionLocalProvider(
+				LocalUltraGlowSurfaceEnabled provides false,
+				LocalUltraCardBorderEnabled provides false,
+			) {
 				SettingsCategoryScreen(
 					navController = navController,
 					title = stringResource(id = R.string.feature_settings_preferences_styling),
@@ -232,7 +296,10 @@ fun NavGraphBuilder.settingsScreen(
 		) { entry ->
 			val args = entry.toRoute<SettingsRoute.Timetable>()
 
-			CompositionLocalProvider(LocalUltraGlowSurfaceEnabled provides false) {
+			CompositionLocalProvider(
+				LocalUltraGlowSurfaceEnabled provides false,
+				LocalUltraCardBorderEnabled provides false,
+			) {
 				SettingsCategoryScreen(
 					navController = navController,
 					title = stringResource(id = R.string.feature_settings_preferences_timetable),
@@ -241,7 +308,57 @@ fun NavGraphBuilder.settingsScreen(
 					transition = this.transition,
 					transitionState = transitionState,
 				) { viewModel ->
-					SettingsCategoryTimetable(viewModel, highlightTitle = args.highlightTitle)
+					SettingsCategoryTimetable(
+						navController = navController,
+						viewModel = viewModel,
+						highlightTitle = args.highlightTitle,
+					)
+				}
+			}
+		}
+
+		composable<SettingsRoute.Timetable.TileLayout>(
+			enterTransition = { subEnterTransition() },
+			exitTransition = { ExitTransition.KeepUntilTransitionsFinished },
+			popEnterTransition = { EnterTransition.None },
+			popExitTransition = { subPopExitTransition() },
+		) { entry ->
+			CompositionLocalProvider(
+				LocalUltraGlowSurfaceEnabled provides false,
+				LocalUltraCardBorderEnabled provides false,
+			) {
+				SettingsCategoryScreen(
+					navController = navController,
+					title = stringResource(id = R.string.feature_settings_pref_tile_layout_title),
+					routeKey = "Timetable.TileLayout",
+					entryId = entry.id,
+					transition = this.transition,
+					transitionState = transitionState,
+				) { viewModel ->
+					SettingsCategoryTimetableTileLayout(viewModel)
+				}
+			}
+		}
+
+		composable<SettingsRoute.Timetable.ColorsAndOutlines>(
+			enterTransition = { subEnterTransition() },
+			exitTransition = { ExitTransition.KeepUntilTransitionsFinished },
+			popEnterTransition = { EnterTransition.None },
+			popExitTransition = { subPopExitTransition() },
+		) { entry ->
+			CompositionLocalProvider(
+				LocalUltraGlowSurfaceEnabled provides false,
+				LocalUltraCardBorderEnabled provides false,
+			) {
+				SettingsCategoryScreen(
+					navController = navController,
+					title = stringResource(id = R.string.feature_settings_pref_lesson_colors_title),
+					routeKey = "Timetable.ColorsAndOutlines",
+					entryId = entry.id,
+					transition = this.transition,
+					transitionState = transitionState,
+				) { viewModel ->
+					SettingsCategoryTimetableColors(viewModel)
 				}
 			}
 		}
@@ -252,7 +369,10 @@ fun NavGraphBuilder.settingsScreen(
 			popEnterTransition = { EnterTransition.None },
 			popExitTransition = { subPopExitTransition() },
 		) { entry ->
-			CompositionLocalProvider(LocalUltraGlowSurfaceEnabled provides false) {
+			CompositionLocalProvider(
+				LocalUltraGlowSurfaceEnabled provides false,
+				LocalUltraCardBorderEnabled provides false,
+			) {
 				SettingsCategoryScreen(
 					navController = navController,
 					title = stringResource(id = R.string.feature_settings_preferences_notifications),
@@ -261,7 +381,102 @@ fun NavGraphBuilder.settingsScreen(
 					transition = this.transition,
 					transitionState = transitionState,
 				) { viewModel ->
-					SettingsCategoryNotifications(viewModel)
+					SettingsCategoryNotifications(
+						navController = navController,
+						viewModel = viewModel,
+					)
+				}
+			}
+		}
+
+		composable<SettingsRoute.Notifications.WakeUpAlarms>(
+			enterTransition = { subEnterTransition() },
+			exitTransition = { ExitTransition.KeepUntilTransitionsFinished },
+			popEnterTransition = { EnterTransition.None },
+			popExitTransition = { subPopExitTransition() },
+		) { entry ->
+			CompositionLocalProvider(
+				LocalUltraGlowSurfaceEnabled provides false,
+				LocalUltraCardBorderEnabled provides false,
+			) {
+				SettingsCategoryScreen(
+					navController = navController,
+					title = stringResource(id = R.string.feature_settings_pref_wakeup_alarms),
+					routeKey = "Notifications.WakeUpAlarms",
+					entryId = entry.id,
+					transition = this.transition,
+					transitionState = transitionState,
+				) { viewModel ->
+					SettingsCategoryWakeUpAlarms(viewModel)
+				}
+			}
+		}
+
+		composable<SettingsRoute.Notifications.BreakNotifications>(
+			enterTransition = { subEnterTransition() },
+			exitTransition = { ExitTransition.KeepUntilTransitionsFinished },
+			popEnterTransition = { EnterTransition.None },
+			popExitTransition = { subPopExitTransition() },
+		) { entry ->
+			CompositionLocalProvider(
+				LocalUltraGlowSurfaceEnabled provides false,
+				LocalUltraCardBorderEnabled provides false,
+			) {
+				SettingsCategoryScreen(
+					navController = navController,
+					title = stringResource(id = R.string.feature_settings_pref_break_notifications),
+					routeKey = "Notifications.BreakNotifications",
+					entryId = entry.id,
+					transition = this.transition,
+					transitionState = transitionState,
+				) { viewModel ->
+					SettingsCategoryBreakNotifications(viewModel)
+				}
+			}
+		}
+
+		composable<SettingsRoute.Notifications.LessonAlerts>(
+			enterTransition = { subEnterTransition() },
+			exitTransition = { ExitTransition.KeepUntilTransitionsFinished },
+			popEnterTransition = { EnterTransition.None },
+			popExitTransition = { subPopExitTransition() },
+		) { entry ->
+			CompositionLocalProvider(
+				LocalUltraGlowSurfaceEnabled provides false,
+				LocalUltraCardBorderEnabled provides false,
+			) {
+				SettingsCategoryScreen(
+					navController = navController,
+					title = stringResource(id = R.string.feature_settings_pref_lesson_alerts),
+					routeKey = "Notifications.LessonAlerts",
+					entryId = entry.id,
+					transition = this.transition,
+					transitionState = transitionState,
+				) { viewModel ->
+					SettingsCategoryLessonAlerts(viewModel)
+				}
+			}
+		}
+
+		composable<SettingsRoute.Notifications.Homework>(
+			enterTransition = { subEnterTransition() },
+			exitTransition = { ExitTransition.KeepUntilTransitionsFinished },
+			popEnterTransition = { EnterTransition.None },
+			popExitTransition = { subPopExitTransition() },
+		) { entry ->
+			CompositionLocalProvider(
+				LocalUltraGlowSurfaceEnabled provides false,
+				LocalUltraCardBorderEnabled provides false,
+			) {
+				SettingsCategoryScreen(
+					navController = navController,
+					title = stringResource(id = R.string.feature_settings_pref_homework_reminders),
+					routeKey = "Notifications.Homework",
+					entryId = entry.id,
+					transition = this.transition,
+					transitionState = transitionState,
+				) { viewModel ->
+					SettingsCategoryHomeworkReminders(viewModel)
 				}
 			}
 		}
@@ -272,7 +487,10 @@ fun NavGraphBuilder.settingsScreen(
 			popEnterTransition = { EnterTransition.None },
 			popExitTransition = { subPopExitTransition() },
 		) { entry ->
-			CompositionLocalProvider(LocalUltraGlowSurfaceEnabled provides false) {
+			CompositionLocalProvider(
+				LocalUltraGlowSurfaceEnabled provides false,
+				LocalUltraCardBorderEnabled provides false,
+			) {
 				SettingsCategoryScreen(
 					navController = navController,
 					title = stringResource(id = R.string.feature_settings_preferences_info),
@@ -292,7 +510,10 @@ fun NavGraphBuilder.settingsScreen(
 			popEnterTransition = { EnterTransition.None },
 			popExitTransition = { subPopExitTransition() },
 		) { entry ->
-			CompositionLocalProvider(LocalUltraGlowSurfaceEnabled provides false) {
+			CompositionLocalProvider(
+				LocalUltraGlowSurfaceEnabled provides false,
+				LocalUltraCardBorderEnabled provides false,
+			) {
 				SettingsCategoryAboutContributors(
 					navController = navController,
 					routeKey = "About.Contributors",
@@ -309,7 +530,10 @@ fun NavGraphBuilder.settingsScreen(
 			popEnterTransition = { EnterTransition.None },
 			popExitTransition = { subPopExitTransition() },
 		) { entry ->
-			CompositionLocalProvider(LocalUltraGlowSurfaceEnabled provides false) {
+			CompositionLocalProvider(
+				LocalUltraGlowSurfaceEnabled provides false,
+				LocalUltraCardBorderEnabled provides false,
+			) {
 				SettingsCategoryAboutLibraries(
 					navController = navController,
 					routeKey = "About.Libraries",
@@ -326,7 +550,10 @@ fun NavGraphBuilder.settingsScreen(
 			popEnterTransition = { EnterTransition.None },
 			popExitTransition = { subPopExitTransition() },
 		) { entry ->
-			CompositionLocalProvider(LocalUltraGlowSurfaceEnabled provides false) {
+			CompositionLocalProvider(
+				LocalUltraGlowSurfaceEnabled provides false,
+				LocalUltraCardBorderEnabled provides false,
+			) {
 				SettingsCategoryScreen(
 					navController = navController,
 					title = stringResource(id = R.string.feature_settings_developer_suite_title),
@@ -340,6 +567,7 @@ fun NavGraphBuilder.settingsScreen(
 						onLaunchTimetableStressTest = onLaunchTimetableStressTest,
 						onLaunchInfoCenterStressTest = onLaunchInfoCenterStressTest,
 						onRestartWelcome = onRestartWelcome,
+						onReplayTutorial = onReplayTutorial,
 					)
 				}
 			}

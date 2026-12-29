@@ -101,4 +101,5 @@
     <string name="feature_timetable_errormessagedictionary_invalid_credentials">Błędna nazwa użytkownika lub klucz!</string>
     <string name="feature_timetable_errormessagedictionary_invalid_school">Podana szkoła nie istnieje!</string>
 	<string name="feature_timetable_dock_schedule">Plan</string>
+	<string name="feature_timetable_happy_holidays">Udanych ferii :)</string>
 </resources>

@@ -413,4 +413,6 @@
     <string name="feature_timetable_lesson_action_mark_cancelled">Als Entfall markieren</string>
     <string name="feature_timetable_lesson_action_restore_cancelled">Stunde wiederherstellen</string>
     <string name="feature_timetable_lesson_action_hide">Stunde ausblenden</string>
+    <string name="feature_timetable_pull_refresh">Aktualisieren</string>
+    <string name="feature_timetable_happy_holidays">Schöne Ferien :)</string>
 </resources>

@@ -1,6 +1,7 @@
 package com.sapuseven.untis.feature.timetable
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
@@ -18,12 +19,17 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -43,6 +49,7 @@ import com.sapuseven.untis.core.ui.common.ultraButtonEdgeGlow
 import com.sapuseven.untis.core.ui.common.ultraGlowGradientSurface
 import com.sapuseven.untis.core.ui.common.ultraNoBounceSpring
 import com.sapuseven.untis.core.ui.common.ultraPressScale
+import com.sapuseven.untis.core.ui.common.ultraSmoothSpring
 import com.sapuseven.untis.core.ui.common.ultraTween
 import com.sapuseven.untis.core.ui.functional.bottomInsets
 import com.sapuseven.untis.core.ui.glass.Backdrop
@@ -52,6 +59,7 @@ import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.glass.ChevronForward
 import top.yukonga.miuix.kmp.icon.glass.Date
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
@@ -130,18 +138,24 @@ internal fun BoxScope.TimetableErrorCard(
 @Composable
 internal fun BoxScope.TimetableJumpToTodayPill(
 	visible: Boolean,
+	pageOffset: Int = 1,
 	backdrop: Backdrop?,
 	isDark: Boolean,
 	onJumpToToday: () -> Unit,
 ) {
 	val speedScale = LocalAnimationSpeedScale.current
+	var lastDirectionOffset by remember { mutableIntStateOf(if (pageOffset != 0) pageOffset else 1) }
+	if (pageOffset != 0) {
+		lastDirectionOffset = pageOffset
+	}
+	val todayIsToRight = lastDirectionOffset < 0
 	AnimatedVisibility(
 		visible = visible,
 		enter = scaleIn(
-			initialScale = 0.92f,
-			animationSpec = ultraNoBounceSpring(speedScale = speedScale),
-		) + slideInVertically(animationSpec = ultraNoBounceSpring(speedScale = speedScale)) { it / 2 } + fadeIn(ultraTween(200, speedScale)),
-		exit = scaleOut(targetScale = 0.92f, animationSpec = ultraTween(160, speedScale)) +
+			initialScale = 0.90f,
+			animationSpec = ultraSmoothSpring(speedScale = speedScale),
+		) + slideInVertically(animationSpec = ultraSmoothSpring(speedScale = speedScale)) { it / 2 } + fadeIn(ultraTween(200, speedScale)),
+		exit = scaleOut(targetScale = 0.90f, animationSpec = ultraTween(160, speedScale)) +
 			slideOutVertically(animationSpec = ultraTween(180, speedScale)) { it / 2 } +
 			fadeOut(ultraTween(150, speedScale)),
 		modifier = Modifier
@@ -152,12 +166,23 @@ internal fun BoxScope.TimetableJumpToTodayPill(
 		val todayInteraction = remember { MutableInteractionSource() }
 		val performTodayHaptic = rememberUltraHaptics()
 		val todayShape = remember { RoundedCornerShape(50) }
+		val leftArrowAlpha by animateFloatAsState(
+			targetValue = if (!todayIsToRight) 1f else 0f,
+			animationSpec = ultraTween(160, speedScale),
+			label = "todayLeftChevronAlpha",
+		)
+		val rightArrowAlpha by animateFloatAsState(
+			targetValue = if (todayIsToRight) 1f else 0f,
+			animationSpec = ultraTween(160, speedScale),
+			label = "todayRightChevronAlpha",
+		)
 		Row(
 			verticalAlignment = Alignment.CenterVertically,
-			horizontalArrangement = Arrangement.spacedBy(6.dp),
+			horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
 			modifier = Modifier
 				// Keep shadow padding inside AnimatedVisibility's layer so its halo never clips into a box while fading in
 				.padding(16.dp)
+				.widthIn(min = 108.dp)
 				.ultraPressScale(todayInteraction, pressedScale = 0.94f)
 				.ultraLiquidGlass(
 					backdrop = backdrop,
@@ -166,7 +191,7 @@ internal fun BoxScope.TimetableJumpToTodayPill(
 					refractionHeight = 16.dp,
 					refractionAmount = 26.dp,
 					chromaticAberration = true,
-					allowTilt = true,
+					allowTilt = false,
 					fallbackColor = UltraPalette.raised(isDark).copy(alpha = 0.94f),
 				)
 				.clip(todayShape)
@@ -178,20 +203,45 @@ internal fun BoxScope.TimetableJumpToTodayPill(
 						onJumpToToday()
 					},
 				)
-				.padding(horizontal = 16.dp, vertical = 8.dp)
+				.padding(horizontal = 14.dp, vertical = 8.dp)
 		) {
-			Icon(
-				imageVector = MiuixIcons.Glass.Date,
-				contentDescription = stringResource(id = R.string.feature_timetable_dialog_datepicker_button_today),
-				tint = MiuixTheme.colorScheme.primary,
-				modifier = Modifier.size(14.dp)
-			)
+			Box(
+				contentAlignment = Alignment.Center,
+				modifier = Modifier.size(14.dp),
+			) {
+				Icon(
+					imageVector = MiuixIcons.Glass.ChevronForward,
+					contentDescription = null,
+					tint = MiuixTheme.colorScheme.primary,
+					modifier = Modifier
+						.size(14.dp)
+						.graphicsLayer {
+							alpha = leftArrowAlpha
+							rotationZ = 180f
+						},
+				)
+			}
 			Text(
 				text = stringResource(id = R.string.feature_timetable_dialog_datepicker_button_today),
 				fontSize = 12.sp,
 				fontWeight = FontWeight.SemiBold,
-				color = MiuixTheme.colorScheme.primary
+				color = MiuixTheme.colorScheme.primary,
 			)
+			Box(
+				contentAlignment = Alignment.Center,
+				modifier = Modifier.size(14.dp),
+			) {
+				Icon(
+					imageVector = MiuixIcons.Glass.ChevronForward,
+					contentDescription = null,
+					tint = MiuixTheme.colorScheme.primary,
+					modifier = Modifier
+						.size(14.dp)
+						.graphicsLayer {
+							alpha = rightArrowAlpha
+						},
+				)
+			}
 		}
 	}
 }

@@ -32,6 +32,7 @@ import com.sapuseven.untis.core.ui.branding.LocalAppBrand
 import com.sapuseven.untis.core.ui.branding.LocalIsDarkTheme
 import com.sapuseven.untis.core.ui.branding.displayName
 import com.sapuseven.untis.core.ui.common.LocalBackdrop
+import com.sapuseven.untis.core.ui.common.LocalInAppTutorial
 import com.sapuseven.untis.core.ui.common.UltraHaptic
 import com.sapuseven.untis.core.ui.common.UltraOverlayHost
 import com.sapuseven.untis.core.ui.common.UltraPalette
@@ -132,6 +133,11 @@ internal fun TimetableScreen(
 	var showSwitcherSheet by remember { mutableStateOf(false) }
 	var showProfileSheet by remember { mutableStateOf(false) }
 	var selectedPeriodSheet by remember { mutableStateOf<Pair<List<Period>, Int>?>(null) }
+	val tutorialState = LocalInAppTutorial.current
+
+	LaunchedEffect(showSwitcherSheet) {
+		tutorialState?.onTimetableSwitcherVisibilityChanged(showSwitcherSheet)
+	}
 
 	LaunchedEffect(devState.timetableResetTesterActive) {
 		if (!devState.timetableResetTesterActive) {
@@ -139,15 +145,10 @@ internal fun TimetableScreen(
 		}
 	}
 
-	val currentPageForReselect by rememberUpdatedState(uiState.currentPage)
 	DisposableEffect(useExternalDock) {
 		if (useExternalDock) {
 			onRegisterReselectAction {
-				if (currentPageForReselect != 0) {
-					jumpToTodaySignal++
-				} else {
-					showSwitcherSheet = true
-				}
+				jumpToTodaySignal++
 			}
 		}
 		onDispose {
@@ -299,6 +300,7 @@ internal fun TimetableScreen(
 										isDark = isDark,
 										visibleStartDate = visibleStartDate,
 										gutterWidth = gutterWidth,
+										isSwitcherOpen = showSwitcherSheet,
 										onShowSwitcherSheet = { showSwitcherSheet = true },
 										onShowElementPicker = {
 											showElementPickerType = uiState.currentElement?.type ?: ElementType.CLASS
@@ -328,6 +330,7 @@ internal fun TimetableScreen(
 
 								TimetableJumpToTodayPill(
 									visible = uiState.currentPage != 0 && !devState.timetableResetTesterActive,
+									pageOffset = uiState.currentPage,
 									backdrop = timetableBackdrop,
 									isDark = isDark,
 									onJumpToToday = { jumpToTodaySignal++ },

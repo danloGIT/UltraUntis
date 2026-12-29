@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -100,6 +101,7 @@ fun RoomFinderScreen(
 	viewModel: RoomFinderViewModel = hiltViewModel(),
 	onBackClick: () -> Unit,
 	onRoomClick: (id: Long) -> Unit,
+	useExternalDock: Boolean = false,
 ) {
 	val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 	var showElementPicker by rememberSaveable { mutableStateOf(false) }
@@ -111,59 +113,86 @@ fun RoomFinderScreen(
 				title = stringResource(id = R.string.feature_roomfinder_title),
 				expandable = false,
 				navigationIcon = {
-					UltraGlassIconButton(onClick = onBackClick) {
-						Icon(
-							imageVector = MiuixIcons.Glass.Back,
-							contentDescription = stringResource(id = com.sapuseven.untis.core.ui.R.string.all_back),
-							tint = MiuixTheme.colorScheme.onSurface
-						)
+					if (!useExternalDock) {
+						UltraGlassIconButton(onClick = onBackClick) {
+							Icon(
+								imageVector = MiuixIcons.Glass.Back,
+								contentDescription = stringResource(id = com.sapuseven.untis.core.ui.R.string.all_back),
+								tint = MiuixTheme.colorScheme.onSurface
+							)
+						}
+					}
+				},
+				actions = {
+					if (useExternalDock) {
+						UltraGlassIconButton(onClick = { showElementPicker = true }) {
+							Icon(
+								imageVector = MiuixIcons.Glass.Add,
+								contentDescription = stringResource(id = com.sapuseven.untis.core.ui.R.string.all_add),
+								tint = MiuixTheme.colorScheme.onSurface
+							)
+						}
 					}
 				}
 			)
 		},
 		floatingActionButton = {
-			val performHaptic = rememberUltraHaptics()
-			val fabInteraction = remember { MutableInteractionSource() }
-			Box(
-				contentAlignment = Alignment.Center,
-				modifier = Modifier
-					.size(56.dp)
-					.ultraPressScale(fabInteraction, pressedScale = 0.90f)
-					.ultraLiquidGlass(
-						backdrop = LocalBackdrop.current,
-						shape = CircleShape,
-						blurRadius = 6.dp,
-						refractionHeight = 18.dp,
-						refractionAmount = 26.dp,
-						allowTilt = true,
-						tintColor = MiuixTheme.colorScheme.primary.copy(alpha = 0.72f),
-						fallbackColor = MiuixTheme.colorScheme.primary,
+			if (!useExternalDock) {
+				val performHaptic = rememberUltraHaptics()
+				val fabInteraction = remember { MutableInteractionSource() }
+				Box(
+					contentAlignment = Alignment.Center,
+					modifier = Modifier
+						.size(56.dp)
+						.ultraPressScale(fabInteraction, pressedScale = 0.90f)
+						.ultraLiquidGlass(
+							backdrop = LocalBackdrop.current,
+							shape = CircleShape,
+							blurRadius = 6.dp,
+							refractionHeight = 18.dp,
+							refractionAmount = 26.dp,
+							allowTilt = false,
+							tintColor = MiuixTheme.colorScheme.primary.copy(alpha = 0.72f),
+							fallbackColor = MiuixTheme.colorScheme.primary,
+						)
+						.clip(CircleShape)
+						.clickable(
+							interactionSource = fabInteraction,
+							indication = LocalIndication.current,
+							onClick = {
+								performHaptic(UltraHaptic.Tap)
+								showElementPicker = true
+							},
+						)
+				) {
+					Icon(
+						imageVector = MiuixIcons.Glass.Add,
+						contentDescription = stringResource(id = com.sapuseven.untis.core.ui.R.string.all_add),
+						tint = MiuixTheme.colorScheme.onPrimary,
+						modifier = Modifier.size(24.dp),
 					)
-					.clip(CircleShape)
-					.clickable(
-						interactionSource = fabInteraction,
-						indication = LocalIndication.current,
-						onClick = {
-							performHaptic(UltraHaptic.Tap)
-							showElementPicker = true
-						},
-					)
-			) {
-				Icon(
-					imageVector = MiuixIcons.Glass.Add,
-					contentDescription = stringResource(id = com.sapuseven.untis.core.ui.R.string.all_add),
-					tint = MiuixTheme.colorScheme.onPrimary,
-					modifier = Modifier.size(24.dp),
-				)
+				}
 			}
 		},
 		bottomBar = {
 			(uiState as? RoomFinderUiState.Success)?.let { success ->
-				RoomFinderHourSelector(
-					visible = success.roomList.isNotEmpty(),
-					hourState = success.hourState
+				Box(
+					modifier = if (useExternalDock) {
+						Modifier
+							.fillMaxWidth()
+							.navigationBarsPadding()
+							.padding(bottom = 84.dp)
+					} else {
+						Modifier.fillMaxWidth()
+					}
 				) {
-					viewModel.selectHour(it)
+					RoomFinderHourSelector(
+						visible = success.roomList.isNotEmpty(),
+						hourState = success.hourState,
+						applyNavigationBarInsets = !useExternalDock,
+					) {
+						viewModel.selectHour(it)
+					}
 				}
 			}
 		},
@@ -182,7 +211,7 @@ fun RoomFinderScreen(
 							start = 12.dp,
 							end = 12.dp,
 							top = innerPadding.calculateTopPadding() + 8.dp,
-							bottom = innerPadding.calculateBottomPadding() + 88.dp
+							bottom = innerPadding.calculateBottomPadding() + if (useExternalDock) 16.dp else 88.dp
 						),
 						modifier = Modifier.fillMaxSize()
 					) {

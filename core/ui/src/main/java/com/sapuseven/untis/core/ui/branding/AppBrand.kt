@@ -4,12 +4,16 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.pm.PackageManager
 import androidx.annotation.StringRes
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.LinearOutSlowInEasing
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -19,8 +23,12 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -28,23 +36,32 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.sapuseven.untis.core.ui.R
+import com.sapuseven.untis.core.ui.common.LocalAnimationSpeedScale
+import com.sapuseven.untis.core.ui.common.LocalUltraCardBorderEnabled
 import com.sapuseven.untis.core.ui.common.SquircleShape
 import com.sapuseven.untis.core.ui.common.UltraHaptic
 import com.sapuseven.untis.core.ui.common.UltraPalette
 import com.sapuseven.untis.core.ui.common.rememberUltraHaptics
 import com.sapuseven.untis.core.ui.common.ultraPressScale
+import com.sapuseven.untis.core.ui.common.ultraSmoothSpring
+import com.sapuseven.untis.core.ui.common.ultraSpring
 import com.sapuseven.untis.core.ui.theme.UntisAubergine
 import com.sapuseven.untis.core.ui.theme.UntisClassicOrange
 import com.sapuseven.untis.core.ui.theme.UntisSunburstOrange
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.icon.MiuixIcons
@@ -242,9 +259,14 @@ fun BrandHeroBanner(
 	isDarkTheme: Boolean = LocalIsDarkTheme.current,
 	isOledTheme: Boolean = LocalIsOledTheme.current,
 	onClick: (() -> Unit)? = null,
+	onHoldPreview: (() -> Unit)? = null,
 	showChevron: Boolean = onClick != null,
+	chevronOffsetX: Dp = 0.dp,
 ) {
-	val heroShape = SquircleShape(22.dp)
+	val layoutDirection = LocalLayoutDirection.current
+	val speedScale = LocalAnimationSpeedScale.current
+	val showCardBorder = LocalUltraCardBorderEnabled.current
+	val heroShape = remember { SquircleShape(26.dp) }
 	val baseCard = UltraPalette.card(isDarkTheme, isOledTheme)
 	val hairline = UltraPalette.hairline(isDarkTheme, isOledTheme)
 	val wordmarkRes = when {
@@ -256,6 +278,42 @@ fun BrandHeroBanner(
 	val logoHeight = if (brand.isOfficialUntis) 48.dp else 44.dp
 	val performHaptic = rememberUltraHaptics()
 	val interactionSource = remember { MutableInteractionSource() }
+	val isPressed by interactionSource.collectIsPressedAsState()
+	val holdArrowOffset = remember { Animatable(0f) }
+	var holdPreviewTriggered by remember { mutableStateOf(false) }
+
+	LaunchedEffect(isPressed, onClick, onHoldPreview) {
+		if (isPressed && onClick != null) {
+			holdPreviewTriggered = false
+			if (onHoldPreview != null) {
+				val nudgeJob = launch {
+					holdArrowOffset.animateTo(
+						targetValue = 4.5f,
+						animationSpec = ultraSpring(dampingRatio = 0.72f, baseStiffness = 520f, speedScale = speedScale),
+					)
+					holdArrowOffset.animateTo(
+						targetValue = 8.5f,
+						animationSpec = tween(durationMillis = 1750, easing = LinearOutSlowInEasing),
+					)
+				}
+				delay(1900L)
+				nudgeJob.cancel()
+				holdPreviewTriggered = true
+				performHaptic(UltraHaptic.Confirm)
+				onHoldPreview()
+			} else {
+				holdArrowOffset.animateTo(
+					targetValue = 4.5f,
+					animationSpec = ultraSpring(dampingRatio = 0.72f, baseStiffness = 520f, speedScale = speedScale),
+				)
+			}
+		} else {
+			holdArrowOffset.animateTo(
+				targetValue = 0f,
+				animationSpec = ultraSmoothSpring(speedScale = speedScale),
+			)
+		}
+	}
 
 	Box(
 		modifier = modifier
@@ -295,6 +353,10 @@ fun BrandHeroBanner(
 						interactionSource = interactionSource,
 						indication = LocalIndication.current,
 						onClick = {
+							if (holdPreviewTriggered) {
+								holdPreviewTriggered = false
+								return@clickable
+							}
 							performHaptic(UltraHaptic.Tap)
 							onClick()
 						},
@@ -303,7 +365,7 @@ fun BrandHeroBanner(
 					Modifier
 				}
 			)
-			.border(0.75.dp, hairline, heroShape)
+			.then(if (showCardBorder) Modifier.border(0.75.dp, hairline, heroShape) else Modifier)
 			.padding(horizontal = 20.dp, vertical = 22.dp)
 	) {
 		Column(
@@ -331,11 +393,16 @@ fun BrandHeroBanner(
 					color = UltraPalette.textSecondary(isDarkTheme),
 				)
 				if (showChevron) {
+					val resolvedChevronOffset = chevronOffsetX + holdArrowOffset.value.dp
 					Icon(
 						imageVector = MiuixIcons.Glass.ChevronForward,
 						contentDescription = null,
 						tint = UltraPalette.textMuted(isDarkTheme),
-						modifier = Modifier.size(13.dp),
+						modifier = Modifier
+							.size(13.dp)
+							.graphicsLayer {
+								translationX = resolvedChevronOffset.toPx() * if (layoutDirection == LayoutDirection.Rtl) -1f else 1f
+							},
 					)
 				}
 			}

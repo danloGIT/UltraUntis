@@ -189,4 +189,5 @@
     <string name="feature_timetable_logindatainput_school">Iskola neve vagy ID-ja</string>
     <string name="feature_timetable_notifications_text_message_teachers">Tanár: %1$s</string>
     <string name="feature_timetable_preference_background_cancelled_past">Korábbi lemondott órák</string>
+    <string name="feature_timetable_happy_holidays">Kellemes szünetet :)</string>
 </resources>

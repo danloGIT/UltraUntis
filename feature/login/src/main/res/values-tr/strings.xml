@@ -20,6 +20,8 @@
 	<string name="welcome_feature_outlines_desc">Sınavlar, değişiklikler ve iptaller için belirgin kenarlıklar</string>
 	<string name="welcome_feature_cancelled_glow">İptal edilen ders parıltısı</string>
 	<string name="welcome_feature_cancelled_glow_desc">İptal edilen derslerin çevresinde yumuşak kırmızı parıltı</string>
+	<string name="welcome_feature_soft_outer_ring">Yumuşak dış halka stili</string>
+	<string name="welcome_feature_soft_outer_ring_desc">Ders başına gölge ve parıltıyı kapatıp yerine ikinci, biraz daha saydam bir dış halka çizer</string>
 	<string name="welcome_alerts_title">Uyarılar &amp; Akıllı Alarmlar</string>
 	<string name="welcome_alerts_desc">Başlangıçta hepsi kapalıdır. Yalnızca istediğin hatırlatıcıları etkinleştir.</string>
 	<string name="welcome_feature_autoalarm">Otomatik uyanma alarmı</string>

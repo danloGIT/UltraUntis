@@ -1,6 +1,7 @@
 package com.sapuseven.untis.feature.timetable
 
 import android.util.Log
+import com.sapuseven.untis.core.datastore.effectiveSchoolBackgrounds
 import com.sapuseven.untis.core.datastore.model.UserSettings
 import com.sapuseven.untis.core.domain.cache.FromCache
 import com.sapuseven.untis.core.domain.timetable.GetTimetableUseCase
@@ -11,11 +12,14 @@ import com.sapuseven.untis.core.model.timetable.Timetable
 import com.sapuseven.untis.core.model.user.User
 import com.sapuseven.untis.feature.timetable.mapper.TimetableMapper
 import com.sapuseven.untis.feature.timetable.weekview.WeekViewEvent
+import com.sapuseven.untis.feature.timetable.weekview.arrangeEvents
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.withContext
 import kotlinx.datetime.Instant
@@ -25,6 +29,7 @@ class TimetablePageManager(
 	private val getTimetable: GetTimetableUseCase,
 	private val timetableMapper: TimetableMapper,
 	private val user: User,
+	private val defaultDispatcher: CoroutineDispatcher = Dispatchers.Default,
 	private val logDebug: (String) -> Unit = { msg -> runCatching { Log.d(TAG, msg) } },
 	private val logError: (String, Throwable) -> Unit = { msg, e -> runCatching { Log.e(TAG, msg, e) } },
 ) {
@@ -43,39 +48,65 @@ class TimetablePageManager(
 	private var currentUserSettings: UserSettings? = null
 
 	@Volatile
+	private var currentMapperKey: MapperSettingsKey? = null
+
+	@Volatile
 	private var currentHomeworkIndex: Set<Pair<Long, LocalDate>> = emptySet()
 
 	@Volatile
 	private var fallbackClassElement: Element? = null
 
-	fun updateUserSettings(userSettings: UserSettings?) {
-		val previous = currentUserSettings
+	suspend fun updateUserSettings(userSettings: UserSettings?) {
+		val newKey = userSettings?.toMapperSettingsKey()
+		val previousKey = currentMapperKey
 		currentUserSettings = userSettings
-		if (previous != userSettings) {
+		currentMapperKey = newKey
+		if (previousKey != newKey) {
 			remapLoadedEvents()
 		}
 	}
 
-	fun updateHomeworkIndex(homeworkIndex: Set<Pair<Long, LocalDate>>) {
+	suspend fun updateHomeworkIndex(homeworkIndex: Set<Pair<Long, LocalDate>>) {
 		if (currentHomeworkIndex != homeworkIndex) {
 			currentHomeworkIndex = homeworkIndex
 			remapLoadedEvents()
 		}
 	}
 
-	private fun remapLoadedEvents() {
+	private suspend fun mapAndArrangePeriods(
+		periods: List<Period>,
+		contextType: ElementType?,
+		userSettings: UserSettings?,
+		homeworkIndex: Set<Pair<Long, LocalDate>>,
+	): List<WeekViewEvent<Period>> = withContext(defaultDispatcher) {
+		val mapped = timetableMapper.mapPeriodsToWeekViewEvents(
+			periods = periods,
+			contextType = contextType,
+			userSettings = userSettings,
+			homeworkBySubjectAndDate = homeworkIndex,
+		)
+		arrangeEvents(mapped, maxSimultaneous = 100)
+	}
+
+	private suspend fun remapLoadedEvents() {
+		val snapshot = pagerState.value.rawTimetables
+		if (snapshot.isEmpty()) return
+		val settingsSnapshot = currentUserSettings
+		val homeworkSnapshot = currentHomeworkIndex
+		val remapped = withContext(defaultDispatcher) {
+			snapshot.mapValues { (_, entry) ->
+				val mapped = timetableMapper.mapPeriodsToWeekViewEvents(
+					periods = entry.second.periods,
+					contextType = entry.first,
+					userSettings = settingsSnapshot,
+					homeworkBySubjectAndDate = homeworkSnapshot,
+				)
+				arrangeEvents(mapped, maxSimultaneous = 100)
+			}
+		}
 		pagerState.update { state ->
 			if (state.rawTimetables.isEmpty()) state
-			else state.copy(
-				events = state.rawTimetables.mapValues { (_, entry) ->
-					timetableMapper.mapPeriodsToWeekViewEvents(
-						periods = entry.second.periods,
-						contextType = entry.first,
-						userSettings = currentUserSettings,
-						homeworkBySubjectAndDate = currentHomeworkIndex,
-					)
-				}
-			)
+			else state.copy(events = remapped)
 		}
 	}
 
@@ -93,11 +124,11 @@ class TimetablePageManager(
 
 	private suspend fun collectTimetable(page: Int, element: Element, fromCache: FromCache) {
 		getTimetable(user, element, page, fromCache).collect { timetable ->
-			val events = timetableMapper.mapPeriodsToWeekViewEvents(
+			val events = mapAndArrangePeriods(
 				periods = timetable.periods,
 				contextType = element.type,
 				userSettings = currentUserSettings,
-				homeworkBySubjectAndDate = currentHomeworkIndex,
+				homeworkIndex = currentHomeworkIndex,
 			)
 			logDebug("Loaded timetable page=$page periods=${timetable.periods.size} events=${events.size} timestamp=${timetable.timestamp}")
 
@@ -199,23 +230,23 @@ class TimetablePageManager(
 	}
 
 	suspend fun preloadPages(page: Int, element: Element, forceReloadAll: Boolean = false) {
+		val targetPages = buildList {
+			if (forceReloadAll || page !in pagerState.value.events.keys) add(page)
+			listOf(page - 1, page + 1).forEach { adj ->
+				if (forceReloadAll || adj !in pagerState.value.events.keys) add(adj)
+			}
+		}
+		if (targetPages.isEmpty()) return
+
 		pagerState.update { it.copy(isLoading = true, errors = it.errors - page) }
 		try {
-			val targetPages = buildList {
-				if (forceReloadAll || page !in pagerState.value.events.keys) add(page)
-				listOf(page - 1, page + 1).forEach { adj ->
-					if (forceReloadAll || adj !in pagerState.value.events.keys) add(adj)
-				}
-			}
-			if (targetPages.isNotEmpty()) {
-				logDebug("Preloading pages=$targetPages center=$page elementId=${element.id}")
-				coroutineScope {
-					targetPages.map { targetPage ->
-						async {
-							loadPage(targetPage, element, FromCache.CACHED_THEN_LOAD)
-						}
-					}.awaitAll()
-				}
+			logDebug("Preloading pages=$targetPages center=$page elementId=${element.id}")
+			coroutineScope {
+				targetPages.map { targetPage ->
+					async {
+						loadPage(targetPage, element, FromCache.CACHED_THEN_LOAD)
+					}
+				}.awaitAll()
 			}
 		} finally {
 			pagerState.update { it.copy(isLoading = false) }
@@ -223,20 +254,80 @@ class TimetablePageManager(
 	}
 
 	/**
-	 * Silently populates an extended multi-week lesson cache around [centerPage] without
-	 * showing loading indicators or surfacing background errors to the UI.
+	 * Silently populates an extended multi-week lesson cache around [centerPage] in a single
+	 * batched state update without showing loading indicators or surfacing background errors.
 	 */
 	suspend fun warmExtendedCache(centerPage: Int, element: Element) = withContext(Dispatchers.IO) {
 		val extendedPages = ((centerPage - 3)..(centerPage + 4))
 			.filter { it !in pagerState.value.rawTimetables.keys }
 		if (extendedPages.isEmpty()) return@withContext
 		val activeElement = if (isPersonalStudentRequest(element)) fallbackClassElement ?: element else element
-		extendedPages.forEach { targetPage ->
+		val settingsSnapshot = currentUserSettings
+		val homeworkSnapshot = currentHomeworkIndex
+
+		val batchedResults = extendedPages.mapNotNull { targetPage ->
 			runCatching {
-				collectTimetable(targetPage, activeElement, FromCache.CACHED_THEN_LOAD)
+				val timetable = getTimetable(user, activeElement, targetPage, FromCache.CACHED_THEN_LOAD)
+					.firstOrNull() ?: return@runCatching null
+				val events = mapAndArrangePeriods(
+					periods = timetable.periods,
+					contextType = activeElement.type,
+					userSettings = settingsSnapshot,
+					homeworkIndex = homeworkSnapshot,
+				)
+				Triple(targetPage, timetable, events)
+			}.getOrNull()
+		}
+
+		if (batchedResults.isNotEmpty()) {
+			pagerState.update { state ->
+				val newEvents = state.events.toMutableMap()
+				val newRaw = state.rawTimetables.toMutableMap()
+				val newLastRefresh = state.lastRefresh.toMutableMap()
+				val newErrors = state.errors.toMutableMap()
+				batchedResults.forEach { (targetPage, timetable, events) ->
+					if (targetPage !in newEvents) {
+						newEvents[targetPage] = events
+						newRaw[targetPage] = activeElement.type to timetable
+						newLastRefresh[targetPage] = timetable.timestamp
+						newErrors.remove(targetPage)
+					}
+				}
+				state.copy(
+					events = newEvents,
+					rawTimetables = newRaw,
+					lastRefresh = newLastRefresh,
+					errors = newErrors,
+				)
 			}
 		}
 	}
+
+	private data class MapperSettingsKey(
+		val hideCancelled: Boolean,
+		val hiddenPeriodIds: Set<Long>,
+		val locallyCancelledPeriodIds: Set<Long>,
+		val substitutionsIrregular: Boolean,
+		val schoolBackgrounds: Set<String>,
+		val backgroundRegular: Int?,
+		val backgroundExam: Int?,
+		val backgroundIrregular: Int?,
+		val backgroundCancelled: Int?,
+		val cancelledCrossOutEnabled: Boolean,
+	)
+
+	private fun UserSettings.toMapperSettingsKey(): MapperSettingsKey = MapperSettingsKey(
+		hideCancelled = timetableHideCancelled,
+		hiddenPeriodIds = hiddenPeriodIdsList.toSet(),
+		locallyCancelledPeriodIds = locallyCancelledPeriodIdsList.toSet(),
+		substitutionsIrregular = if (hasTimetableSubstitutionsIrregular()) timetableSubstitutionsIrregular else true,
+		schoolBackgrounds = effectiveSchoolBackgrounds().toSet(),
+		backgroundRegular = if (hasBackgroundRegular()) backgroundRegular else null,
+		backgroundExam = if (hasBackgroundExam()) backgroundExam else null,
+		backgroundIrregular = if (hasBackgroundIrregular()) backgroundIrregular else null,
+		backgroundCancelled = if (hasBackgroundCancelled()) backgroundCancelled else null,
+		cancelledCrossOutEnabled = if (hasLessonCancelledCrossOutEnable()) lessonCancelledCrossOutEnable else true,
+	)
 
 	data class PagerState(
 		val events: Map<Int, List<WeekViewEvent<Period>>> = emptyMap(),

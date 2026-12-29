@@ -65,6 +65,9 @@ interface UserDao {
 	@Query("SELECT * FROM Room WHERE userId = :userId AND active = 1 ORDER BY name")
 	fun getActiveRoomsFlow(userId: Long): Flow<List<RoomEntity>>
 
+	@Query("SELECT * FROM Holiday WHERE userId = :userId ORDER BY startDate")
+	fun getHolidaysFlow(userId: Long): Flow<List<HolidayEntity>>
+
 	@Query("SELECT * FROM Klasse WHERE userId LIKE :userId AND id LIKE :id")
 	suspend fun getClassById(userId: Long, id: Long): KlasseEntity?
 

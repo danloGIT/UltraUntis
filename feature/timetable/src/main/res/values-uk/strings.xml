@@ -418,4 +418,6 @@
         <item quantity="many">%1$d внесків</item>
         <item quantity="other">%1$d внесків</item>
     </plurals>
+    <string name="feature_timetable_pull_refresh">Оновити</string>
+    <string name="feature_timetable_happy_holidays">Гарних канікул :)</string>
 </resources>

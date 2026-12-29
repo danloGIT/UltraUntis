@@ -436,4 +436,6 @@
 	<string name="feature_timetable_lesson_action_mark_cancelled">Mark as cancelled</string>
 	<string name="feature_timetable_lesson_action_restore_cancelled">Restore lesson</string>
 	<string name="feature_timetable_lesson_action_hide">Hide lesson</string>
+	<string name="feature_timetable_pull_refresh">Refresh</string>
+	<string name="feature_timetable_happy_holidays">Happy Holidays :)</string>
 </resources>

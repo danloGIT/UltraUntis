@@ -55,9 +55,12 @@ import com.sapuseven.untis.core.model.timetable.ElementType
 import com.sapuseven.untis.core.model.timetable.Period
 import com.sapuseven.untis.core.ui.common.ClickableUrlText
 import com.sapuseven.untis.core.ui.common.HorizontalPagerIndicator
+import com.sapuseven.untis.core.ui.common.LocalAnimationSpeedScale
 import com.sapuseven.untis.core.ui.common.UltraGlassIconButton
 import com.sapuseven.untis.core.ui.common.UltraGlassScaffold
 import com.sapuseven.untis.core.ui.common.UltraGlassTopAppBar
+import com.sapuseven.untis.core.ui.common.oHealthCardCloseSpring
+import com.sapuseven.untis.core.ui.common.oHealthCardOpenSpring
 import com.sapuseven.untis.core.ui.dev.DemoDataMasker
 import com.sapuseven.untis.core.ui.dev.LocalDemoMode
 import com.sapuseven.untis.core.ui.functional.None
@@ -89,6 +92,7 @@ internal fun PeriodDetailsScreen(
 ) = with(sharedTransitionScope) {
 	val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 	val pagerState = rememberPagerState(uiState.initialPeriod) { uiState.periods.size }
+	val speedScale = LocalAnimationSpeedScale.current
 
 	UltraGlassScaffold(
 		topBar = {
@@ -111,7 +115,11 @@ internal fun PeriodDetailsScreen(
 			sharedContentState = rememberSharedContentState(
 				key = "period-${uiState.periods.getOrNull(pagerState.currentPage)?.id ?: initialPeriodId}"
 			),
-			animatedVisibilityScope = animatedVisibilityScope
+			animatedVisibilityScope = animatedVisibilityScope,
+			boundsTransform = { initialBounds, targetBounds ->
+				val isExpanding = (targetBounds.width * targetBounds.height) >= (initialBounds.width * initialBounds.height)
+				if (isExpanding) oHealthCardOpenSpring(speedScale) else oHealthCardCloseSpring(speedScale)
+			},
 		)
 	) { paddingValues ->
 		Surface(

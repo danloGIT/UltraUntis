@@ -265,4 +265,5 @@
     <string name="feature_timetable_widget_timetable_empty">今天没有课程表</string>
     <string name="feature_timetable_widget_timetable">课程表</string>
     <string name="feature_timetable_widget_configuration">小部件配置</string>
+    <string name="feature_timetable_happy_holidays">假期愉快 :)</string>
 </resources>

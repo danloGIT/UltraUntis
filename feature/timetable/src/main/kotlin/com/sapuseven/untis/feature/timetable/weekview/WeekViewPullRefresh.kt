@@ -20,6 +20,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
@@ -37,12 +38,16 @@ import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import com.sapuseven.untis.core.ui.common.SmallCircularProgressIndicator
+import com.sapuseven.untis.core.ui.common.UltraHaptic
+import com.sapuseven.untis.core.ui.common.rememberUltraHaptics
+import com.sapuseven.untis.feature.timetable.R
 import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.LinearProgressIndicator
@@ -112,11 +117,15 @@ fun Modifier.weekViewPullToRefresh(
 	val currentOnRefresh by rememberUpdatedState(onRefresh)
 	val currentIsRefreshing by rememberUpdatedState(isRefreshing)
 	val currentEnabled by rememberUpdatedState(enabled)
+	val performHaptic = rememberUltraHaptics()
+	val currentPerformHaptic by rememberUpdatedState(performHaptic)
 	var verticalPull by remember { mutableFloatStateOf(0f) }
+	var crossedThreshold by remember { mutableStateOf(false) }
 
 	LaunchedEffect(isRefreshing) {
 		if (!isRefreshing) {
 			verticalPull = 0f
+			crossedThreshold = false
 			state.animateToHidden()
 		}
 	}
@@ -128,6 +137,13 @@ fun Modifier.weekViewPullToRefresh(
 				if (source == NestedScrollSource.UserInput && available.y < 0 && verticalPull > 0f) {
 					val consumedY = available.y.coerceAtLeast(-verticalPull)
 					verticalPull = (verticalPull + consumedY).coerceAtLeast(0f)
+					val nowCrossed = verticalPull >= thresholdPx
+					if (nowCrossed && !crossedThreshold) {
+						crossedThreshold = true
+						currentPerformHaptic(UltraHaptic.Tick)
+					} else if (!nowCrossed) {
+						crossedThreshold = false
+					}
 					scope.launch { state.snapTo((verticalPull / thresholdPx).coerceIn(0f, 1.5f)) }
 					return Offset(0f, consumedY)
 				}
@@ -138,6 +154,13 @@ fun Modifier.weekViewPullToRefresh(
 				if (!currentEnabled || currentIsRefreshing) return Offset.Zero
 				if (source == NestedScrollSource.UserInput && available.y > 0) {
 					verticalPull += available.y * 0.5f
+					val nowCrossed = verticalPull >= thresholdPx
+					if (nowCrossed && !crossedThreshold) {
+						crossedThreshold = true
+						currentPerformHaptic(UltraHaptic.Tick)
+					} else if (!nowCrossed) {
+						crossedThreshold = false
+					}
 					scope.launch { state.snapTo((verticalPull / thresholdPx).coerceIn(0f, 1.5f)) }
 					return Offset(0f, available.y)
 				}
@@ -148,6 +171,7 @@ fun Modifier.weekViewPullToRefresh(
 				if (verticalPull > 0f && !currentIsRefreshing) {
 					val fraction = verticalPull / thresholdPx
 					verticalPull = 0f
+					crossedThreshold = false
 					if (fraction >= 1f) {
 						currentOnRefresh()
 					} else {
@@ -205,10 +229,11 @@ fun WeekViewPullRefreshIndicator(
 					}
 				)
 		) {
+			val refreshLabel = stringResource(id = R.string.feature_timetable_pull_refresh)
 			if (!refreshing || collapsing) {
 				Icon(
 					imageVector = MiuixIcons.Glass.Refresh,
-					contentDescription = "Refresh",
+					contentDescription = refreshLabel,
 					tint = contentColor,
 					modifier = Modifier
 						.size(18.dp)
@@ -219,7 +244,7 @@ fun WeekViewPullRefreshIndicator(
 			}
 
 			Text(
-				text = "Refresh",
+				text = refreshLabel,
 				color = contentColor,
 				fontWeight = FontWeight.Bold,
 				modifier = Modifier.padding(start = 8.dp)

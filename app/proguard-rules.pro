@@ -45,18 +45,16 @@
     public static ** valueOf(java.lang.String);
 }
 
-# Keep Protobuf models, navigation routes, Miuix UI & AGSL glass engine
+# Keep Protobuf models, targeted serialization routes, Workers & third-party reflection targets
 -keep class * extends com.google.protobuf.GeneratedMessageLite { *; }
 -keep class * extends com.google.protobuf.GeneratedMessageLite$Builder { *; }
 -keep class com.sapuseven.compose.protostore.** { *; }
--keep class com.sapuseven.untis.worker.** { *; }
+-keep @kotlinx.serialization.Serializable class com.sapuseven.untis.** { *; }
+-keep class * extends androidx.work.ListenableWorker {
+    public <init>(...);
+}
 -keep class com.sapuseven.untis.core.database.** { *; }
 -keep class com.journeyapps.barcodescanner.** { *; }
--keep class com.sapuseven.untis.feature.**.navigation.** { *; }
--keep class top.yukonga.miuix.** { *; }
--keep class com.sapuseven.untis.core.ui.glass.** { *; }
--keep class com.sapuseven.untis.updater.** { *; }
--keep class com.sapuseven.untis.core.domain.updater.** { *; }
 -keep class com.mikepenz.aboutlibraries.** { *; }
 
 # Please add these rules to your existing keep rules in order to suppress warnings.

@@ -35,8 +35,8 @@ fun computeVersionCode(versionName: String): Int {
 	return 310_000_000 + major * 1_000_000 + minor * 10_000 + patch * 100 + preSlot
 }
 
-val appVersionName = "1.0.7"
-val defaultVersionCode = computeVersionCode(appVersionName) // 311_000_799
+val appVersionName = "1.0.8"
+val defaultVersionCode = computeVersionCode(appVersionName) // 311_000_899
 
 android {
 	namespace = "com.sapuseven.untis"
@@ -134,6 +134,7 @@ dependencies {
 	implementation(libs.androidx.hilt.work)
 	implementation(libs.androidx.lifecycle)
 	implementation(libs.androidx.navigation.compose)
+	implementation(libs.androidx.profileinstaller)
 	implementation(libs.androidx.work)
 	implementation(libs.material)
 	implementation(libs.coil)

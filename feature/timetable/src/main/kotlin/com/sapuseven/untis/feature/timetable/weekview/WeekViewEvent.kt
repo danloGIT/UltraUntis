@@ -8,14 +8,17 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -43,20 +46,26 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.layoutId
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
+import com.sapuseven.untis.feature.timetable.R
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.isSpecified
 import androidx.compose.ui.unit.sp
+import kotlin.math.roundToInt
 import androidx.core.graphics.ColorUtils
 import com.sapuseven.untis.core.ui.branding.LocalIsDarkTheme
+import com.sapuseven.untis.core.ui.common.LocalUltraSoftOuterRing
 import com.sapuseven.untis.core.ui.common.SquircleShape
 import com.sapuseven.untis.core.ui.common.UltraPalette
 import com.sapuseven.untis.core.ui.common.ultraPressScale
@@ -72,6 +81,7 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 private val WatermarkLineFractions = floatArrayOf(0.28f, 0.48f, 0.68f)
 
+@Immutable
 data class ResolvedEventPalette(
 	val containerColor: Color,
 	val pastContainerColor: Color,
@@ -82,18 +92,26 @@ data class ResolvedEventPalette(
 	val specularBottomColor: Color,
 )
 
+@Immutable
 sealed class EventStyle(
 	private val colorForScheme: (Colors, Boolean) -> Color,
 	private val accentForScheme: (Colors, Boolean) -> Color,
 	private val primaryTextForScheme: (Colors, Boolean) -> Color,
 	private val secondaryTextForScheme: (Colors, Boolean) -> Color,
-	private var textStyleOverride: TextStyle? = null
 ) {
 	object Transparent : EventStyle(
 		colorForScheme = { _, _ -> Color.Transparent },
 		accentForScheme = { _, _ -> Color.Transparent },
 		primaryTextForScheme = { c, _ -> c.onSurface },
 		secondaryTextForScheme = { c, _ -> c.onSurfaceVariantSummary },
+	)
+
+	@Immutable
+	object Holiday : EventStyle(
+		colorForScheme = { _, dark -> if (dark) Color(0xFF1F2430).copy(alpha = 0.72f) else Color(0xFFE9EEF7).copy(alpha = 0.85f) },
+		accentForScheme = { _, dark -> if (dark) Color(0xFF7B93C9) else Color(0xFF4F6AA8) },
+		primaryTextForScheme = { _, dark -> if (dark) Color(0xFFD2DCEF) else Color(0xFF2B3C63) },
+		secondaryTextForScheme = { _, dark -> if (dark) Color(0xFF9EB0D1) else Color(0xFF546894) },
 	)
 
 	object Regular : EventStyle(
@@ -176,10 +194,11 @@ sealed class EventStyle(
 		},
 	)
 
-	fun withTextStyle(textStyle: TextStyle): EventStyle {
-		textStyleOverride = textStyle
-		return this
-	}
+	/**
+	 * Retained as a pure no-op to keep [EventStyle] immutable; cancelled strikethrough
+	 * is applied directly by [WeekViewEvent] via `eventStyle.cancelledCrossOutEnabled`.
+	 */
+	fun withTextStyle(@Suppress("UNUSED_PARAMETER") textStyle: TextStyle): EventStyle = this
 
 	@Composable
 	fun resolvePalette(): ResolvedEventPalette {
@@ -227,7 +246,7 @@ sealed class EventStyle(
 	@Composable
 	fun textStyle(): TextStyle {
 		val primary = primaryTextForScheme(MiuixTheme.colorScheme, LocalIsDarkTheme.current)
-		return TextStyle(color = primary) + (textStyleOverride ?: TextStyle())
+		return TextStyle(color = primary)
 	}
 
 	companion object {
@@ -239,32 +258,36 @@ sealed class EventStyle(
 	}
 }
 
+@Immutable
 data class WeekViewEvent<T>(
-	var id: Long,
-	var title: CharSequence,
-	var top: CharSequence = "",
-	var bottom: CharSequence = "",
-	var eventStyle: EventStyle,
-	var start: LocalDateTime,
-	var end: LocalDateTime,
+	val id: Long,
+	val title: CharSequence,
+	val top: CharSequence = "",
+	val bottom: CharSequence = "",
+	val eventStyle: EventStyle,
+	val start: LocalDateTime,
+	val end: LocalDateTime,
 	val data: T? = null,
 	val hasHomework: Boolean = false,
 	val hasInfo: Boolean = false,
 	val isSubstitution: Boolean = false,
 	val isExam: Boolean = false,
 	val isCancelled: Boolean = false,
-) {
-	var numSimultaneous: Int = 1 // relative width is determined by columnSpan / numSimultaneous
-	var offsetSteps: Int = 0 // x-offset in multiples of column width
-	var columnSpan: Int = 1 // contiguous unoccupied columns this event can occupy
-	var simultaneousEvents = mutableSetOf<WeekViewEvent<T>>()
-}
+	val numSimultaneous: Int = 1, // relative width is determined by columnSpan / numSimultaneous
+	val offsetSteps: Int = 0, // x-offset in multiples of column width
+	val columnSpan: Int = 1, // contiguous unoccupied columns this event can occupy
+	val simultaneousData: List<T> = emptyList(),
+	val simultaneousSelfIndex: Int = 0,
+	val daySpan: Int = 1,
+	val isArranged: Boolean = false,
+)
 
+@Immutable
 data class WeekViewHoliday(
-	var title: CharSequence,
-	var colorScheme: EventStyle,
-	var start: LocalDate,
-	var end: LocalDate,
+	val title: CharSequence,
+	val colorScheme: EventStyle,
+	val start: LocalDate,
+	val end: LocalDate,
 )
 
 @Composable
@@ -277,9 +300,10 @@ fun <T> WeekViewEvent(
 ) {
 	val isFullDayEvent = event.data == null
 	val holidayTextMeasurer = if (isFullDayEvent) rememberTextMeasurer() else null
+	val happyHolidaysText = if (isFullDayEvent) stringResource(R.string.feature_timetable_happy_holidays) else ""
 	val eventStyle = LocalWeekViewEventStyle.current
-	val outerPadding = eventStyle.padding.coerceIn(1, 3).dp
-	val baseCornerRadius = (if (eventStyle.cornerRadius <= 6) 10 else eventStyle.cornerRadius.coerceIn(6, 14)).dp
+	val outerPadding = eventStyle.padding.coerceIn(0, 8).dp
+	val baseCornerRadius = eventStyle.cornerRadius.coerceIn(0, 20).dp
 	val isMultiColumn = event.numSimultaneous > 1 && event.columnSpan < event.numSimultaneous
 	val horizontalOuterPadding = if (isMultiColumn) 1.dp else outerPadding
 
@@ -294,6 +318,7 @@ fun <T> WeekViewEvent(
 	val contentAlpha = if (isCancelled) 0.78f else 1f
 	val accentWidthDp = 3.dp
 	val isDark = LocalIsDarkTheme.current
+	val useSoftOuterRing = LocalUltraSoftOuterRing.current
 	val view = LocalView.current
 
 	val holidayTextStyle = MiuixTheme.textStyles.body1 + eventStyle.lessonNameStyle
@@ -307,6 +332,8 @@ fun <T> WeekViewEvent(
 	val showIrregularBorder = event.isSubstitution && eventStyle.irregularOutlineEnabled
 	val showCancelledBorder = isCancelled && eventStyle.cancelledOutlineEnabled
 	val showCancelledGlow = isCancelled && eventStyle.cancelledGlowEnabled
+	val cancelledGlowScale = eventStyle.cancelledGlowIntensity.coerceIn(0f, 2f)
+	val hasEffectiveCancelledGlow = showCancelledGlow && cancelledGlowScale > 0.01f
 	val showCancelledCrossOut = isCancelled && eventStyle.cancelledCrossOutEnabled
 
 	val division = remember(event.start, event.end, currentTime, isFullDayEvent) {
@@ -339,38 +366,65 @@ fun <T> WeekViewEvent(
 
 	val titleAnnotated = remember(event.title) { event.title.asAnnotatedString() }
 
-	BoxWithConstraints(
+	Box(
 		modifier = Modifier
 			.fillMaxSize()
 			.padding(horizontal = horizontalOuterPadding, vertical = outerPadding)
 	) {
-		val tileWidth = maxWidth
-		val isCompactWidth = tileWidth < 46.dp
-		val isUltraCompactWidth = tileWidth < 34.dp
 		val effectiveCornerRadius = baseCornerRadius
 		val tileShape = remember(effectiveCornerRadius) { SquircleShape(effectiveCornerRadius) }
-		val effectiveBorderStrokeWidthPx = when {
-			isUltraCompactWidth -> minOf(borderStrokeWidthPx, 5.5f)
-			isCompactWidth -> minOf(borderStrokeWidthPx, 7.5f)
-			else -> borderStrokeWidthPx
-		}
-		val insideGlowStrokeExtra = if (isUltraCompactWidth) 3f else if (isCompactWidth) 4f else 6f
 
-		val outerGlowModifier = if (!isFullDayEvent && showCancelledGlow) {
+		val outerGlowModifier = if (!isFullDayEvent && useSoftOuterRing) {
+			// Flat soft-ring style for lessons ONLY: disable shadows & lighting everywhere on lessons,
+			// and draw a flush touching outer ring exclusively on cancelled lessons.
+			if (showCancelledBorder || hasEffectiveCancelledGlow) {
+				Modifier.drawWithCache {
+					val ringWidthDp = 2.5.dp
+					val ringWidthPx = ringWidthDp.toPx()
+					val ringExpandPx = ringWidthPx * 0.5f
+					val outerShape = SquircleShape(effectiveCornerRadius + ringWidthDp * 0.5f)
+					val outerOutline = outerShape.createOutline(
+						Size(size.width + ringExpandPx * 2f, size.height + ringExpandPx * 2f),
+						layoutDirection,
+						this,
+					)
+					val intensityBoost = if (hasEffectiveCancelledGlow) cancelledGlowScale.coerceIn(0.30f, 1.5f) else 1f
+					val alpha = ((if (isDark) 0.44f else 0.32f) * intensityBoost).coerceIn(0.14f, 0.68f)
+					val ringColor = cancelledRed.copy(alpha = alpha)
+					val ringStroke = Stroke(width = ringWidthPx)
+					onDrawBehind {
+						translate(-ringExpandPx, -ringExpandPx) {
+							drawOutline(outline = outerOutline, color = ringColor, style = ringStroke)
+						}
+					}
+				}
+			} else {
+				Modifier
+			}
+		} else if (!isFullDayEvent && hasEffectiveCancelledGlow) {
 			Modifier.drawWithCache {
+				val isCompactWidth = size.width < 46.dp.toPx()
+				val isUltraCompactWidth = size.width < 34.dp.toPx()
+				val effectiveBorderStrokeWidthPx = when {
+					isUltraCompactWidth -> minOf(borderStrokeWidthPx, 5.5f)
+					isCompactWidth -> minOf(borderStrokeWidthPx, 7.5f)
+					else -> borderStrokeWidthPx
+				}
 				val outline = tileShape.createOutline(size, layoutDirection, this)
-				val wideBlurPx = 14.dp.toPx().coerceAtLeast(1f)
-				val coreBlurPx = 6.dp.toPx().coerceAtLeast(1f)
+				val wideBlurPx = (14f * (0.55f + 0.45f * cancelledGlowScale)).dp.toPx().coerceAtLeast(1f)
+				val coreBlurPx = (6f * (0.60f + 0.40f * cancelledGlowScale)).dp.toPx().coerceAtLeast(1f)
+				val wideGlowAlpha = ((if (isDark) 0.52f else 0.36f) * cancelledGlowScale).coerceIn(0f, 0.92f)
+				val coreGlowAlpha = ((if (isDark) 0.74f else 0.52f) * cancelledGlowScale).coerceIn(0f, 0.98f)
 				val wideGlowPaint = Paint().apply {
 					style = PaintingStyle.Stroke
 					strokeWidth = effectiveBorderStrokeWidthPx + 10.dp.toPx()
-					color = cancelledRed.copy(alpha = if (isDark) 0.52f else 0.36f)
+					color = cancelledRed.copy(alpha = wideGlowAlpha)
 					nativePaint.maskFilter = BlurMaskFilter(wideBlurPx, BlurMaskFilter.Blur.NORMAL)
 				}
 				val coreGlowPaint = Paint().apply {
 					style = PaintingStyle.Stroke
 					strokeWidth = effectiveBorderStrokeWidthPx + 4.dp.toPx()
-					color = lerp(cancelledRed, Color.White, 0.16f).copy(alpha = if (isDark) 0.74f else 0.52f)
+					color = lerp(cancelledRed, Color.White, 0.16f).copy(alpha = coreGlowAlpha)
 					nativePaint.maskFilter = BlurMaskFilter(coreBlurPx, BlurMaskFilter.Blur.NORMAL)
 				}
 				onDrawBehind {
@@ -427,6 +481,14 @@ fun <T> WeekViewEvent(
 				.then(outerGlowModifier)
 				.clip(tileShape)
 				.drawWithCache {
+					val isCompactWidth = size.width < 46.dp.toPx()
+					val isUltraCompactWidth = size.width < 34.dp.toPx()
+					val effectiveBorderStrokeWidthPx = when {
+						isUltraCompactWidth -> minOf(borderStrokeWidthPx, 5.5f)
+						isCompactWidth -> minOf(borderStrokeWidthPx, 7.5f)
+						else -> borderStrokeWidthPx
+					}
+					val insideGlowStrokeExtra = if (isUltraCompactWidth) 3f else if (isCompactWidth) 4f else 6f
 					val outline = tileShape.createOutline(size, layoutDirection, this)
 					val barInsetX = 4.dp.toPx()
 					val barInsetY = 5.dp.toPx()
@@ -437,24 +499,39 @@ fun <T> WeekViewEvent(
 					val crossOutCoreStroke = if (isUltraCompactWidth) 2.2f else 3.5f
 					val crossOutGlowColor = cancelledRed.copy(alpha = if (isDark) 0.56f else 0.38f)
 					val crossOutCoreColor = cancelledRed.copy(alpha = 0.94f)
-					val innerGlowPaint = Paint().apply {
-						style = PaintingStyle.Stroke
-						strokeWidth = effectiveBorderStrokeWidthPx + insideGlowStrokeExtra + 3.dp.toPx()
-						color = cancelledRed.copy(alpha = if (isDark) 0.44f else 0.28f)
-						nativePaint.maskFilter = BlurMaskFilter(6.dp.toPx().coerceAtLeast(1f), BlurMaskFilter.Blur.NORMAL)
+					val innerGlowPaint = if (!useSoftOuterRing && hasEffectiveCancelledGlow) {
+						Paint().apply {
+							style = PaintingStyle.Stroke
+							strokeWidth = effectiveBorderStrokeWidthPx + insideGlowStrokeExtra + 3.dp.toPx()
+							color = cancelledRed.copy(
+								alpha = ((if (isDark) 0.44f else 0.28f) * cancelledGlowScale).coerceIn(0f, 0.85f)
+							)
+							nativePaint.maskFilter = BlurMaskFilter(
+								6.dp.toPx().coerceAtLeast(1f),
+								BlurMaskFilter.Blur.NORMAL,
+							)
+						}
+					} else {
+						null
 					}
 					val activeBorderStroke = Stroke(width = effectiveBorderStrokeWidthPx)
 					val subtleBorderStroke = Stroke(width = 0.75.dp.toPx())
-					val crossOutGlowPaint = Paint().apply {
-						style = PaintingStyle.Stroke
-						strokeWidth = crossOutGlowStroke + 3.dp.toPx()
-						color = crossOutGlowColor
-						strokeCap = StrokeCap.Round
-						nativePaint.maskFilter = BlurMaskFilter(5.dp.toPx().coerceAtLeast(1f), BlurMaskFilter.Blur.NORMAL)
+					val crossOutGlowPaint = if (!useSoftOuterRing) {
+						Paint().apply {
+							style = PaintingStyle.Stroke
+							strokeWidth = crossOutGlowStroke + 3.dp.toPx()
+							color = crossOutGlowColor
+							strokeCap = StrokeCap.Round
+							nativePaint.maskFilter = BlurMaskFilter(5.dp.toPx().coerceAtLeast(1f), BlurMaskFilter.Blur.NORMAL)
+						}
+					} else {
+						null
 					}
 
 					onDrawWithContent {
-						if (!isFullDayEvent) {
+						if (isFullDayEvent) {
+							drawRect(color = containerColor)
+						} else {
 							drawVerticalSplitRect(
 								topColor = pastContainerColor,
 								bottomColor = containerColor,
@@ -481,27 +558,66 @@ fun <T> WeekViewEvent(
 						drawContent()
 
 						if (isFullDayEvent) {
-							val measurer = holidayTextMeasurer!!
-							val textSize = measurer.measure(titleAnnotated, holidayTextStyle)
-							rotate(90f, Offset.Zero) {
-								translate((size.width - textSize.size.height) / 2, -(size.width + textSize.size.height) / 2) {
-									drawText(
-										measurer,
-										text = titleAnnotated,
-										style = holidayTextStyle + baseTextStyle,
-										overflow = TextOverflow.Visible,
-										softWrap = false,
-									)
+							drawOutline(outline = outline, color = palette.specularTopColor, style = subtleBorderStroke)
+							if (event.daySpan == 1) {
+								val measurer = holidayTextMeasurer!!
+								val maxTextLen = (size.height - 16.dp.toPx()).roundToInt().coerceAtLeast(1)
+								val holidayResolvedStyle = holidayTextStyle.copy(color = primaryTextColor)
+								val textLayout = measurer.measure(
+									text = titleAnnotated,
+									style = holidayResolvedStyle,
+									overflow = TextOverflow.Ellipsis,
+									softWrap = false,
+									maxLines = 1,
+									constraints = Constraints(maxWidth = maxTextLen),
+								)
+								val subtitleStyle = holidayTextStyle.copy(
+									color = secondaryTextColor,
+									fontSize = 11.5.sp,
+									fontWeight = FontWeight.Medium,
+								)
+								val subtitleLayout = measurer.measure(
+									text = AnnotatedString(happyHolidaysText),
+									style = subtitleStyle,
+									overflow = TextOverflow.Ellipsis,
+									softWrap = false,
+									maxLines = 1,
+									constraints = Constraints(maxWidth = maxTextLen),
+								)
+								val subtitleGapPx = 4.dp.toPx()
+								val combinedHeightPx = textLayout.size.height + subtitleGapPx + subtitleLayout.size.height
+								val canFitSubtitle = size.width >= combinedHeightPx + 8.dp.toPx()
+								rotate(90f, Offset.Zero) {
+									if (canFitSubtitle) {
+										val topStart = -(size.width + combinedHeightPx) * 0.5f
+										translate(
+											left = (size.height - textLayout.size.width) * 0.5f,
+											top = topStart,
+										) {
+											drawText(textLayout)
+										}
+										translate(
+											left = (size.height - subtitleLayout.size.width) * 0.5f,
+											top = topStart + textLayout.size.height + subtitleGapPx,
+										) {
+											drawText(subtitleLayout)
+										}
+									} else {
+										translate(
+											left = (size.height - textLayout.size.width) * 0.5f,
+											top = -(size.width + textLayout.size.height) * 0.5f,
+										) {
+											drawText(textLayout)
+										}
+									}
 								}
 							}
 						} else {
-							if (showCancelledGlow) {
-								drawContext.canvas.drawOutline(outline, innerGlowPaint)
-							}
+							innerGlowPaint?.let { drawContext.canvas.drawOutline(outline, it) }
 							if (showCancelledCrossOut) {
 								val p1 = Offset(4f, size.height - 4f)
 								val p2 = Offset(size.width - 4f, 4f)
-								drawContext.canvas.drawLine(p1, p2, crossOutGlowPaint)
+								crossOutGlowPaint?.let { drawContext.canvas.drawLine(p1, p2, it) }
 								drawLine(
 									color = crossOutCoreColor,
 									start = p1,
@@ -521,12 +637,6 @@ fun <T> WeekViewEvent(
 				}
 				.then(clickableModifier)
 				.alpha(contentAlpha)
-				.padding(
-					start = if (isCompactWidth) 4.dp else 11.dp,
-					end = if (isCompactWidth) 3.dp else innerPadding,
-					top = 5.dp,
-					bottom = 5.dp,
-				)
 		) {
 			if (!isFullDayEvent) {
 				val topAnnotated = remember(event.top) { event.top.asAnnotatedString() }
@@ -535,13 +645,14 @@ fun <T> WeekViewEvent(
 				val showRoomCandidate = bottomAnnotated.isNotBlank()
 				val hasCornerDots = event.hasHomework || event.hasInfo || (event.isSubstitution && !event.isExam)
 				val hasDots = event.isExam || hasCornerDots
+				val isUltraCompactHint = event.numSimultaneous >= 3 && event.columnSpan == 1
 
 				val baseSubjectFontSp = if (eventStyle.lessonNameStyle.fontSize.isSpecified) {
 					eventStyle.lessonNameStyle.fontSize.value
 				} else {
 					12.5f
 				}
-				val effectiveSubjectFontSize = if (isUltraCompactWidth) {
+				val effectiveSubjectFontSize = if (isUltraCompactHint) {
 					(baseSubjectFontSp * 0.85f).coerceAtLeast(9.5f).sp
 				} else {
 					baseSubjectFontSp.sp
@@ -626,8 +737,16 @@ fun <T> WeekViewEvent(
 						}
 					},
 				) { measurables, constraints ->
-					val maxW = constraints.maxWidth
-					val maxH = constraints.maxHeight
+					val totalW = constraints.maxWidth
+					val totalH = constraints.maxHeight
+					val compact = totalW < 46.dp.roundToPx()
+					val startPadPx = if (compact) 4.dp.roundToPx() else 11.dp.roundToPx()
+					val endPadPx = if (compact) 3.dp.roundToPx() else innerPadding.roundToPx()
+					val topPadPx = 5.dp.roundToPx()
+					val bottomPadPx = 5.dp.roundToPx()
+					val maxW = (totalW - startPadPx - endPadPx).coerceAtLeast(0)
+					val maxH = (totalH - topPadPx - bottomPadPx).coerceAtLeast(0)
+
 					val allowDots = if (event.isExam) {
 						maxW >= 60.dp.roundToPx() && maxH >= 32.dp.roundToPx()
 					} else {
@@ -641,12 +760,12 @@ fun <T> WeekViewEvent(
 					val teacherMeasurable = if (allowTeacher) measurables.firstOrNull { it.layoutId == "teacher" } else null
 					val roomMeasurable = if (allowRoom) measurables.firstOrNull { it.layoutId == "room" } else null
 
-					val childConstraints = constraints.copy(minWidth = 0, minHeight = 0)
+					val childConstraints = constraints.copy(minWidth = 0, maxWidth = maxW, minHeight = 0, maxHeight = maxH)
 					val dotsPlaceable = dotsMeasurable?.measure(childConstraints)
 					val dotGapPx = if (dotsPlaceable != null) 3.dp.roundToPx() else 0
 					val subjectMaxW = (maxW - (dotsPlaceable?.width ?: 0) - dotGapPx).coerceAtLeast(0)
 					val subjectPlaceable = subjectMeasurable.measure(
-						constraints.copy(minWidth = 0, maxWidth = subjectMaxW, minHeight = 0)
+						childConstraints.copy(maxWidth = subjectMaxW)
 					)
 					val teacherPlaceable = teacherMeasurable?.measure(childConstraints)
 					val roomPlaceable = roomMeasurable?.measure(childConstraints)
@@ -657,19 +776,50 @@ fun <T> WeekViewEvent(
 						(if (teacherPlaceable != null && roomPlaceable != null) lineGapPx else 0) +
 						(roomPlaceable?.height ?: 0)
 
-					layout(maxW, maxH) {
-						subjectPlaceable.placeRelative(0, ((topRowH - subjectPlaceable.height) / 2).coerceAtLeast(0))
-						dotsPlaceable?.placeRelative(
-							x = (maxW - dotsPlaceable.width).coerceAtLeast(0),
-							y = ((topRowH - dotsPlaceable.height) / 2).coerceAtLeast(0),
+					layout(totalW, totalH) {
+						subjectPlaceable.placeRelative(
+							x = startPadPx,
+							y = topPadPx + ((topRowH - subjectPlaceable.height) / 2).coerceAtLeast(0),
 						)
-						var bottomY = (maxH - bottomH).coerceAtLeast(topRowH)
+						dotsPlaceable?.placeRelative(
+							x = startPadPx + (maxW - dotsPlaceable.width).coerceAtLeast(0),
+							y = topPadPx + ((topRowH - dotsPlaceable.height) / 2).coerceAtLeast(0),
+						)
+						var bottomY = topPadPx + (maxH - bottomH).coerceAtLeast(topRowH)
 						teacherPlaceable?.let {
-							it.placeRelative(0, bottomY)
+							it.placeRelative(startPadPx, bottomY)
 							bottomY += it.height + lineGapPx
 						}
-						roomPlaceable?.placeRelative(0, bottomY)
+						roomPlaceable?.placeRelative(startPadPx, bottomY)
 					}
+				}
+			} else if (event.daySpan >= 2) {
+				Column(
+					modifier = Modifier
+						.fillMaxSize()
+						.padding(horizontal = 16.dp, vertical = 12.dp),
+					horizontalAlignment = Alignment.CenterHorizontally,
+					verticalArrangement = Arrangement.Center,
+				) {
+					Text(
+						text = titleAnnotated,
+						color = primaryTextColor,
+						fontSize = 18.sp,
+						fontWeight = FontWeight.SemiBold,
+						textAlign = TextAlign.Center,
+						maxLines = 2,
+						overflow = TextOverflow.Ellipsis,
+					)
+					Spacer(modifier = Modifier.height(6.dp))
+					Text(
+						text = happyHolidaysText,
+						color = secondaryTextColor,
+						fontSize = 13.sp,
+						fontWeight = FontWeight.Medium,
+						textAlign = TextAlign.Center,
+						maxLines = 2,
+						overflow = TextOverflow.Ellipsis,
+					)
 				}
 			}
 		}

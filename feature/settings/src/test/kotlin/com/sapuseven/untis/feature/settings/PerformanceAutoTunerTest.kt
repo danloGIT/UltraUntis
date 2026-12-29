@@ -104,9 +104,10 @@ internal class PerformanceAutoTunerTest {
 			totalFrames = 200, // 15% jank > 8% cutoff
 		)
 		assertEquals(PerformanceTier.BALANCED, rec.tier)
-		assertEquals(0.65f, rec.liquidGlassRenderScale)
-		assertEquals(5f, rec.liquidGlassBlurDp)
-		assertEquals(14f, rec.dynamicBlurIntensityDp)
+		assertEquals(0.60f, rec.liquidGlassRenderScale)
+		assertEquals(12f, rec.liquidGlassBlurDp)
+		assertEquals(16f, rec.dynamicBlurIntensityDp)
+		assertTrue(rec.summary.contains("Half-Rate Glass"))
 	}
 
 	@Test
@@ -118,12 +119,13 @@ internal class PerformanceAutoTunerTest {
 			totalFrames = 100,
 		)
 		assertEquals(PerformanceTier.PERFORMANCE, rec.tier)
-		assertEquals(0.45f, rec.liquidGlassRenderScale)
+		assertEquals(0.42f, rec.liquidGlassRenderScale)
 		assertTrue(rec.liquidGlassEnable)
-		assertEquals(0f, rec.liquidGlassBlurDp)
-		assertEquals(8f, rec.dynamicBlurIntensityDp)
+		assertEquals(16f, rec.liquidGlassBlurDp)
+		assertEquals(14f, rec.dynamicBlurIntensityDp)
 		assertFalse(rec.lessonCancelledGlowEnable)
 		assertTrue(rec.enableSharedTransitions)
+		assertTrue(rec.summary.contains("Half-Rate Glass"))
 	}
 
 	@Test
@@ -136,13 +138,14 @@ internal class PerformanceAutoTunerTest {
 		)
 		assertEquals(PerformanceTier.LITE, rec.tier)
 		assertEquals(0.35f, rec.liquidGlassRenderScale)
-		assertFalse(rec.liquidGlassEnable)
-		assertEquals(0f, rec.liquidGlassBlurDp)
+		assertTrue(rec.liquidGlassEnable)
+		assertEquals(22f, rec.liquidGlassBlurDp)
 		assertFalse(rec.dynamicBlurEnable)
 		assertEquals(0f, rec.dynamicBlurIntensityDp)
 		assertFalse(rec.lessonCancelledGlowEnable)
 		assertFalse(rec.enableSharedTransitions)
 		assertTrue(rec.fastAnimations)
+		assertTrue(rec.summary.contains("Half-Rate Glass"))
 	}
 
 	@Test

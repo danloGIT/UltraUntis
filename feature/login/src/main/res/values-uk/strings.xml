@@ -20,6 +20,8 @@
 	<string name="welcome_feature_outlines_desc">Чіткі рамки для іспитів, змінених і скасованих уроків</string>
 	<string name="welcome_feature_cancelled_glow">Світіння скасованих уроків</string>
 	<string name="welcome_feature_cancelled_glow_desc">М’яке червоне світіння навколо скасованих занять</string>
+	<string name="welcome_feature_soft_outer_ring">М’яке зовнішнє кільце</string>
+	<string name="welcome_feature_soft_outer_ring_desc">Вимикає тіні та світіння для уроків і додає друге, трохи менш непрозоре зовнішнє кільце</string>
 	<string name="welcome_alerts_title">Сповіщення та розумні будильники</string>
 	<string name="welcome_alerts_desc">Усе спочатку вимкнено. Увімкніть лише потрібні вам нагадування.</string>
 	<string name="welcome_feature_autoalarm">Автоматичний будильник</string>

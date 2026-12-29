@@ -10,6 +10,7 @@ import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -45,10 +46,18 @@ import java.time.LocalDate
 import java.time.LocalTime
 import kotlin.math.roundToInt
 
+@Immutable
 private class EventDataModifier(
 	val event: WeekViewEvent<*>,
 ) : ParentDataModifier {
 	override fun Density.modifyParentData(parentData: Any?) = event
+
+	override fun equals(other: Any?): Boolean {
+		if (this === other) return true
+		return other is EventDataModifier && event == other.event
+	}
+
+	override fun hashCode(): Int = event.hashCode()
 }
 
 private fun Modifier.eventData(event: WeekViewEvent<*>) = this.then(EventDataModifier(event))
@@ -83,8 +92,13 @@ fun <T> WeekViewContent(
 	val initialVersionsBaseline = remember { eventRefreshVersions }
 	val maxSimultaneous = 100
 	val arrangedEvents = remember(events) {
-		arrangeEvents(events, maxSimultaneous)
-		events.sortedBy(WeekViewEvent<*>::start)
+		val (holidays, lessons) = events.partition { it.data == null }
+		val arrangedLessons = if (lessons.any { !it.isArranged }) {
+			arrangeEvents(lessons, maxSimultaneous)
+		} else {
+			lessons
+		}
+		if (holidays.isEmpty()) arrangedLessons else holidays + arrangedLessons
 	}
 
 	val density = LocalDensity.current
@@ -186,7 +200,11 @@ fun <T> WeekViewContent(
 			val cols = event.numSimultaneous.coerceAtLeast(1)
 			val colWidth = dayWidth / cols
 			val span = event.columnSpan.coerceIn(1, cols)
-			val itemWidth = (colWidth * span).roundToInt().coerceAtLeast(1)
+			val itemWidth = if (event.daySpan > 1) {
+				(dayWidth * event.daySpan).roundToInt().coerceAtLeast(1)
+			} else {
+				(colWidth * span).roundToInt().coerceAtLeast(1)
+			}
 			val placeable = measurable.measure(
 				constraints.copy(
 					minWidth = itemWidth,
@@ -206,7 +224,11 @@ fun <T> WeekViewContent(
 				val colWidth = dayWidth / event.numSimultaneous.coerceAtLeast(1)
 				val eventOffset = event.offsetSteps * colWidth
 				val eventX = startXPx + eventOffsetDays * dayWidth + eventOffset
-				val zIndex = if (event.isCancelled || event.eventStyle === EventStyle.Cancelled) 2f else 0f
+				val zIndex = when {
+					event.isCancelled || event.eventStyle === EventStyle.Cancelled -> 2f
+					event.data == null -> 0f
+					else -> 1f
+				}
 				placeable.place(eventX.toInt(), eventY, zIndex = zIndex)
 			}
 		}

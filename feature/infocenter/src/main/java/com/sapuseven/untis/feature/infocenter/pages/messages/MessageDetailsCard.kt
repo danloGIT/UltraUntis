@@ -131,30 +131,10 @@ internal fun MessageDetailsCard(
 	val effectiveAttachments = directMsg?.attachments?.takeIf { it.isNotEmpty() }
 		?: state.message.attachments.orEmpty()
 
-	var replyDraft by remember(state.message.id) { mutableStateOf("") }
-	var replyAttachments by remember(state.message.id) { mutableStateOf<List<OutgoingAttachment>>(emptyList()) }
-	var replyAttachmentPickerError by remember(state.message.id) { mutableStateOf<String?>(null) }
 	var showDeleteConfirmation by remember(state.message.id) { mutableStateOf(false) }
 
 	val effectiveMaxCount = maxFileCount ?: DEFAULT_MAX_ATTACHMENT_COUNT
 	val effectiveMaxSize = maxFileSizeBytes ?: DEFAULT_MAX_ATTACHMENT_BYTES
-
-	val replyDocumentPicker = rememberLauncherForActivityResult(
-		contract = ActivityResultContracts.OpenMultipleDocuments()
-	) { uris ->
-		if (uris.isEmpty()) return@rememberLauncherForActivityResult
-		coroutineScope.launch {
-			val (updated, err) = readOutgoingAttachments(
-				context = context,
-				uris = uris,
-				existing = replyAttachments,
-				maxFileCount = effectiveMaxCount,
-				maxFileSizeBytes = effectiveMaxSize,
-			)
-			replyAttachments = updated
-			replyAttachmentPickerError = err
-		}
-	}
 
 	val handleAttachmentClick: (Attachment) -> Unit = { attachment ->
 		if (onOpenAttachment != null) {
@@ -273,13 +253,15 @@ internal fun MessageDetailsCard(
 							modifier = Modifier.fillMaxWidth()
 						) {
 							item(key = "body") {
+								val fullContentRaw = (state as? MessageDetailsState.Success)?.fullContent ?: ""
+								val parsedFullContent = remember(fullContentRaw) { AnnotatedString.fromHtml(fullContentRaw) }
 								Text(
 									modifier = Modifier
 										.fillMaxWidth()
 										.ultraShimmer(visible = state is MessageDetailsState.Loading, cornerRadius = 8.dp),
 									style = MiuixTheme.textStyles.body2.copy(lineHeight = 20.sp),
 									color = UltraPalette.textPrimary(isDark),
-									text = AnnotatedString.fromHtml((state as? MessageDetailsState.Success)?.fullContent ?: "")
+									text = parsedFullContent
 								)
 							}
 
@@ -367,8 +349,10 @@ internal fun MessageDetailsCard(
 												)
 											}
 										}
+										val replyBodyRaw = reply.body.orEmpty()
+										val parsedReplyBody = remember(replyBodyRaw) { AnnotatedString.fromHtml(replyBodyRaw) }
 										Text(
-											text = AnnotatedString.fromHtml(reply.body.orEmpty()),
+											text = parsedReplyBody,
 											fontSize = 13.5.sp,
 											lineHeight = 19.sp,
 											color = UltraPalette.textSecondary(isDark),
@@ -393,154 +377,35 @@ internal fun MessageDetailsCard(
 					}
 				}
 
-				val displayReplyError = replyError?.takeIf { it.isNotBlank() } ?: replyAttachmentPickerError
-				AnimatedVisibility(
-					visible = !displayReplyError.isNullOrBlank(),
-					enter = fadeIn(tween(ultraDuration(180, speedScale))) +
-						expandVertically(ultraSpring(dampingRatio = 0.84f, baseStiffness = 420f, speedScale = speedScale)),
-					exit = fadeOut(tween(ultraDuration(140, speedScale))) +
-						shrinkVertically(ultraSpring(dampingRatio = 0.88f, baseStiffness = 460f, speedScale = speedScale)),
-				) {
-					Text(
-						text = displayReplyError.orEmpty(),
-						fontSize = 12.5.sp,
-						color = MiuixTheme.colorScheme.error,
-						modifier = Modifier
-							.fillMaxWidth()
-							.padding(horizontal = 16.dp, vertical = 4.dp)
-					)
-				}
-
 				if (directMsg != null && (canReply || canDelete)) {
-					HorizontalDivider(
-						color = UltraPalette.hairline(isDark),
-						modifier = Modifier.padding(horizontal = 16.dp)
-					)
-					Column(
-						verticalArrangement = Arrangement.spacedBy(8.dp),
-						modifier = Modifier
-							.fillMaxWidth()
-							.padding(horizontal = 16.dp, vertical = 12.dp)
-					) {
-						if (canReply) {
-							PickedAttachmentsRow(
-								attachments = replyAttachments,
-								isDark = isDark,
-								onRemove = { removeIdx ->
-									replyAttachments = replyAttachments.filterIndexed { i, _ -> i != removeIdx }
-									replyAttachmentPickerError = null
-								},
-							)
+					if (canReply) {
+						MessageReplyComposer(
+							messageId = directMsg.id,
+							isSendingReply = isSendingReply,
+							replyError = replyError,
+							maxFileCount = effectiveMaxCount,
+							maxFileSizeBytes = effectiveMaxSize,
+							isDark = isDark,
+							onSendReply = onSendReply,
+						)
+					} else {
+						HorizontalDivider(
+							color = UltraPalette.hairline(isDark),
+							modifier = Modifier.padding(horizontal = 16.dp)
+						)
+					}
 
-							Row(
-								verticalAlignment = Alignment.Bottom,
-								horizontalArrangement = Arrangement.spacedBy(8.dp),
-								modifier = Modifier.fillMaxWidth()
-							) {
-								val attachBtnShape = remember { SquircleShape(14.dp) }
-								val attachInteraction = remember { MutableInteractionSource() }
-								Box(
-									contentAlignment = Alignment.Center,
-									modifier = Modifier
-										.size(48.dp)
-										.ultraPressScale(attachInteraction, pressedScale = 0.94f)
-										.clip(attachBtnShape)
-										.background(UltraPalette.raised(isDark))
-										.clickable(
-											interactionSource = attachInteraction,
-											indication = LocalIndication.current,
-											enabled = !isSendingReply && replyAttachments.size < effectiveMaxCount,
-										) {
-											performHaptic(UltraHaptic.Tap)
-											replyDocumentPicker.launch(arrayOf("*/*"))
-										}
-								) {
-									Icon(
-										painter = painterResource(id = R.drawable.feature_infocenter_attachments),
-										contentDescription = stringResource(id = R.string.feature_infocenter_messages_attach_files),
-										tint = if (replyAttachments.isNotEmpty()) MiuixTheme.colorScheme.primary else UltraPalette.textSecondary(isDark),
-										modifier = Modifier.size(20.dp),
-									)
-								}
-
-								val replyFieldShape = remember { SquircleShape(14.dp) }
-								TextField(
-									value = replyDraft,
-									onValueChange = { replyDraft = it },
-									label = stringResource(id = R.string.feature_infocenter_messages_reply_hint),
-									useLabelAsPlaceholder = true,
-									singleLine = false,
-									maxLines = 4,
-									cornerRadius = 14.dp,
-									modifier = Modifier
-										.weight(1f)
-										.ultraGlowGradientSurface(
-											shape = replyFieldShape,
-											isPrimary = false,
-											hasStarkContrast = true,
-											isDark = isDark,
-											intensity = 0.70f,
-										),
+					if (canDelete) {
+						Column(
+							modifier = Modifier
+								.fillMaxWidth()
+								.padding(
+									start = 16.dp,
+									end = 16.dp,
+									top = if (canReply) 0.dp else 12.dp,
+									bottom = 12.dp,
 								)
-								val sendEnabled = (replyDraft.isNotBlank() || replyAttachments.isNotEmpty()) && !isSendingReply
-								val replyBtnShape = SquircleShape(14.dp)
-								val replyInteraction = remember { MutableInteractionSource() }
-								val replyBtnBg by animateColorAsState(
-									targetValue = if (sendEnabled) MiuixTheme.colorScheme.primary else UltraPalette.raised(isDark),
-									animationSpec = tween(ultraDuration(180, speedScale)),
-									label = "replySendBg",
-								)
-								val replyBtnScale by animateFloatAsState(
-									targetValue = if (sendEnabled) 1f else 0.94f,
-									animationSpec = ultraSpring(dampingRatio = 0.72f, baseStiffness = 440f, speedScale = speedScale),
-									label = "replySendScale",
-								)
-								Box(
-									contentAlignment = Alignment.Center,
-									modifier = Modifier
-										.height(48.dp)
-										.graphicsLayer {
-											scaleX = replyBtnScale
-											scaleY = replyBtnScale
-										}
-										.ultraPressScale(replyInteraction, pressedScale = 0.95f)
-										.clip(replyBtnShape)
-										.background(replyBtnBg)
-										.ultraButtonEdgeGlow(
-											shape = replyBtnShape,
-											glowColor = MiuixTheme.colorScheme.primary,
-											isDark = isDark,
-											enabled = sendEnabled,
-										)
-										.clickable(
-											interactionSource = replyInteraction,
-											indication = LocalIndication.current,
-											enabled = sendEnabled,
-										) {
-											performHaptic(UltraHaptic.Confirm)
-											onSendReply(directMsg.id, replyDraft, replyAttachments) {
-												replyDraft = ""
-												replyAttachments = emptyList()
-												replyAttachmentPickerError = null
-											}
-										}
-										.padding(horizontal = 16.dp)
-								) {
-									if (isSendingReply) {
-										SmallCircularProgressIndicator(modifier = Modifier.size(16.dp))
-									} else {
-										Text(
-											text = stringResource(id = R.string.feature_infocenter_messages_send),
-											fontSize = 13.5.sp,
-											fontWeight = FontWeight.SemiBold,
-											color = if (sendEnabled) MiuixTheme.colorScheme.onPrimary else UltraPalette.textMuted(isDark),
-										)
-									}
-								}
-							}
-						}
-
-						if (canDelete) {
+						) {
 							val deleteShape = SquircleShape(12.dp)
 							val deleteInteraction = remember { MutableInteractionSource() }
 							val deleteBg by animateColorAsState(
@@ -595,6 +460,193 @@ internal fun MessageDetailsCard(
 							}
 						}
 					}
+				}
+			}
+		}
+	}
+}
+
+@Composable
+private fun MessageReplyComposer(
+	messageId: Long,
+	isSendingReply: Boolean,
+	replyError: String?,
+	maxFileCount: Int,
+	maxFileSizeBytes: Long,
+	isDark: Boolean,
+	onSendReply: (
+		messageId: Long,
+		content: String,
+		attachments: List<OutgoingAttachment>,
+		onSent: () -> Unit,
+	) -> Unit,
+) {
+	val context = LocalContext.current
+	val coroutineScope = rememberCoroutineScope()
+	val performHaptic = rememberUltraHaptics()
+	val speedScale = LocalAnimationSpeedScale.current
+
+	var replyDraft by remember(messageId) { mutableStateOf("") }
+	var replyAttachments by remember(messageId) { mutableStateOf<List<OutgoingAttachment>>(emptyList()) }
+	var replyAttachmentPickerError by remember(messageId) { mutableStateOf<String?>(null) }
+
+	val replyDocumentPicker = rememberLauncherForActivityResult(
+		contract = ActivityResultContracts.OpenMultipleDocuments()
+	) { uris ->
+		if (uris.isEmpty()) return@rememberLauncherForActivityResult
+		coroutineScope.launch {
+			val (updated, err) = readOutgoingAttachments(
+				context = context,
+				uris = uris,
+				existing = replyAttachments,
+				maxFileCount = maxFileCount,
+				maxFileSizeBytes = maxFileSizeBytes,
+			)
+			replyAttachments = updated
+			replyAttachmentPickerError = err
+		}
+	}
+
+	val displayReplyError = replyError?.takeIf { it.isNotBlank() } ?: replyAttachmentPickerError
+	AnimatedVisibility(
+		visible = !displayReplyError.isNullOrBlank(),
+		enter = fadeIn(tween(ultraDuration(180, speedScale))) +
+			expandVertically(ultraSpring(dampingRatio = 0.84f, baseStiffness = 420f, speedScale = speedScale)),
+		exit = fadeOut(tween(ultraDuration(140, speedScale))) +
+			shrinkVertically(ultraSpring(dampingRatio = 0.88f, baseStiffness = 460f, speedScale = speedScale)),
+	) {
+		Text(
+			text = displayReplyError.orEmpty(),
+			fontSize = 12.5.sp,
+			color = MiuixTheme.colorScheme.error,
+			modifier = Modifier
+				.fillMaxWidth()
+				.padding(horizontal = 16.dp, vertical = 4.dp)
+		)
+	}
+
+	HorizontalDivider(
+		color = UltraPalette.hairline(isDark),
+		modifier = Modifier.padding(horizontal = 16.dp)
+	)
+	Column(
+		verticalArrangement = Arrangement.spacedBy(8.dp),
+		modifier = Modifier
+			.fillMaxWidth()
+			.padding(horizontal = 16.dp, vertical = 12.dp)
+	) {
+		PickedAttachmentsRow(
+			attachments = replyAttachments,
+			isDark = isDark,
+			onRemove = { removeIdx ->
+				replyAttachments = replyAttachments.filterIndexed { i, _ -> i != removeIdx }
+				replyAttachmentPickerError = null
+			},
+		)
+
+		Row(
+			verticalAlignment = Alignment.Bottom,
+			horizontalArrangement = Arrangement.spacedBy(8.dp),
+			modifier = Modifier.fillMaxWidth()
+		) {
+			val attachBtnShape = remember { SquircleShape(14.dp) }
+			val attachInteraction = remember { MutableInteractionSource() }
+			Box(
+				contentAlignment = Alignment.Center,
+				modifier = Modifier
+					.size(48.dp)
+					.ultraPressScale(attachInteraction, pressedScale = 0.94f)
+					.clip(attachBtnShape)
+					.background(UltraPalette.raised(isDark))
+					.clickable(
+						interactionSource = attachInteraction,
+						indication = LocalIndication.current,
+						enabled = !isSendingReply && replyAttachments.size < maxFileCount,
+					) {
+						performHaptic(UltraHaptic.Tap)
+						replyDocumentPicker.launch(arrayOf("*/*"))
+					}
+			) {
+				Icon(
+					painter = painterResource(id = R.drawable.feature_infocenter_attachments),
+					contentDescription = stringResource(id = R.string.feature_infocenter_messages_attach_files),
+					tint = if (replyAttachments.isNotEmpty()) MiuixTheme.colorScheme.primary else UltraPalette.textSecondary(isDark),
+					modifier = Modifier.size(20.dp),
+				)
+			}
+
+			val replyFieldShape = remember { SquircleShape(14.dp) }
+			TextField(
+				value = replyDraft,
+				onValueChange = { replyDraft = it },
+				label = stringResource(id = R.string.feature_infocenter_messages_reply_hint),
+				useLabelAsPlaceholder = true,
+				singleLine = false,
+				maxLines = 4,
+				cornerRadius = 14.dp,
+				modifier = Modifier
+					.weight(1f)
+					.ultraGlowGradientSurface(
+						shape = replyFieldShape,
+						isPrimary = false,
+						hasStarkContrast = true,
+						isDark = isDark,
+						intensity = 0.70f,
+					),
+			)
+			val sendEnabled = (replyDraft.isNotBlank() || replyAttachments.isNotEmpty()) && !isSendingReply
+			val replyBtnShape = SquircleShape(14.dp)
+			val replyInteraction = remember { MutableInteractionSource() }
+			val replyBtnBg by animateColorAsState(
+				targetValue = if (sendEnabled) MiuixTheme.colorScheme.primary else UltraPalette.raised(isDark),
+				animationSpec = tween(ultraDuration(180, speedScale)),
+				label = "replySendBg",
+			)
+			val replyBtnScale by animateFloatAsState(
+				targetValue = if (sendEnabled) 1f else 0.94f,
+				animationSpec = ultraSpring(dampingRatio = 0.72f, baseStiffness = 440f, speedScale = speedScale),
+				label = "replySendScale",
+			)
+			Box(
+				contentAlignment = Alignment.Center,
+				modifier = Modifier
+					.height(48.dp)
+					.graphicsLayer {
+						scaleX = replyBtnScale
+						scaleY = replyBtnScale
+					}
+					.ultraPressScale(replyInteraction, pressedScale = 0.95f)
+					.clip(replyBtnShape)
+					.background(replyBtnBg)
+					.ultraButtonEdgeGlow(
+						shape = replyBtnShape,
+						glowColor = MiuixTheme.colorScheme.primary,
+						isDark = isDark,
+						enabled = sendEnabled,
+					)
+					.clickable(
+						interactionSource = replyInteraction,
+						indication = LocalIndication.current,
+						enabled = sendEnabled,
+					) {
+						performHaptic(UltraHaptic.Confirm)
+						onSendReply(messageId, replyDraft, replyAttachments) {
+							replyDraft = ""
+							replyAttachments = emptyList()
+							replyAttachmentPickerError = null
+						}
+					}
+					.padding(horizontal = 16.dp)
+			) {
+				if (isSendingReply) {
+					SmallCircularProgressIndicator(modifier = Modifier.size(16.dp))
+				} else {
+					Text(
+						text = stringResource(id = R.string.feature_infocenter_messages_send),
+						fontSize = 13.5.sp,
+						fontWeight = FontWeight.SemiBold,
+						color = if (sendEnabled) MiuixTheme.colorScheme.onPrimary else UltraPalette.textMuted(isDark),
+					)
 				}
 			}
 		}

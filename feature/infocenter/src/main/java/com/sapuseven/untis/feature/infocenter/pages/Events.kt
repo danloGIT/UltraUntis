@@ -36,6 +36,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -81,6 +82,7 @@ import com.sapuseven.untis.core.ui.dialogs.AddCustomHomeworkDialog
 import com.sapuseven.untis.feature.infocenter.HomeworkStats
 import com.sapuseven.untis.feature.infocenter.LocalInfoCenterContentPadding
 import com.sapuseven.untis.feature.infocenter.LocalInfoCenterScrollBehavior
+import com.sapuseven.untis.feature.infocenter.LocalInfoCenterScrollToTopSignal
 import com.sapuseven.untis.feature.infocenter.R
 import com.sapuseven.untis.feature.infocenter.computeHomeworkStats
 import kotlinx.coroutines.delay
@@ -117,12 +119,20 @@ fun InfoCenterEvents(
 ) {
 	val infoPadding = LocalInfoCenterContentPadding.current
 	val scrollBehavior = LocalInfoCenterScrollBehavior.current
+	val scrollToTopSignal = LocalInfoCenterScrollToTopSignal.current
 	val scrollModifier = scrollBehavior?.let { Modifier.nestedScroll(it.nestedScrollConnection) } ?: Modifier
+	val listState = rememberLazyListState()
 	val performHaptic = rememberUltraHaptics()
 	val isDark = LocalIsDarkTheme.current
 	val speedScale = LocalAnimationSpeedScale.current
 	val today = remember { Clock.System.todayIn(TimeZone.currentSystemDefault()) }
 	var showAddDialog by remember { mutableStateOf(false) }
+
+	LaunchedEffect(scrollToTopSignal) {
+		if (scrollToTopSignal > 0) {
+			listState.animateScrollToItem(0)
+		}
+	}
 
 	AnimatedContent(
 		targetState = uiState,
@@ -136,6 +146,7 @@ fun InfoCenterEvents(
 		label = "InfoCenter Events Content",
 	) { state ->
 		LazyColumn(
+			state = listState,
 			horizontalAlignment = Alignment.CenterHorizontally,
 			verticalArrangement = Arrangement.spacedBy(8.dp),
 			contentPadding = PaddingValues(

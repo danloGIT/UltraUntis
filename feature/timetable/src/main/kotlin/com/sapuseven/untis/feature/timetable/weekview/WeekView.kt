@@ -115,7 +115,8 @@ fun <T> WeekView(
 			currentTime = currentTime,
 			onClick = {
 				onItemClick(
-					event.simultaneousEvents.toList().mapNotNull { it.data }, event.simultaneousEvents.indexOf(event)
+					event.simultaneousData.ifEmpty { listOfNotNull(event.data) },
+					event.simultaneousSelfIndex,
 				)
 			},
 		)
@@ -164,8 +165,20 @@ fun <T> WeekView(
 	val devState by DeveloperStressCoordinator.state.collectAsStateWithLifecycle()
 
 	LaunchedEffect(jumpToTodaySignal) {
-		if (jumpToTodaySignal > 0 && pagerState.currentPage != startPage) {
-			pagerState.animateScrollToPage(startPage)
+		if (jumpToTodaySignal > 0) {
+			if (pagerState.currentPage != startPage) {
+				pagerState.animateScrollToPage(startPage)
+			}
+			val effectiveStart = if (startTime >= endTime) kotlinx.datetime.LocalTime(8, 0) else startTime
+			val startMin = effectiveStart.hour * 60 + effectiveStart.minute
+			val curMin = currentTime.hour * 60 + currentTime.minute
+			val pxPerMinute = with(density) { (hourHeight * scale).toPx() } / 60f
+			val targetY = ((curMin - startMin) * pxPerMinute - topChromeHeightPx * 0.5f)
+				.roundToInt()
+				.coerceIn(0, verticalScrollState.maxValue.coerceAtLeast(0))
+			if (verticalScrollState.value != targetY) {
+				verticalScrollState.animateScrollTo(targetY)
+			}
 		}
 	}
 
@@ -330,20 +343,13 @@ fun <T> WeekView(
 							}
 
 							val holidayEvents = remember(holidays, visibleStartDate, effectiveStartTime, effectiveEndTime, numDays) {
-								holidays.filter { holiday ->
-									visibleStartDate.isBefore(holiday.end.toJavaLocalDate()) &&
-										visibleStartDate.plusDays(numDays.toLong()).isAfter(holiday.start.toJavaLocalDate())
-								}.flatMap { holiday ->
-									(holiday.start..holiday.end).map { date ->
-										WeekViewEvent<T>(
-											id = 0,
-											title = holiday.title,
-											eventStyle = holiday.colorScheme,
-											start = date.atTime(effectiveStartTime),
-											end = date.atTime(effectiveEndTime)
-										)
-									}
-								}
+								buildHolidayEventsForWeek<T>(
+									holidays = holidays,
+									visibleStartDate = visibleStartDate,
+									numDays = numDays,
+									startTime = effectiveStartTime,
+									endTime = effectiveEndTime,
+								)
 							}
 
 							val pageEventRefreshVersions = eventRefreshVersions[pageOffset].orEmpty()
@@ -543,6 +549,40 @@ fun <T> WeekView(
 				pagerState.animateScrollToPage(targetPage)
 			}
 		}
+}
+
+internal fun <T> buildHolidayEventsForWeek(
+	holidays: List<WeekViewHoliday>,
+	visibleStartDate: LocalDate,
+	numDays: Int,
+	startTime: kotlinx.datetime.LocalTime,
+	endTime: kotlinx.datetime.LocalTime,
+): List<WeekViewEvent<T>> {
+	if (holidays.isEmpty() || numDays <= 0) return emptyList()
+	val visibleEndDate = visibleStartDate.plusDays((numDays - 1).toLong())
+	val result = ArrayList<WeekViewEvent<T>>()
+	for (holiday in holidays) {
+		val startJava = holiday.start.toJavaLocalDate()
+		val endJava = holiday.end.toJavaLocalDate()
+		if (endJava.isBefore(visibleStartDate) || startJava.isAfter(visibleEndDate)) continue
+		val clampedStart = maxOf(startJava, visibleStartDate)
+		val clampedEnd = minOf(endJava, visibleEndDate)
+		val spanDays = (clampedEnd.toEpochDay() - clampedStart.toEpochDay() + 1L).toInt().coerceIn(1, numDays)
+		val titleKey = holiday.title.toString().hashCode().toLong().and(0x3FFFFFFFL) * 1000L
+		val kotlinStartDate = clampedStart.toKotlinLocalDate()
+		result.add(
+			WeekViewEvent(
+				id = -(titleKey + clampedStart.toEpochDay().and(0x3FFL) + 1L),
+				title = holiday.title,
+				eventStyle = holiday.colorScheme,
+				start = kotlinStartDate.atTime(startTime),
+				end = kotlinStartDate.atTime(endTime),
+				daySpan = spanDays,
+				isArranged = true,
+			)
+		)
+	}
+	return result
 }
 
 data class WeekViewColorScheme(

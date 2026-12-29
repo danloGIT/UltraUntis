@@ -1,7 +1,6 @@
 package com.sapuseven.untis.feature.settings.fragments
 
 import android.os.Build
-import android.widget.Toast
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -36,10 +35,14 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.sapuseven.untis.core.ui.branding.LocalIsDarkTheme
 import com.sapuseven.untis.core.ui.common.SquircleShape
+import com.sapuseven.untis.core.ui.common.LocalUltraToast
 import com.sapuseven.untis.core.ui.common.UltraHaptic
+import com.sapuseven.untis.core.ui.common.UltraToastTone
 import com.sapuseven.untis.core.ui.common.UltraPalette
 import com.sapuseven.untis.core.ui.common.UltraSwitchPreference
+import com.sapuseven.untis.core.ui.common.animationSpeedMultiplierLabel
 import com.sapuseven.untis.core.ui.common.rememberUltraHaptics
+import com.sapuseven.untis.core.ui.common.snapAnimationSpeedMultiplier
 import com.sapuseven.untis.core.ui.common.ultraButtonEdgeGlow
 import com.sapuseven.untis.core.ui.common.ultraPressScale
 import com.sapuseven.untis.core.ui.dev.DeveloperStressCoordinator
@@ -61,9 +64,11 @@ fun SettingsCategoryDeveloper(
 	onLaunchTimetableStressTest: () -> Unit,
 	onLaunchInfoCenterStressTest: () -> Unit,
 	onRestartWelcome: () -> Unit = {},
+	onReplayTutorial: () -> Unit = {},
 ) {
 	val context = LocalContext.current
 	val isDark = LocalIsDarkTheme.current
+	val ultraToast = LocalUltraToast.current
 	val performHaptic = rememberUltraHaptics()
 	val devState by DeveloperStressCoordinator.state.collectAsStateWithLifecycle()
 	val demoMode by viewModel.demoModeEnabled.collectAsStateWithLifecycle()
@@ -73,7 +78,17 @@ fun SettingsCategoryDeveloper(
 	var showUltraGlassBenchmark by remember { mutableStateOf(false) }
 	var fakeUserCountInput by remember { mutableStateOf("5") }
 
-	PreferenceGroup("Scroll-Jank Stress Tests") {
+	if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) {
+		PreferenceGroup {
+			Preference(
+				title = "Hardware Blur Note",
+				summary = "Real-time RenderEffect blur requires Android 12 (API 31+); fallback scrims are active on this API level.",
+			)
+		}
+		Spacer(Modifier.height(4.dp))
+	}
+
+	PreferenceGroup("Benchmarks & HUD") {
 		UltraSwitchPreference(
 			title = "Live FPS & Frame-Time HUD",
 			summary = "Floating telemetry pill across screens (FPS, avg ms, p95 ms, jank count)",
@@ -165,7 +180,7 @@ fun SettingsCategoryDeveloper(
 
 	Spacer(Modifier.height(4.dp))
 
-	PreferenceGroup("Demo / Screenshot Mode") {
+	PreferenceGroup("Demo & Testing Tools") {
 		UltraSwitchPreference(
 			title = "Demo / Screenshot Mode",
 			summary = "Masks student name, class, teachers, and rooms across UI with German placeholder data (Max Mustermann, 10a, Hr. Müller, Raum 204)",
@@ -175,11 +190,7 @@ fun SettingsCategoryDeveloper(
 				viewModel.setDemoModeEnabled(enabled)
 			},
 		)
-	}
 
-	Spacer(Modifier.height(4.dp))
-
-	PreferenceGroup(stringResource(id = R.string.feature_settings_developer_onboarding_group)) {
 		Preference(
 			title = stringResource(id = R.string.feature_settings_developer_restart_welcome),
 			summary = stringResource(id = R.string.feature_settings_developer_restart_welcome_desc),
@@ -189,17 +200,29 @@ fun SettingsCategoryDeveloper(
 				onRestartWelcome()
 			},
 		)
-	}
 
-	Spacer(Modifier.height(4.dp))
+		Preference(
+			title = "Replay Navigation Tutorial",
+			summary = "Resets the post-welcome tutorial flag and opens the navigation guide immediately",
+			onClick = {
+				performHaptic(UltraHaptic.Confirm)
+				viewModel.resetNavigationTutorialCompleted()
+				onReplayTutorial()
+			},
+		)
 
-	PreferenceGroup("Test Users Generator") {
 		Column(
 			verticalArrangement = Arrangement.spacedBy(10.dp),
 			modifier = Modifier
 				.fillMaxWidth()
 				.padding(horizontal = 16.dp, vertical = 12.dp),
 		) {
+			Text(
+				text = "Test Users Generator",
+				fontSize = 14.sp,
+				fontWeight = FontWeight.Medium,
+				color = UltraPalette.textPrimary(isDark),
+			)
 			Text(
 				text = "$fakeUserCount fake • $totalUserCount total profiles (for testing User List & Profile Switcher)",
 				fontSize = 12.5.sp,
@@ -228,7 +251,7 @@ fun SettingsCategoryDeveloper(
 						fakeUserCountInput = count.toString()
 						performHaptic(UltraHaptic.Confirm)
 						viewModel.addFakeUsers(count) { added ->
-							Toast.makeText(context, "Added $added fake test user(s)", Toast.LENGTH_SHORT).show()
+							ultraToast?.show("Added $added fake test user(s)", UltraToastTone.Success)
 						}
 					},
 				)
@@ -245,7 +268,7 @@ fun SettingsCategoryDeveloper(
 							fakeUserCountInput = preset.toString()
 							performHaptic(UltraHaptic.Tap)
 							viewModel.addFakeUsers(preset) { added ->
-								Toast.makeText(context, "Added $added fake test user(s)", Toast.LENGTH_SHORT).show()
+								ultraToast?.show("Added $added fake test user(s)", UltraToastTone.Success)
 							}
 						},
 					)
@@ -256,7 +279,7 @@ fun SettingsCategoryDeveloper(
 						onClick = {
 							performHaptic(UltraHaptic.Tap)
 							viewModel.clearFakeUsers { removed ->
-								Toast.makeText(context, "Removed $removed fake test user(s)", Toast.LENGTH_SHORT).show()
+								ultraToast?.show("Removed $removed fake test user(s)", UltraToastTone.Info)
 							}
 						},
 					)
@@ -267,7 +290,7 @@ fun SettingsCategoryDeveloper(
 
 	Spacer(Modifier.height(4.dp))
 
-	PreferenceGroup("Live Rendering Stress Toggles") {
+	PreferenceGroup("Live Rendering Stress Overrides") {
 		FlowRow(
 			horizontalArrangement = Arrangement.spacedBy(8.dp),
 			verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -290,7 +313,7 @@ fun SettingsCategoryDeveloper(
 						outlineWidthPx = 8,
 						renderScale = 1.0f,
 					)
-					Toast.makeText(context, "Applied Max GPU Render Load", Toast.LENGTH_SHORT).show()
+					ultraToast?.show("Applied Max GPU Render Load", UltraToastTone.Warning)
 				},
 			)
 			StressPresetChip(
@@ -306,7 +329,7 @@ fun SettingsCategoryDeveloper(
 						cancelledGlowEnabled = true,
 						sharedTransitionsEnabled = true,
 					)
-					Toast.makeText(context, "Ultra Glass 0 dp + Dynamic Blur 16 dp", Toast.LENGTH_SHORT).show()
+					ultraToast?.show("Ultra Glass 0 dp + Dynamic Blur 16 dp", UltraToastTone.Info)
 				},
 			)
 			StressPresetChip(
@@ -322,14 +345,13 @@ fun SettingsCategoryDeveloper(
 						cancelledGlowEnabled = false,
 						sharedTransitionsEnabled = false,
 					)
-					Toast.makeText(context, "Applied Minimal GPU Baseline", Toast.LENGTH_SHORT).show()
+					ultraToast?.show("Applied Minimal GPU Baseline", UltraToastTone.Success)
 				},
 			)
 		}
 
 		SwitchPreference(
 			title = stringResource(id = R.string.feature_settings_preference_liquid_glass_enable),
-			summary = stringResource(id = R.string.feature_settings_preference_liquid_glass_enable_desc),
 			settingsDataSource = viewModel.globalSettingsDataSource,
 			value = { it.liquidGlassEnable },
 			onValueChange = { liquidGlassEnable = it },
@@ -339,21 +361,20 @@ fun SettingsCategoryDeveloper(
 			valueRange = 0f..28f,
 			steps = 27,
 			title = stringResource(id = R.string.feature_settings_preference_liquid_glass_blur),
-			summary = "Ultra Glass frosted blur intensity (independent of Dynamic Blur)",
 			showSeekBarValue = true,
 			unit = " dp",
-			defaultValue = 14f,
+			defaultValue = 5f,
 			enabledCondition = { it.liquidGlassEnable },
 			settingsDataSource = viewModel.globalSettingsDataSource,
-			value = { (if (it.hasLiquidGlassBlur()) it.liquidGlassBlur else 14f).coerceIn(0f, 28f) },
+			value = { (if (it.hasLiquidGlassBlur()) it.liquidGlassBlur else 5f).coerceIn(0f, 28f) },
 			onValueChange = { liquidGlassBlur = it.coerceIn(0f, 28f) },
 		)
 
 		SliderPreference(
 			valueRange = 35f..100f,
 			steps = 12,
+			stepSize = 5f,
 			title = "Ultra Glass Render Quality",
-			summary = "Backdrop resolution scale (auto-tuned by benchmark; 100% = native full resolution)",
 			showSeekBarValue = true,
 			unit = "%",
 			defaultValue = 100f,
@@ -365,7 +386,6 @@ fun SettingsCategoryDeveloper(
 
 		SwitchPreference(
 			title = stringResource(id = R.string.feature_settings_preference_dynamic_blur_enable),
-			summary = stringResource(id = R.string.feature_settings_preference_dynamic_blur_enable_desc),
 			settingsDataSource = viewModel.globalSettingsDataSource,
 			value = { if (it.hasDynamicBlurEnable()) it.dynamicBlurEnable else true },
 			onValueChange = { dynamicBlurEnable = it },
@@ -375,19 +395,49 @@ fun SettingsCategoryDeveloper(
 			valueRange = 0f..28f,
 			steps = 27,
 			title = stringResource(id = R.string.feature_settings_preference_dynamic_blur_intensity),
-			summary = stringResource(id = R.string.feature_settings_preference_dynamic_blur_intensity_desc),
 			showSeekBarValue = true,
 			unit = " dp",
-			defaultValue = 16f,
+			defaultValue = 20f,
 			enabledCondition = { if (it.hasDynamicBlurEnable()) it.dynamicBlurEnable else true },
 			settingsDataSource = viewModel.globalSettingsDataSource,
-			value = { (if (it.hasDynamicBlurIntensity()) it.dynamicBlurIntensity else 16f).coerceIn(0f, 28f) },
+			value = { (if (it.hasDynamicBlurIntensity()) it.dynamicBlurIntensity else 20f).coerceIn(0f, 28f) },
 			onValueChange = { dynamicBlurIntensity = it.coerceIn(0f, 28f) },
 		)
 
 		SwitchPreference(
+			title = stringResource(id = R.string.feature_settings_preference_shared_transitions_enable),
+			settingsDataSource = viewModel.userSettingsDataSource,
+			value = { if (it.hasEnableSharedTransitions()) it.enableSharedTransitions else true },
+			onValueChange = { enableSharedTransitions = it },
+		)
+
+		SliderPreference(
+			valueRange = 0.5f..1.5f,
+			steps = 3,
+			stepSize = 0.25f,
+			title = "Animation speed",
+			showSeekBarValue = true,
+			defaultValue = 1.0f,
+			valueFormatter = { animationSpeedMultiplierLabel(it) },
+			settingsDataSource = viewModel.globalSettingsDataSource,
+			value = {
+				if (it.hasAnimationSpeedScale() && it.animationSpeedScale > 0f) {
+					snapAnimationSpeedMultiplier(it.animationSpeedScale)
+				} else if (it.fastAnimations) {
+					0.75f
+				} else {
+					1.0f
+				}
+			},
+			onValueChange = { value ->
+				val snapped = snapAnimationSpeedMultiplier(value)
+				animationSpeedScale = snapped
+				fastAnimations = snapped < 1.0f
+			},
+		)
+
+		SwitchPreference(
 			title = stringResource(id = R.string.feature_settings_preference_lesson_outline_exam_enable),
-			summary = stringResource(id = R.string.feature_settings_preference_lesson_outline_exam_enable_desc),
 			settingsDataSource = viewModel.userSettingsDataSource,
 			value = { if (it.hasLessonOutlineExamEnable()) it.lessonOutlineExamEnable else true },
 			onValueChange = { lessonOutlineExamEnable = it },
@@ -395,7 +445,6 @@ fun SettingsCategoryDeveloper(
 
 		SwitchPreference(
 			title = stringResource(id = R.string.feature_settings_preference_lesson_outline_irregular_enable),
-			summary = stringResource(id = R.string.feature_settings_preference_lesson_outline_irregular_enable_desc),
 			settingsDataSource = viewModel.userSettingsDataSource,
 			value = { if (it.hasLessonOutlineIrregularEnable()) it.lessonOutlineIrregularEnable else true },
 			onValueChange = { lessonOutlineIrregularEnable = it },
@@ -403,7 +452,6 @@ fun SettingsCategoryDeveloper(
 
 		SwitchPreference(
 			title = stringResource(id = R.string.feature_settings_preference_lesson_outline_cancelled_enable),
-			summary = stringResource(id = R.string.feature_settings_preference_lesson_outline_cancelled_enable_desc),
 			settingsDataSource = viewModel.userSettingsDataSource,
 			value = { if (it.hasLessonOutlineCancelledEnable()) it.lessonOutlineCancelledEnable else true },
 			onValueChange = { lessonOutlineCancelledEnable = it },
@@ -411,7 +459,6 @@ fun SettingsCategoryDeveloper(
 
 		SwitchPreference(
 			title = stringResource(id = R.string.feature_settings_preference_lesson_cancelled_glow_enable),
-			summary = stringResource(id = R.string.feature_settings_preference_lesson_cancelled_glow_enable_desc),
 			settingsDataSource = viewModel.userSettingsDataSource,
 			value = { if (it.hasLessonCancelledGlowEnable()) it.lessonCancelledGlowEnable else true },
 			onValueChange = { lessonCancelledGlowEnable = it },
@@ -421,7 +468,6 @@ fun SettingsCategoryDeveloper(
 			valueRange = 2f..10f,
 			steps = 7,
 			title = stringResource(id = R.string.feature_settings_preference_lesson_outline_width),
-			summary = stringResource(id = R.string.feature_settings_preference_lesson_outline_width_desc),
 			showSeekBarValue = true,
 			unit = " px",
 			defaultValue = 5f,
@@ -429,29 +475,6 @@ fun SettingsCategoryDeveloper(
 			value = { (if (it.hasLessonOutlineWidthPx()) it.lessonOutlineWidthPx.toFloat() else 5f).coerceIn(2f, 10f) },
 			onValueChange = { lessonOutlineWidthPx = it.toInt().coerceIn(2, 10) },
 		)
-
-		SwitchPreference(
-			title = stringResource(id = R.string.feature_settings_preference_shared_transitions_enable),
-			summary = stringResource(id = R.string.feature_settings_preference_shared_transitions_enable_desc),
-			settingsDataSource = viewModel.userSettingsDataSource,
-			value = { if (it.hasEnableSharedTransitions()) it.enableSharedTransitions else true },
-			onValueChange = { enableSharedTransitions = it },
-		)
-
-		SwitchPreference(
-			title = stringResource(id = R.string.feature_settings_preference_fast_animations_enable),
-			summary = stringResource(id = R.string.feature_settings_preference_fast_animations_enable_desc),
-			settingsDataSource = viewModel.globalSettingsDataSource,
-			value = { it.fastAnimations },
-			onValueChange = { fastAnimations = it },
-		)
-
-		if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) {
-			Preference(
-				title = "Hardware Blur Note",
-				summary = "Real-time RenderEffect blur requires Android 12 (API 31+); fallback scrims are active on this API level.",
-			)
-		}
 	}
 
 	UltraGlassBenchmarkOverlay(
@@ -459,7 +482,7 @@ fun SettingsCategoryDeveloper(
 		currentTierLabel = benchmarkTier,
 		onApplyRecommendation = { rec ->
 			viewModel.applyPerformanceRecommendation(rec)
-			Toast.makeText(context, rec.summary, Toast.LENGTH_LONG).show()
+			ultraToast?.show(rec.summary, UltraToastTone.Success, longDuration = true)
 		},
 		onDismiss = { showUltraGlassBenchmark = false },
 	)

@@ -1,6 +1,7 @@
 package com.sapuseven.untis.feature.login.welcome
 
 import android.Manifest
+import android.graphics.BlurMaskFilter
 import android.os.Build
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateColorAsState
@@ -50,11 +51,19 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Paint
+import androidx.compose.ui.graphics.PaintingStyle
 import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp as lerpColor
+import androidx.compose.ui.graphics.nativePaint
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
@@ -83,6 +92,7 @@ import com.sapuseven.untis.core.ui.common.UltraSwitch
 import com.sapuseven.untis.core.ui.common.rememberUltraHaptics
 import com.sapuseven.untis.core.ui.common.ultraButtonEdgeGlow
 import com.sapuseven.untis.core.ui.common.ultraDuration
+import com.sapuseven.untis.core.ui.common.ultraGlowGradientSurface
 import com.sapuseven.untis.core.ui.common.ultraNoBounceSpring
 import com.sapuseven.untis.core.ui.common.ultraPressBounce
 import com.sapuseven.untis.core.ui.common.ultraPressScale
@@ -247,6 +257,7 @@ fun WelcomeScreen(
 									onBlurChange = viewModel::setUltraGlassBlur,
 									onToggleOutlines = viewModel::setLessonOutlinesEnabled,
 									onToggleCancelledGlow = viewModel::setCancelledGlowEnabled,
+									onToggleSoftOuterRing = viewModel::setSoftOuterRingStyle,
 								)
 								2 -> WelcomeNotificationsPage(
 									state = state,
@@ -350,7 +361,7 @@ fun WelcomeScreen(
 									backdrop = backdrop,
 									shape = backShape,
 									reactive = true,
-									allowTilt = true,
+									allowTilt = false,
 									fallbackColor = UltraPalette.card(isDark),
 								)
 								.ultraButtonEdgeGlow(
@@ -508,6 +519,7 @@ private fun WelcomeVisualsPage(
 	onBlurChange: (Float) -> Unit,
 	onToggleOutlines: (Boolean) -> Unit,
 	onToggleCancelledGlow: (Boolean) -> Unit,
+	onToggleSoftOuterRing: (Boolean) -> Unit,
 ) {
 	Column(
 		verticalArrangement = Arrangement.spacedBy(14.dp),
@@ -539,6 +551,7 @@ private fun WelcomeVisualsPage(
 					if (isDark) Color(0xFFFFD60A) else Color(0xFFEAB308)
 				} else null,
 				hasGlow = false,
+				softOuterRingStyle = state.softOuterRingStyle,
 				isDark = isDark,
 				modifier = Modifier.weight(1f),
 			)
@@ -548,6 +561,7 @@ private fun WelcomeVisualsPage(
 					if (isDark) Color(0xFFA855F7) else Color(0xFF9333EA)
 				} else null,
 				hasGlow = false,
+				softOuterRingStyle = state.softOuterRingStyle,
 				isDark = isDark,
 				modifier = Modifier.weight(1f),
 			)
@@ -555,6 +569,8 @@ private fun WelcomeVisualsPage(
 				label = stringResource(R.string.welcome_preview_cancelled),
 				borderColor = if (state.lessonOutlinesEnabled) Color(0xFFFF3B30) else null,
 				hasGlow = state.cancelledGlowEnabled,
+				isCancelled = true,
+				softOuterRingStyle = state.softOuterRingStyle,
 				isDark = isDark,
 				modifier = Modifier.weight(1f),
 			)
@@ -571,6 +587,13 @@ private fun WelcomeVisualsPage(
 					reactiveStrength = 0.70f,
 					allowTilt = false,
 					fallbackColor = UltraPalette.card(isDark),
+				)
+				.ultraGlowGradientSurface(
+					shape = glassCardShape,
+					isPrimary = false,
+					hasStarkContrast = true,
+					isDark = isDark,
+					intensity = 0.85f,
 				)
 				.padding(16.dp)
 		) {
@@ -627,6 +650,14 @@ private fun WelcomeVisualsPage(
 					isDark = isDark,
 					onCheckedChange = onToggleCancelledGlow,
 				)
+
+				WelcomeToggleRow(
+					title = stringResource(R.string.welcome_feature_soft_outer_ring),
+					subtitle = stringResource(R.string.welcome_feature_soft_outer_ring_desc),
+					checked = state.softOuterRingStyle,
+					isDark = isDark,
+					onCheckedChange = onToggleSoftOuterRing,
+				)
 			}
 		}
 	}
@@ -676,6 +707,13 @@ private fun WelcomeNotificationsPage(
 					reactiveStrength = 0.70f,
 					allowTilt = false,
 					fallbackColor = UltraPalette.card(isDark),
+				)
+				.ultraGlowGradientSurface(
+					shape = glassCardShape,
+					isPrimary = false,
+					hasStarkContrast = true,
+					isDark = isDark,
+					intensity = 0.85f,
 				)
 				.padding(16.dp)
 		) {
@@ -774,6 +812,13 @@ private fun WelcomeIdentityPage(
 					allowTilt = false,
 					fallbackColor = UltraPalette.card(isDark),
 				)
+				.ultraGlowGradientSurface(
+					shape = glassCardShape,
+					isPrimary = false,
+					hasStarkContrast = true,
+					isDark = isDark,
+					intensity = 0.85f,
+				)
 				.padding(16.dp)
 		) {
 			WelcomeToggleRow(
@@ -792,36 +837,96 @@ private fun MiniOutlinePreviewCard(
 	label: String,
 	borderColor: Color?,
 	hasGlow: Boolean,
+	softOuterRingStyle: Boolean,
 	isDark: Boolean,
 	modifier: Modifier = Modifier,
+	isCancelled: Boolean = false,
 ) {
 	val bg = if (isDark) Color(0xFF2B2418) else Color(0xFFFBF3E4)
 	val textColor = UltraPalette.ensureReadableTextColor(
 		background = bg,
 		surface = UltraPalette.canvas(isDark),
 	)
+	val tileShape = remember { SquircleShape(14.dp) }
+	val outerShape = remember { SquircleShape(15.25.dp) }
 	Box(
 		contentAlignment = Alignment.Center,
 		modifier = modifier
 			.height(54.dp)
-			.drawBehind {
-				if (hasGlow && borderColor != null) {
-					drawRoundRect(
-						color = borderColor.copy(alpha = 0.24f),
-						cornerRadius = CornerRadius(14.dp.toPx(), 14.dp.toPx()),
-						style = Stroke(width = 16f),
-					)
+			.drawWithCache {
+				if (softOuterRingStyle) {
+					if (isCancelled && borderColor != null) {
+						val ringWidthPx = 2.5.dp.toPx()
+						val ringExpandPx = ringWidthPx * 0.5f
+						val outerOutline = outerShape.createOutline(
+							Size(size.width + ringExpandPx * 2f, size.height + ringExpandPx * 2f),
+							layoutDirection,
+							this,
+						)
+						val ringColor = borderColor.copy(alpha = if (isDark) 0.44f else 0.32f)
+						val ringStroke = Stroke(width = ringWidthPx)
+						onDrawBehind {
+							translate(-ringExpandPx, -ringExpandPx) {
+								drawOutline(outline = outerOutline, color = ringColor, style = ringStroke)
+							}
+						}
+					} else {
+						onDrawBehind {}
+					}
+				} else if (hasGlow && borderColor != null) {
+					val outline = tileShape.createOutline(size, layoutDirection, this)
+					val wideGlowPaint = Paint().apply {
+						style = PaintingStyle.Stroke
+						strokeWidth = 10.dp.toPx()
+						color = borderColor.copy(alpha = if (isDark) 0.52f else 0.36f)
+						nativePaint.maskFilter = BlurMaskFilter(11.dp.toPx().coerceAtLeast(1f), BlurMaskFilter.Blur.NORMAL)
+					}
+					val coreGlowPaint = Paint().apply {
+						style = PaintingStyle.Stroke
+						strokeWidth = 4.5.dp.toPx()
+						color = lerpColor(borderColor, Color.White, 0.16f).copy(alpha = if (isDark) 0.74f else 0.52f)
+						nativePaint.maskFilter = BlurMaskFilter(5.dp.toPx().coerceAtLeast(1f), BlurMaskFilter.Blur.NORMAL)
+					}
+					onDrawBehind {
+						drawContext.canvas.drawOutline(outline, wideGlowPaint)
+						drawContext.canvas.drawOutline(outline, coreGlowPaint)
+					}
+				} else {
+					val outline = tileShape.createOutline(size, layoutDirection, this)
+					val shadowOffsetY = 3.5.dp.toPx()
+					val shadowPaint = Paint().apply {
+						style = PaintingStyle.Fill
+						color = Color.Black.copy(alpha = if (isDark) 0.28f else 0.13f)
+						nativePaint.maskFilter = BlurMaskFilter(6.dp.toPx().coerceAtLeast(1f), BlurMaskFilter.Blur.NORMAL)
+					}
+					onDrawBehind {
+						translate(0.5.dp.toPx(), shadowOffsetY) {
+							drawContext.canvas.drawOutline(outline, shadowPaint)
+						}
+					}
 				}
 			}
-			.clip(SquircleShape(14.dp))
+			.clip(tileShape)
 			.background(bg)
-			.drawBehind {
-				if (borderColor != null) {
-					drawRoundRect(
-						color = borderColor,
-						cornerRadius = CornerRadius(14.dp.toPx(), 14.dp.toPx()),
-						style = Stroke(width = 8f),
-					)
+			.drawWithCache {
+				val outline = tileShape.createOutline(size, layoutDirection, this)
+				val borderStroke = Stroke(width = 3.dp.toPx())
+				val innerGlowPaint = if (!softOuterRingStyle && hasGlow && borderColor != null) {
+					Paint().apply {
+						style = PaintingStyle.Stroke
+						strokeWidth = 5.dp.toPx()
+						color = borderColor.copy(alpha = if (isDark) 0.42f else 0.26f)
+						nativePaint.maskFilter = BlurMaskFilter(4.5.dp.toPx().coerceAtLeast(1f), BlurMaskFilter.Blur.NORMAL)
+					}
+				} else {
+					null
+				}
+				onDrawWithContent {
+					drawContent()
+					innerGlowPaint?.let { drawContext.canvas.drawOutline(outline, it) }
+					if (borderColor != null) {
+						drawOutline(outline = outline, color = borderColor, style = borderStroke)
+					}
 				}
 			}
 			.padding(horizontal = 6.dp)

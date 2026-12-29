@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -142,9 +143,10 @@ internal fun MessagePreview(
 				)
 			}
 
-			body?.takeIf { it.isNotBlank() }?.let {
+			body?.takeIf { it.isNotBlank() }?.let { rawBody ->
+				val parsedBody = remember(rawBody) { AnnotatedString.fromHtml(rawBody) }
 				Text(
-					text = AnnotatedString.fromHtml(it),
+					text = parsedBody,
 					maxLines = 2,
 					overflow = TextOverflow.Ellipsis,
 					fontSize = 13.sp,

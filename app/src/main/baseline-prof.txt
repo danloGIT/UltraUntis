@@ -1,0 +1,5 @@
+HSPLcom/sapuseven/untis/MainApplication;->**(**)**
+HSPLcom/sapuseven/untis/activity/MainActivity;->**(**)**
+HSPLcom/sapuseven/untis/navigation/AppNavHostKt;->**(**)**
+Lcom/sapuseven/untis/feature/timetable/**;
+Lcom/sapuseven/untis/core/ui/glass/**;

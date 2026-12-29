@@ -20,14 +20,17 @@ import io.ktor.client.request.get
 import io.ktor.client.request.post
 import io.ktor.client.request.setBody
 import io.ktor.client.statement.HttpResponse
+import io.ktor.client.statement.bodyAsChannel
 import io.ktor.client.statement.bodyAsText
-import io.ktor.client.statement.readRawBytes
 import io.ktor.http.ContentType
 import io.ktor.http.Headers
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.contentType
 import io.ktor.http.isSuccess
+import io.ktor.utils.io.readAvailable
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
@@ -37,6 +40,7 @@ import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.longOrNull
 import java.io.File
+import java.io.FileOutputStream
 import java.net.URI
 import java.net.URLDecoder
 import java.net.URLEncoder
@@ -437,8 +441,7 @@ class MessagesWriteClient @Inject constructor(
 		response: HttpResponse,
 		attachment: Attachment,
 		destinationDir: File,
-	): File {
-		val bytes = response.readRawBytes()
+	): File = withContext(Dispatchers.IO) {
 		val headerFileName = extractFilenameFromContentDisposition(
 			response.headers[HttpHeaders.ContentDisposition]
 		)
@@ -448,12 +451,36 @@ class MessagesWriteClient @Inject constructor(
 		}
 		val targetFile = File(destinationDir, "${attachment.id.toULong()}_$safeFileName")
 		val tempFile = File(destinationDir, "${attachment.id.toULong()}_${safeFileName}.tmp")
-		tempFile.writeBytes(bytes)
-		if (!tempFile.renameTo(targetFile)) {
-			targetFile.writeBytes(bytes)
+		val channel = response.bodyAsChannel()
+		val buffer = ByteArray(8192)
+		var totalBytes = 0L
+		try {
+			FileOutputStream(tempFile).use { out ->
+				while (true) {
+					val read = channel.readAvailable(buffer)
+					if (read <= 0) break
+					out.write(buffer, 0, read)
+					totalBytes += read
+				}
+				out.flush()
+			}
+			if (totalBytes <= 0L) {
+				tempFile.delete()
+				throw IllegalStateException("Attachment response was empty")
+			}
+			if (!tempFile.renameTo(targetFile)) {
+				tempFile.inputStream().use { inp ->
+					FileOutputStream(targetFile).use { out ->
+						inp.copyTo(out)
+					}
+				}
+				tempFile.delete()
+			}
+			targetFile
+		} catch (t: Throwable) {
 			tempFile.delete()
+			throw t
 		}
-		return targetFile
 	}
 
 	private suspend fun postMultipartMessage(

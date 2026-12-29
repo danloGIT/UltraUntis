@@ -1,6 +1,5 @@
 package com.sapuseven.untis.feature.settings.fragments
 
-import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -31,11 +30,14 @@ import androidx.navigation.NavController
 import com.sapuseven.untis.core.domain.updater.AppUpdateState
 import com.sapuseven.untis.core.ui.branding.AppBrand
 import com.sapuseven.untis.core.ui.branding.BrandHeroBanner
+import com.sapuseven.untis.core.ui.common.LocalUltraToast
 import com.sapuseven.untis.core.ui.common.SmallCircularProgressIndicator
 import com.sapuseven.untis.core.ui.common.UltraDialog
 import com.sapuseven.untis.core.ui.common.UltraHaptic
 import com.sapuseven.untis.core.ui.common.UltraSwitchPreference
+import com.sapuseven.untis.core.ui.common.UltraToastTone
 import com.sapuseven.untis.core.ui.common.rememberUltraHaptics
+import com.sapuseven.untis.core.ui.preferences.AnimatedPreferenceVisibility
 import com.sapuseven.untis.core.ui.preferences.Preference
 import com.sapuseven.untis.core.ui.preferences.PreferenceGroup
 import com.sapuseven.untis.feature.settings.R
@@ -59,6 +61,7 @@ fun SettingsCategoryAbout(
 ) {
 	val context = LocalContext.current
 	val uriHandler = LocalUriHandler.current
+	val ultraToast = LocalUltraToast.current
 	val externalSourceDialog = remember { mutableStateOf(false) }
 	val performHaptic = rememberUltraHaptics()
 	var headerTapCount by remember { mutableIntStateOf(0) }
@@ -67,15 +70,13 @@ fun SettingsCategoryAbout(
 
 	var versionTapCount by remember { mutableIntStateOf(0) }
 	var lastVersionTapMs by remember { mutableLongStateOf(0L) }
-	var activeToast by remember { mutableStateOf<Toast?>(null) }
 
 	val updateState by viewModel.updateState.collectAsStateWithLifecycle()
 	val includePreReleases by viewModel.includePreReleases.collectAsStateWithLifecycle()
 	val developerUnlocked by viewModel.developerModeUnlocked.collectAsStateWithLifecycle()
 
-	fun showStatusToast(message: String) {
-		activeToast?.cancel()
-		activeToast = Toast.makeText(context, message, Toast.LENGTH_SHORT).apply { show() }
+	fun showStatusToast(message: String, tone: UltraToastTone = UltraToastTone.Info) {
+		ultraToast?.show(message, tone = tone)
 	}
 
 	BrandHeroBanner(
@@ -102,7 +103,57 @@ fun SettingsCategoryAbout(
 
 	Spacer(Modifier.height(4.dp))
 
-	PreferenceGroup(stringResource(id = R.string.feature_settings_preference_info_general)) {
+	PreferenceGroup(stringResource(id = R.string.feature_settings_category_updates)) {
+		val updateSummary = when (val state = updateState) {
+			AppUpdateState.Checking -> stringResource(R.string.feature_settings_update_checking)
+			is AppUpdateState.UpToDate -> stringResource(R.string.feature_settings_update_uptodate, state.currentVersion)
+			is AppUpdateState.Available -> stringResource(R.string.feature_settings_update_available, state.update.versionName)
+			is AppUpdateState.Downloading -> {
+				val pct = state.progressFraction?.let { " ${(it * 100).toInt()}%" }.orEmpty()
+				stringResource(R.string.feature_settings_update_downloading, pct)
+			}
+			is AppUpdateState.ReadyToInstall -> stringResource(R.string.feature_settings_update_ready, state.update.versionName)
+			is AppUpdateState.Error -> stringResource(R.string.feature_settings_update_failed, state.message)
+			AppUpdateState.Idle -> stringResource(id = R.string.feature_settings_preference_check_updates_desc)
+		}
+
+		Preference(
+			title = stringResource(id = R.string.feature_settings_preference_check_updates),
+			summary = updateSummary,
+			onClick = {
+				if (updateState !is AppUpdateState.Checking && updateState !is AppUpdateState.Downloading) {
+					performHaptic(UltraHaptic.Tap)
+					viewModel.checkForUpdatesManual()
+				}
+			},
+			endActions = if (updateState is AppUpdateState.Checking || updateState is AppUpdateState.Downloading) {
+				{ SmallCircularProgressIndicator() }
+			} else {
+				null
+			},
+			leadingContent = {
+				Icon(
+					painter = painterResource(R.drawable.feature_settings_info),
+					contentDescription = null,
+					tint = Color(0xFF30D158)
+				)
+			}
+		)
+
+		UltraSwitchPreference(
+			title = stringResource(id = R.string.feature_settings_preference_include_prereleases),
+			summary = stringResource(id = R.string.feature_settings_preference_include_prereleases_desc),
+			checked = includePreReleases,
+			onCheckedChange = { enabled ->
+				performHaptic(if (enabled) UltraHaptic.ToggleOn else UltraHaptic.ToggleOff)
+				viewModel.setIncludePreReleases(enabled)
+			},
+		)
+	}
+
+	Spacer(Modifier.height(4.dp))
+
+	PreferenceGroup(stringResource(R.string.feature_settings_group_project_info)) {
 		Preference(
 			title = stringResource(R.string.feature_settings_preference_info_app_version),
 			summary = "${viewModel.appUpdater.currentVersionName} (${viewModel.appUpdater.currentFlavor})",
@@ -118,14 +169,14 @@ fun SettingsCategoryAbout(
 						versionTapCount = 0
 						performHaptic(UltraHaptic.Confirm)
 						viewModel.setDeveloperModeUnlocked(true)
-						showStatusToast("Developer / Stability Suite unlocked")
+						showStatusToast(context.getString(R.string.feature_settings_developer_unlocked), UltraToastTone.Success)
 						navController.navigate(SettingsRoute.DeveloperSuite)
 					} else {
 						versionTapCount = nextCount
 						performHaptic(UltraHaptic.Tick)
 						val remaining = DEVELOPER_UNLOCK_TAP_COUNT - nextCount
 						if (nextCount >= 3) {
-							showStatusToast("$remaining more taps to unlock Developer Suite")
+							showStatusToast(context.getString(R.string.feature_settings_developer_taps_remaining, remaining))
 						}
 					}
 				}
@@ -139,7 +190,7 @@ fun SettingsCategoryAbout(
 			}
 		)
 
-		if (developerUnlocked) {
+		AnimatedPreferenceVisibility(visible = developerUnlocked) {
 			Preference(
 				title = stringResource(R.string.feature_settings_developer_suite_title),
 				summary = stringResource(R.string.feature_settings_developer_suite_desc),
@@ -159,7 +210,7 @@ fun SettingsCategoryAbout(
 		}
 
 		Preference(
-			title = "Maintainer",
+			title = stringResource(R.string.feature_settings_preference_info_maintainer),
 			summary = "danloGIT / Kardani",
 			onClick = { uriHandler.openUri(URL_GITHUB_MAINTAINER) },
 			leadingContent = {
@@ -221,56 +272,6 @@ fun SettingsCategoryAbout(
 					tint = Color(0xFF00B8D4)
 				)
 			}
-		)
-	}
-
-	Spacer(Modifier.height(4.dp))
-
-	PreferenceGroup(stringResource(id = R.string.feature_settings_category_updates)) {
-		val updateSummary = when (val state = updateState) {
-			AppUpdateState.Checking -> "Checking GitHub Releases…"
-			is AppUpdateState.UpToDate -> "Up to date (v${state.currentVersion})"
-			is AppUpdateState.Available -> "Update available: v${state.update.versionName}"
-			is AppUpdateState.Downloading -> {
-				val pct = state.progressFraction?.let { " ${(it * 100).toInt()}%" }.orEmpty()
-				"Downloading update…$pct"
-			}
-			is AppUpdateState.ReadyToInstall -> "Ready to install v${state.update.versionName}"
-			is AppUpdateState.Error -> "Check failed: ${state.message}"
-			AppUpdateState.Idle -> stringResource(id = R.string.feature_settings_preference_check_updates_desc)
-		}
-
-		Preference(
-			title = stringResource(id = R.string.feature_settings_preference_check_updates),
-			summary = updateSummary,
-			onClick = {
-				if (updateState !is AppUpdateState.Checking && updateState !is AppUpdateState.Downloading) {
-					performHaptic(UltraHaptic.Tap)
-					viewModel.checkForUpdatesManual()
-				}
-			},
-			endActions = if (updateState is AppUpdateState.Checking || updateState is AppUpdateState.Downloading) {
-				{ SmallCircularProgressIndicator() }
-			} else {
-				null
-			},
-			leadingContent = {
-				Icon(
-					painter = painterResource(R.drawable.feature_settings_info),
-					contentDescription = null,
-					tint = Color(0xFF30D158)
-				)
-			}
-		)
-
-		UltraSwitchPreference(
-			title = stringResource(id = R.string.feature_settings_preference_include_prereleases),
-			summary = stringResource(id = R.string.feature_settings_preference_include_prereleases_desc),
-			checked = includePreReleases,
-			onCheckedChange = { enabled ->
-				performHaptic(if (enabled) UltraHaptic.ToggleOn else UltraHaptic.ToggleOff)
-				viewModel.setIncludePreReleases(enabled)
-			},
 		)
 	}
 

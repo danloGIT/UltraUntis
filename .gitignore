@@ -48,3 +48,6 @@ captures/
 .kotlin
 
 /app_old
+
+# OHealth Animations Reverse engineering
+/OHealthReferenceVideos

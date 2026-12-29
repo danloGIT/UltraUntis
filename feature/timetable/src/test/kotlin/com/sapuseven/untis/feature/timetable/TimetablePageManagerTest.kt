@@ -454,4 +454,72 @@ internal class TimetablePageManagerTest {
 		assertTrue(eventVersions.keys.single().startsWith("id:101:"))
 		assertFalse(eventVersions.keys.any { it.startsWith("id:100:") })
 	}
+
+	@Test
+	fun preloadPages_allCachedDoesNotToggleLoading() = runTest {
+		val timestamp = Instant.parse("2026-11-23T08:00:00Z")
+		val getTimetable = mockk<GetTimetableUseCase>()
+		(-1..1).forEach { page ->
+			every {
+				getTimetable(testUser, testElement, page, FromCache.CACHED_THEN_LOAD)
+			} returns flowOf(
+				Timetable(
+					startDate = LocalDate(2026, 11, 23),
+					endDate = LocalDate(2026, 11, 27),
+					timestamp = timestamp,
+					periods = listOf(samplePeriod(id = page + 100L)),
+				)
+			)
+		}
+
+		val manager = TimetablePageManager(
+			getTimetable = getTimetable,
+			timetableMapper = TimetableMapper(),
+			user = testUser,
+		)
+		manager.preloadPages(page = 0, element = testElement)
+
+		val observedLoading = mutableListOf<Boolean>()
+		observedLoading += manager.pagerState.value.isLoading
+		manager.preloadPages(page = 0, element = testElement)
+		observedLoading += manager.pagerState.value.isLoading
+		assertTrue(observedLoading.none { it })
+	}
+
+	@Test
+	fun updateUserSettings_nonMapperChangeDoesNotRemapEvents() = runTest {
+		val timestamp = Instant.parse("2026-11-23T08:00:00Z")
+		val getTimetable = mockk<GetTimetableUseCase>()
+		every {
+			getTimetable(testUser, testElement, 0, FromCache.NEVER)
+		} returns flowOf(
+			Timetable(
+				startDate = LocalDate(2026, 11, 23),
+				endDate = LocalDate(2026, 11, 27),
+				timestamp = timestamp,
+				periods = listOf(samplePeriod(id = 10L)),
+			)
+		)
+
+		val manager = TimetablePageManager(
+			getTimetable = getTimetable,
+			timetableMapper = TimetableMapper(),
+			user = testUser,
+		)
+		manager.loadPage(page = 0, element = testElement, skipCache = true)
+		val initialSettings = com.sapuseven.untis.core.datastore.model.UserSettings.newBuilder()
+			.setTimetableZoomLevel(1.0f)
+			.build()
+		manager.updateUserSettings(initialSettings)
+		val eventsAfterInitial = manager.pagerState.value.events[0]
+
+		val zoomChangedSettings = initialSettings.toBuilder()
+			.setTimetableZoomLevel(1.5f)
+			.setTimetableItemCornerRadius(16)
+			.build()
+		manager.updateUserSettings(zoomChangedSettings)
+		val eventsAfterZoom = manager.pagerState.value.events[0]
+
+		assertTrue(eventsAfterInitial === eventsAfterZoom)
+	}
 }

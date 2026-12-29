@@ -183,7 +183,14 @@ class SettingsViewModel @Inject constructor(
 	fun resetOnboardingCompleted() = viewModelScope.launch {
 		globalSettingsDataSource.updateSettings {
 			onboardingCompleted = false
+			navigationTutorialCompleted = false
 			performanceBenchmarkVersion = 0
+		}
+	}
+
+	fun resetNavigationTutorialCompleted() = viewModelScope.launch {
+		globalSettingsDataSource.updateSettings {
+			navigationTutorialCompleted = false
 		}
 	}
 
@@ -194,6 +201,7 @@ class SettingsViewModel @Inject constructor(
 			this.dynamicBlurEnable = recommendation.dynamicBlurEnable
 			this.dynamicBlurIntensity = recommendation.dynamicBlurIntensityDp.coerceIn(0f, 28f)
 			this.fastAnimations = recommendation.fastAnimations
+			this.animationSpeedScale = if (recommendation.fastAnimations) 0.75f else 1.0f
 			this.performanceBenchmarkVersion = CURRENT_PERFORMANCE_BENCHMARK_VERSION
 			this.performanceBenchmarkTier = recommendation.tier.id
 			this.liquidGlassRenderScale = recommendation.liquidGlassRenderScale.coerceIn(0.35f, 1.0f)
@@ -393,6 +401,37 @@ class SettingsViewModel @Inject constructor(
 			initialValue = 0
 		)
 
+	val maxGridHours: StateFlow<Int> = userRepository.observeActiveUser()
+		.map { user ->
+			user?.timeGrid?.days?.maxOfOrNull { it.units.size }?.coerceIn(6, 20) ?: 12
+		}
+		.stateIn(
+			scope = viewModelScope,
+			started = SharingStarted.WhileSubscribed(5_000),
+			initialValue = 12,
+		)
+
+	suspend fun syncAllEnabledAlertsAndAlarms(): Int {
+		val user = userRepository.observeActiveUser().firstOrNull() ?: return 0
+		val settings = userSettingsDataSource.getSettings().firstOrNull() ?: return 0
+		var total = 0
+		if (settings.autoAlarmEnable) {
+			if (runCatching { autoAlarmService.syncAlarmForUser(user, forceSystemClockSync = true).isNotEmpty() }.getOrDefault(false)) {
+				total += 1
+			}
+		}
+		if (settings.examNotificationsEnable || settings.cancelledNotificationsEnable || settings.irregularNotificationsEnable) {
+			total += runCatching { eventNotificationService.syncEventNotificationsForUser(user) }.getOrDefault(0)
+		}
+		if (settings.homeworkNotificationsEnable) {
+			total += runCatching { homeworkNotificationService.syncHomeworkRemindersForUser(user) }.getOrDefault(0)
+		}
+		if (settings.infoCenterNotificationsEnable) {
+			total += runCatching { infoCenterNotificationService.syncInfoCenterForUser(user) }.getOrDefault(0)
+		}
+		return total
+	}
+
 	fun setDisguiseAsUntis(enabled: Boolean) = viewModelScope.launch {
 		globalSettingsDataSource.updateSettings {
 			disguiseAsUntis = enabled
@@ -541,6 +580,7 @@ class SettingsViewModel @Inject constructor(
 			clearLessonOutlineIrregularEnable()
 			clearLessonOutlineCancelledEnable()
 			clearLessonCancelledGlowEnable()
+			clearLessonCancelledGlowIntensity()
 			clearLessonCancelledCrossOutEnable()
 			clearLessonOutlineWidthPx()
 			clearLessonOutlineExamColor()

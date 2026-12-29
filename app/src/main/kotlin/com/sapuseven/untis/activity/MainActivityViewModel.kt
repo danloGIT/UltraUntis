@@ -12,6 +12,9 @@ import com.sapuseven.untis.core.domain.repository.UserRepository
 import com.sapuseven.untis.core.domain.updater.AppUpdateState
 import com.sapuseven.untis.core.domain.updater.AppUpdater
 import com.sapuseven.untis.core.ui.branding.AppBrand
+import com.sapuseven.untis.core.ui.common.MainNavBarConfig
+import com.sapuseven.untis.core.ui.common.parseMainNavBarOrder
+import com.sapuseven.untis.core.ui.common.snapAnimationSpeedMultiplier
 import com.sapuseven.untis.core.ui.dev.CURRENT_PERFORMANCE_BENCHMARK_VERSION
 import com.sapuseven.untis.core.ui.dev.PerformanceTuningRecommendation
 import com.sapuseven.untis.core.ui.glass.LiquidGlassConfig
@@ -49,6 +52,23 @@ class MainActivityViewModel @Inject constructor(
 			started = SharingStarted.WhileSubscribed(5_000),
 		)
 
+	val needsNavigationTutorial: StateFlow<Boolean> = globalSettingsDataSource.getSettings()
+		.map {
+			val completed = if (it.hasNavigationTutorialCompleted()) it.navigationTutorialCompleted else false
+			!completed
+		}
+		.stateIn(
+			scope = viewModelScope,
+			initialValue = false,
+			started = SharingStarted.WhileSubscribed(5_000),
+		)
+
+	fun completeNavigationTutorial() = viewModelScope.launch {
+		globalSettingsDataSource.updateSettings {
+			this.navigationTutorialCompleted = true
+		}
+	}
+
 	fun applyAutoBenchmarkRecommendation(recommendation: PerformanceTuningRecommendation) = viewModelScope.launch {
 		globalSettingsDataSource.updateSettings {
 			this.liquidGlassEnable = recommendation.liquidGlassEnable
@@ -56,6 +76,7 @@ class MainActivityViewModel @Inject constructor(
 			this.dynamicBlurEnable = recommendation.dynamicBlurEnable
 			this.dynamicBlurIntensity = recommendation.dynamicBlurIntensityDp.coerceIn(0f, 28f)
 			this.fastAnimations = recommendation.fastAnimations
+			this.animationSpeedScale = if (recommendation.fastAnimations) 0.75f else 1.0f
 			this.performanceBenchmarkVersion = CURRENT_PERFORMANCE_BENCHMARK_VERSION
 			this.performanceBenchmarkTier = recommendation.tier.id
 			this.liquidGlassRenderScale = recommendation.liquidGlassRenderScale.coerceIn(0.35f, 1.0f)
@@ -108,6 +129,43 @@ class MainActivityViewModel @Inject constructor(
 			started = SharingStarted.WhileSubscribed(5_000),
 		)
 
+	val animationSpeedMultiplier: StateFlow<Float> = globalSettingsDataSource.getSettings()
+		.map {
+			if (it.hasAnimationSpeedScale() && it.animationSpeedScale > 0f) {
+				snapAnimationSpeedMultiplier(it.animationSpeedScale)
+			} else if (it.fastAnimations) {
+				0.75f
+			} else {
+				1.0f
+			}
+		}
+		.stateIn(
+			scope = viewModelScope,
+			initialValue = 1.0f,
+			started = SharingStarted.WhileSubscribed(5_000),
+		)
+
+	val softOuterRingStyle: StateFlow<Boolean> = globalSettingsDataSource.getSettings()
+		.map { if (it.hasSoftOuterRingStyle()) it.softOuterRingStyle else false }
+		.stateIn(
+			scope = viewModelScope,
+			initialValue = false,
+			started = SharingStarted.WhileSubscribed(5_000),
+		)
+
+	val mainNavBarConfig: StateFlow<MainNavBarConfig> = globalSettingsDataSource.getSettings()
+		.map {
+			MainNavBarConfig(
+				showFreeRoomsInMainBar = if (it.hasNavBarShowFreeRooms()) it.navBarShowFreeRooms else false,
+				order = parseMainNavBarOrder(if (it.hasNavBarOrder()) it.navBarOrder else null),
+			)
+		}
+		.stateIn(
+			scope = viewModelScope,
+			initialValue = MainNavBarConfig(),
+			started = SharingStarted.WhileSubscribed(5_000),
+		)
+
 	val uiState = combine(
 		userRepository.observeActiveUser(),
 		userSettingsDataSource.getSettings(),
@@ -116,7 +174,12 @@ class MainActivityViewModel @Inject constructor(
 		val variant = if (globalSettings.hasUntisLogoVariant()) globalSettings.untisLogoVariant else 2
 		val brand = AppBrand.fromSettings(globalSettings.disguiseAsUntis, variant)
 		if (activeUserId != null) {
-			MainActivityUiState.Success(userSettings, brand.defaultThemeColor)
+			val tutorialCompleted = if (globalSettings.hasNavigationTutorialCompleted()) {
+				globalSettings.navigationTutorialCompleted
+			} else {
+				false
+			}
+			MainActivityUiState.Success(userSettings, brand.defaultThemeColor, tutorialCompleted)
 		} else {
 			MainActivityUiState.Login(brand.defaultThemeColor)
 		}
@@ -138,6 +201,7 @@ sealed interface MainActivityUiState {
 	data class Success(
 		val userSettings: UserSettings,
 		val brandDefaultColor: Color = UntisAubergine,
+		val navigationTutorialCompleted: Boolean = true,
 	) : MainActivityUiState {
 		override val customThemeColor: Color? = when {
 			userSettings.hasThemeColor() -> Color(userSettings.themeColor)

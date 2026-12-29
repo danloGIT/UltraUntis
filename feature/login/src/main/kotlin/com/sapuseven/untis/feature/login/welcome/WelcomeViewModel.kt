@@ -25,6 +25,7 @@ data class WelcomeUiState(
 	val ultraGlassBlur: Float = 5f,
 	val lessonOutlinesEnabled: Boolean = true,
 	val cancelledGlowEnabled: Boolean = true,
+	val softOuterRingStyle: Boolean = false,
 	val autoAlarmEnabled: Boolean = false,
 	val autoAlarmNextNotificationEnabled: Boolean = false,
 	val examNotificationsEnabled: Boolean = false,
@@ -58,6 +59,7 @@ class WelcomeViewModel @Inject constructor(
 			ultraGlassBlur = (if (global.hasLiquidGlassBlur()) global.liquidGlassBlur else 5f).coerceIn(0f, 28f),
 			lessonOutlinesEnabled = if (userSettings.hasLessonOutlineExamEnable()) userSettings.lessonOutlineExamEnable else true,
 			cancelledGlowEnabled = if (userSettings.hasLessonCancelledGlowEnable()) userSettings.lessonCancelledGlowEnable else true,
+			softOuterRingStyle = if (global.hasSoftOuterRingStyle()) global.softOuterRingStyle else false,
 			autoAlarmEnabled = userSettings.autoAlarmEnable,
 			autoAlarmNextNotificationEnabled = userSettings.autoAlarmNextNotificationEnable,
 			examNotificationsEnabled = userSettings.examNotificationsEnable,
@@ -93,6 +95,10 @@ class WelcomeViewModel @Inject constructor(
 		userSettingsDataSource.updateSettings { lessonCancelledGlowEnable = enabled }
 	}
 
+	fun setSoftOuterRingStyle(enabled: Boolean) = viewModelScope.launch {
+		globalSettingsDataSource.updateSettings { softOuterRingStyle = enabled }
+	}
+
 	fun setAutoAlarmEnabled(enabled: Boolean) = viewModelScope.launch {
 		userSettingsDataSource.updateSettings { autoAlarmEnable = enabled }
 	}
@@ -123,6 +129,15 @@ class WelcomeViewModel @Inject constructor(
 
 	fun setDisguiseAsUntis(enabled: Boolean) = viewModelScope.launch {
 		globalSettingsDataSource.updateSettings { disguiseAsUntis = enabled }
+	}
+
+	fun completeNavigationTutorial(onDone: () -> Unit) {
+		viewModelScope.launch {
+			globalSettingsDataSource.updateSettings {
+				this.navigationTutorialCompleted = true
+			}
+			onDone()
+		}
 	}
 
 	fun finishOnboarding(onDone: () -> Unit) {

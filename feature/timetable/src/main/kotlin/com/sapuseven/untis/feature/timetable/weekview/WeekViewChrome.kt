@@ -172,8 +172,9 @@ fun WeekViewSidebarLabel(
 	hideTimeStamps: Boolean = false,
 	modifier: Modifier = Modifier,
 	slotHeight: Dp = 56.dp,
+	is24Hour: Boolean = DateFormat.is24HourFormat(LocalContext.current),
 ) {
-	val timeFormat = if (DateFormat.is24HourFormat(LocalContext.current)) timeFormat24h else timeFormat12h
+	val timeFormat = if (is24Hour) timeFormat24h else timeFormat12h
 	val isDark = LocalIsDarkTheme.current
 	val mutedInk = UltraPalette.textMuted(isDark)
 	val tabularStyle = TextStyle(fontFeatureSettings = "tnum", fontSize = 9.5.sp)
@@ -238,16 +239,10 @@ fun WeekViewSidebar(
 	modifier: Modifier = Modifier,
 	hourList: List<TimeGridUnit>,
 	hideTimeStamps: Boolean = false,
-	label: @Composable (hour: TimeGridUnit) -> Unit = { hour ->
-		val durationMins = (hour.endTime.hour * 60 + hour.endTime.minute) -
-			(hour.startTime.hour * 60 + hour.startTime.minute)
-		WeekViewSidebarLabel(
-			hour = hour,
-			hideTimeStamps = hideTimeStamps,
-			slotHeight = hourHeight * (durationMins.coerceAtLeast(1) / 60f),
-		)
-	},
+	label: @Composable ((hour: TimeGridUnit) -> Unit)? = null,
 ) {
+	val context = LocalContext.current
+	val is24Hour = remember(context) { DateFormat.is24HourFormat(context) }
 	val totalMinutes = Duration.between(startTime, endTime).toMinutes().coerceAtLeast(60L)
 	val hourSeparatorColor = MiuixTheme.colorScheme.dividerLine.copy(alpha = 0.34f)
 	val boundaryTimes = remember(hourList) {
@@ -286,7 +281,18 @@ fun WeekViewSidebar(
 					.height(height)
 					.fillMaxWidth()
 			) {
-				label(hour)
+				if (label != null) {
+					label(hour)
+				} else {
+					val durationMins = (hour.endTime.hour * 60 + hour.endTime.minute) -
+						(hour.startTime.hour * 60 + hour.startTime.minute)
+					WeekViewSidebarLabel(
+						hour = hour,
+						hideTimeStamps = hideTimeStamps,
+						slotHeight = hourHeight * (durationMins.coerceAtLeast(1) / 60f),
+						is24Hour = is24Hour,
+					)
+				}
 			}
 		}
 	}

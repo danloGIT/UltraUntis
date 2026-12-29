@@ -20,6 +20,8 @@
 	<string name="welcome_feature_outlines_desc">Duidelijke randen voor toetsen, vervangingen en uitgevallen lessen</string>
 	<string name="welcome_feature_cancelled_glow">Gloed bij lesuitval</string>
 	<string name="welcome_feature_cancelled_glow_desc">Zachte rode gloed rondom uitgevallen lessen</string>
+	<string name="welcome_feature_soft_outer_ring">Zachte buitenringstijl</string>
+	<string name="welcome_feature_soft_outer_ring_desc">Schakelt schaduwen en gloed per les uit en tekent in plaats daarvan een tweede, iets minder dekkende buitenring</string>
 	<string name="welcome_alerts_title">Meldingen &amp; slimme wekkers</string>
 	<string name="welcome_alerts_desc">Alles staat standaard uit. Schakel alleen de meldingen in die jij wilt.</string>
 	<string name="welcome_feature_autoalarm">Automatische wekker</string>

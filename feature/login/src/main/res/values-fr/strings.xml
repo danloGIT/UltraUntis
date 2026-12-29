@@ -20,6 +20,8 @@
 	<string name="welcome_feature_outlines_desc">Contours distincts pour les examens, remplacements et annulations</string>
 	<string name="welcome_feature_cancelled_glow">Lueur des cours annulés</string>
 	<string name="welcome_feature_cancelled_glow_desc">Douce lueur rouge autour des cours annulés</string>
+	<string name="welcome_feature_soft_outer_ring">Style d’anneau extérieur doux</string>
+	<string name="welcome_feature_soft_outer_ring_desc">Désactive les ombres et la lueur par cours, et ajoute à la place un second anneau extérieur légèrement moins opaque</string>
 	<string name="welcome_alerts_title">Alertes &amp; réveils intelligents</string>
 	<string name="welcome_alerts_desc">Tout est désactivé par défaut. Activez uniquement les rappels souhaités.</string>
 	<string name="welcome_feature_autoalarm">Réveil automatique</string>

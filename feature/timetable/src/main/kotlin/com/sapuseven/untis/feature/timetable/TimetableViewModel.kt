@@ -11,6 +11,7 @@ import com.sapuseven.untis.core.datastore.UserSettingsDataSource
 import com.sapuseven.untis.core.domain.infocenter.GetHomeworkUseCase
 import com.sapuseven.untis.core.domain.repository.CustomHomeworkRepository
 import com.sapuseven.untis.core.domain.repository.ElementRepository
+import com.sapuseven.untis.core.domain.repository.HolidayRepository
 import com.sapuseven.untis.core.domain.repository.UserProfileRepository
 import com.sapuseven.untis.core.domain.repository.UserRepository
 import com.sapuseven.untis.core.domain.service.AutoAlarmService
@@ -25,6 +26,7 @@ import com.sapuseven.untis.core.model.timetable.Homework
 import com.sapuseven.untis.core.model.timetable.TimeGridUnit
 import com.sapuseven.untis.core.model.user.User
 import com.sapuseven.untis.feature.timetable.mapper.TimetableMapper
+import com.sapuseven.untis.feature.timetable.weekview.EventStyle
 import com.sapuseven.untis.feature.timetable.weekview.WeekViewColorScheme
 import com.sapuseven.untis.feature.timetable.weekview.WeekViewEventStyle
 import com.sapuseven.untis.feature.timetable.weekview.WeekViewHoliday
@@ -65,6 +67,7 @@ class TimetableViewModel @AssistedInject constructor(
 	private val userSettingsDataSource: UserSettingsDataSource,
 	private val userRepository: UserRepository,
 	private val userProfileRepository: UserProfileRepository,
+	private val holidayRepository: HolidayRepository,
 	private val timetableMapper: TimetableMapper,
 	private val getTimetable: GetTimetableUseCase,
 	private val getHomework: GetHomeworkUseCase,
@@ -99,6 +102,23 @@ class TimetableViewModel @AssistedInject constructor(
 
 	val elements: StateFlow<Map<ElementType, List<Element>>> = elementRepository.timetableElements
 		.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())
+
+	private val holidays: StateFlow<List<WeekViewHoliday>> = activeUser
+		.filterNotNull()
+		.distinctUntilChangedBy { it.id }
+		.flatMapLatest { user ->
+			holidayRepository.observeHolidays(user.id).map { list ->
+				list.map { holiday ->
+					WeekViewHoliday(
+						title = holiday.longName.ifBlank { holiday.name },
+						colorScheme = EventStyle.Holiday,
+						start = holiday.startDate,
+						end = holiday.endDate,
+					)
+				}
+			}
+		}
+		.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
 	val customHomeworks: StateFlow<List<Homework>> = activeUser
 		.filterNotNull()
@@ -183,7 +203,7 @@ class TimetableViewModel @AssistedInject constructor(
 			eventStyle = userSettings?.let {
 				WeekViewEventStyle(
 					padding = if (it.hasTimetableItemPadding()) it.timetableItemPadding else 2,
-					cornerRadius = if (it.hasTimetableItemCornerRadius()) it.timetableItemCornerRadius else 9,
+					cornerRadius = if (it.hasTimetableItemCornerRadius()) it.timetableItemCornerRadius else 10,
 					lessonNameStyle = TextStyle(
 						fontSize = (if (it.hasTimetableLessonNameFontSize() && it.timetableLessonNameFontSize > 0) it.timetableLessonNameFontSize else 13).sp,
 						fontWeight = if (it.hasTimetableBoldLessonName() && !it.timetableBoldLessonName) FontWeight.Normal else FontWeight.Bold
@@ -196,6 +216,7 @@ class TimetableViewModel @AssistedInject constructor(
 					irregularOutlineEnabled = if (it.hasLessonOutlineIrregularEnable()) it.lessonOutlineIrregularEnable else true,
 					cancelledOutlineEnabled = if (it.hasLessonOutlineCancelledEnable()) it.lessonOutlineCancelledEnable else true,
 					cancelledGlowEnabled = if (it.hasLessonCancelledGlowEnable()) it.lessonCancelledGlowEnable else true,
+					cancelledGlowIntensity = if (it.hasLessonCancelledGlowIntensity()) it.lessonCancelledGlowIntensity.coerceIn(0f, 2f) else 1.0f,
 					cancelledCrossOutEnabled = if (it.hasLessonCancelledCrossOutEnable()) it.lessonCancelledCrossOutEnable else true,
 					outlineWidthPx = if (it.hasLessonOutlineWidthPx() && it.lessonOutlineWidthPx > 0) it.lessonOutlineWidthPx.coerceIn(2, 10) else 5,
 					examOutlineColor = if (it.hasLessonOutlineExamColor() && it.lessonOutlineExamColor != 0) Color(it.lessonOutlineExamColor) else null,
@@ -327,6 +348,10 @@ class TimetableViewModel @AssistedInject constructor(
 					}
 				}
 			}
+			.launchIn(viewModelScope)
+
+		holidays
+			.onEach { list -> _uiState.update { it.copy(holidays = list) } }
 			.launchIn(viewModelScope)
 
 		setupTimeUpdates(clock)

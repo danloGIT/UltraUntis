@@ -411,4 +411,5 @@
     <string name="feature_timetable_automute_zen_rule_name">Škola – %1$s</string>
     <string name="feature_timetable_preference_automute_preferences">Postavke za automatsko isključivanje zvuka</string>
     <string name="feature_timetable_infocenter_messages_details_error">Greška pri učitavanju detalja poruke</string>
+    <string name="feature_timetable_happy_holidays">Sretni praznici :)</string>
 </resources>

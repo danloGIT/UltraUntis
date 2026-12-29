@@ -85,6 +85,37 @@ internal fun computeConstantGlassBarBackdropScale(
 	renderScale: Float = 1.0f,
 ): Float = computeFrostedBarBackdropScale(blurDp, renderScale)
 
+/**
+ * BitChord-inspired adaptive refresh rate for lower-end devices:
+ * high-end tiers (`renderScale >= 0.80f`) update glass backdrops every display frame (`0L`),
+ * while lower-end tiers halve the backdrop re-record rate (with a 12% vsync-jitter guard)
+ * while foreground UI keeps running at full native refresh rate.
+ */
+internal fun computeGlassBackdropMinIntervalNs(
+	renderScale: Float,
+	displayRefreshRateHz: Float,
+): Long {
+	if (!renderScale.isFinite() || renderScale >= 0.80f) return 0L
+	val refresh = if (displayRefreshRateHz.isFinite()) displayRefreshRateHz.coerceIn(60f, 240f) else 60f
+	val halfHz = (refresh * 0.5f).coerceIn(24f, 90f)
+	return ((1_000_000_000.0 / halfHz) * 0.88).toLong()
+}
+
+/**
+ * Boosts glass blur smoothly on lower-end downscaled tiers (`renderScale < 0.80f`) so
+ * lower-resolution, half-framerate backdrops look creamy and nearly indistinguishable from native.
+ */
+internal fun computeLowEndGlassBlurDp(
+	configuredBlurDp: Float,
+	renderScale: Float,
+): Float {
+	val base = if (configuredBlurDp.isFinite()) configuredBlurDp.coerceIn(0f, 28f) else 0f
+	if (!renderScale.isFinite() || renderScale >= 0.80f) return base
+	val lowFactor = ((0.80f - renderScale) / 0.45f).coerceIn(0f, 1f)
+	val boost = 12f * lowFactor
+	return (base + boost).coerceIn(10f, 28f)
+}
+
 @Immutable
 data class LiquidGlassConfig(
 	val enabled: Boolean = true,
@@ -92,6 +123,7 @@ data class LiquidGlassConfig(
 	val dynamicBlurEnabled: Boolean = true,
 	val dynamicBlurDp: Float = 20f,
 	val renderScale: Float = 1.0f,
+	val displayRefreshRateHz: Float = 60f,
 )
 
 val LocalBackdrop = compositionLocalOf<Backdrop?> { null }
@@ -123,6 +155,7 @@ fun Modifier.ultraLiquidGlass(
 	enableShadow: Boolean = true,
 	reactive: Boolean = true,
 	reactiveStrength: Float = 1f,
+	@Suppress("UNUSED_PARAMETER")
 	allowTilt: Boolean = false,
 	externalPullX: Float = 0f,
 	externalPullY: Float = 0f,
@@ -138,7 +171,14 @@ fun Modifier.ultraLiquidGlass(
 	val density = LocalDensity.current
 	val scope = rememberCoroutineScope()
 
-	val configuredBlurDp = glassConfig.blurDp.coerceIn(0f, 28f)
+	val configuredBlurDp = computeLowEndGlassBlurDp(
+		configuredBlurDp = glassConfig.blurDp.coerceIn(0f, 28f),
+		renderScale = glassConfig.renderScale,
+	)
+	val backdropMinIntervalNs = computeGlassBackdropMinIntervalNs(
+		renderScale = glassConfig.renderScale,
+		displayRefreshRateHz = glassConfig.displayRefreshRateHz,
+	)
 	val radiusScale = (blurRadius.value / 14f).coerceIn(0f, 2.5f)
 	val scaledBlurDp = (configuredBlurDp * radiusScale).coerceIn(0f, 28f)
 	val effectiveBlurDp = if (isOverlay && scaledBlurDp > 0f) {
@@ -226,11 +266,7 @@ fun Modifier.ultraLiquidGlass(
 						val h = sizePx.height.toFloat().coerceAtLeast(with(density) { 48.dp.toPx() })
 						val resistanceX = (w * 0.28f).coerceIn(with(density) { 30.dp.toPx() }, with(density) { 92.dp.toPx() })
 						val resistanceY = (h * 0.30f).coerceIn(with(density) { 26.dp.toPx() }, with(density) { 78.dp.toPx() })
-						val pressSpec = if (allowTilt) {
-							ultraSpring<Float>(dampingRatio = 0.56f, baseStiffness = 500f, speedScale = speedScale)
-						} else {
-							ultraNoBounceSpring<Float>(baseStiffness = 460f, speedScale = speedScale)
-						}
+						val pressSpec = ultraNoBounceSpring<Float>(baseStiffness = 460f, speedScale = speedScale)
 						val startPress = pressAmount
 						pressJob = scope.launch {
 							animate(
@@ -257,16 +293,8 @@ fun Modifier.ultraLiquidGlass(
 							val startPullX = pullX
 							val startPullY = pullY
 							val releaseStartPress = pressAmount
-							val releaseSpec = if (allowTilt) {
-								ultraSpring<Float>(dampingRatio = 0.48f, baseStiffness = 340f, speedScale = speedScale)
-							} else {
-								ultraNoBounceSpring<Float>(baseStiffness = 380f, speedScale = speedScale)
-							}
-							val pressReleaseSpec = if (allowTilt) {
-								ultraSpring<Float>(dampingRatio = 0.56f, baseStiffness = 400f, speedScale = speedScale)
-							} else {
-								ultraNoBounceSpring<Float>(baseStiffness = 380f, speedScale = speedScale)
-							}
+							val releaseSpec = ultraNoBounceSpring<Float>(baseStiffness = 380f, speedScale = speedScale)
+							val pressReleaseSpec = ultraNoBounceSpring<Float>(baseStiffness = 380f, speedScale = speedScale)
 							releaseJob = scope.launch {
 								coroutineScope {
 									launch {
@@ -310,14 +338,8 @@ fun Modifier.ultraLiquidGlass(
 				scaleY = (1f + rawDeltaY.coerceIn(-0.06f, maxScaleDeltaY)).coerceIn(0.92f, 1.105f)
 				translationX = (px * with(density) { 4.5.dp.toPx() } * strength).coerceIn(-16f, 16f)
 				translationY = (py * with(density) { 3.5.dp.toPx() } * strength).coerceIn(-12f, 12f)
-				if (allowTilt) {
-					cameraDistance = 12f * density.density
-					rotationY = (px * 7.5f * strength).coerceIn(-9f, 9f)
-					rotationX = (-py * 7.5f * strength).coerceIn(-9f, 9f)
-				} else {
-					rotationX = 0f
-					rotationY = 0f
-				}
+				rotationX = 0f
+				rotationY = 0f
 			}
 		} else {
 			null
@@ -382,9 +404,9 @@ fun Modifier.ultraLiquidGlass(
 						isDark = isDark,
 						surfaceTint = baseTint,
 						surfaceTintAlpha = tintAlpha,
-						pullOffsetX = if (reactive) combinedPullX * strength * 0.85f else 0f,
-						pullOffsetY = if (reactive) combinedPullY * strength * 0.85f else 0f,
-						pressAmount = if (reactive) combinedPress * strength else 0f,
+						pullOffsetX = if (reactive) combinedPullX * strength * 0.85f else extPullXState.floatValue.coerceIn(-1.4f, 1.4f) * 0.85f,
+						pullOffsetY = if (reactive) combinedPullY * strength * 0.85f else extPullYState.floatValue.coerceIn(-1.4f, 1.4f) * 0.85f,
+						pressAmount = if (reactive) combinedPress * strength else extPressState.floatValue.coerceIn(0f, 1.2f),
 						liquidPhase = activePhase,
 						liquidWobble = activeWobble,
 					)
@@ -414,6 +436,7 @@ fun Modifier.ultraLiquidGlass(
 				shape = shapeLambda,
 				shapeKey = shape,
 				backdropScale = scale,
+				backdropMinIntervalNs = backdropMinIntervalNs,
 				layerBlock = elasticLayerBlock,
 				exportedBackdrop = exportedBackdrop,
 				onDrawBackdrop = onDrawBackdropLambda,
@@ -463,7 +486,16 @@ fun Modifier.ultraFrostedBar(
 	}
 
 	if (glassConfig.dynamicBlurEnabled && backdrop != null && isRenderEffectSupported()) {
-		val configuredDynamicDp = glassConfig.dynamicBlurDp.coerceIn(0f, 28f)
+		val rawDynamicDp = glassConfig.dynamicBlurDp.coerceIn(0f, 28f)
+		val configuredDynamicDp = if (rawDynamicDp > 0.5f) {
+			computeLowEndGlassBlurDp(rawDynamicDp, glassConfig.renderScale)
+		} else {
+			0f
+		}
+		val backdropMinIntervalNs = computeGlassBackdropMinIntervalNs(
+			renderScale = glassConfig.renderScale,
+			displayRefreshRateHz = glassConfig.displayRefreshRateHz,
+		)
 		val radiusScale = (blurRadius.value / 14f).coerceIn(0f, 2.5f)
 		val maxBlurDp = (configuredDynamicDp * radiusScale).coerceIn(0f, 28f)
 		val scale = computeFrostedBarBackdropScale(maxBlurDp, glassConfig.renderScale)
@@ -517,6 +549,7 @@ fun Modifier.ultraFrostedBar(
 			shape = shapeLambda,
 			shapeKey = shape,
 			backdropScale = scale,
+			backdropMinIntervalNs = backdropMinIntervalNs,
 			onDrawBackdrop = onDrawBackdropLambda,
 			effects = effectsLambda,
 			onDrawSurface = onDrawSurfaceLambda,
@@ -558,6 +591,10 @@ fun Modifier.ultraConstantGlassBar(
 
 	if (backdrop != null && isRenderEffectSupported()) {
 		val scale = computeConstantGlassBarBackdropScale(blurRadius.value, glassConfig.renderScale)
+		val backdropMinIntervalNs = computeGlassBackdropMinIntervalNs(
+			renderScale = glassConfig.renderScale,
+			displayRefreshRateHz = glassConfig.displayRefreshRateHz,
+		)
 		val blurPx = with(density) { blurRadius.toPx().coerceAtLeast(1f) } * scale
 		val shapeLambda = remember(shape) { { shape } }
 		val onDrawBackdropLambda: DrawScope.(DrawScope.() -> Unit) -> Unit = remember(baseScrim) {
@@ -594,6 +631,7 @@ fun Modifier.ultraConstantGlassBar(
 			shape = shapeLambda,
 			shapeKey = shape,
 			backdropScale = scale,
+			backdropMinIntervalNs = backdropMinIntervalNs,
 			onDrawBackdrop = onDrawBackdropLambda,
 			effects = effectsLambda,
 			onDrawSurface = onDrawSurfaceLambda,

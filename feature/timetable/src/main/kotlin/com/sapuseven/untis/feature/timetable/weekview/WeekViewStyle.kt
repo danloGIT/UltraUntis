@@ -20,6 +20,7 @@ data class WeekViewEventStyle(
 	val irregularOutlineEnabled: Boolean = true,
 	val cancelledOutlineEnabled: Boolean = true,
 	val cancelledGlowEnabled: Boolean = true,
+	val cancelledGlowIntensity: Float = 1.0f,
 	val cancelledCrossOutEnabled: Boolean = true,
 	val outlineWidthPx: Int = 5,
 	val examOutlineColor: Color? = null,
@@ -29,7 +30,7 @@ data class WeekViewEventStyle(
 	companion object {
 		fun default(): WeekViewEventStyle = WeekViewEventStyle(
 			padding = 2,
-			cornerRadius = 9,
+			cornerRadius = 10,
 			lessonNameStyle = TextStyle(fontSize = 13.sp, fontWeight = FontWeight.Bold),
 			lessonInfoStyle = TextStyle(fontSize = 11.sp),
 			lessonInfoCentered = false,
@@ -37,7 +38,7 @@ data class WeekViewEventStyle(
 
 		fun default(textStyles: TextStyles): WeekViewEventStyle = WeekViewEventStyle(
 			padding = 2,
-			cornerRadius = 9,
+			cornerRadius = 10,
 			lessonNameStyle = textStyles.body1.copy(fontSize = 13.sp, fontWeight = FontWeight.Bold),
 			lessonInfoStyle = textStyles.footnote1.copy(fontSize = 11.sp),
 			lessonInfoCentered = false,

@@ -466,4 +466,5 @@
 	<string name="feature_infocenter_absences_count_excused">%1$d excused</string>
 	<string name="feature_infocenter_absences_count_unexcused">%1$d unexcused</string>
 	<string name="feature_infocenter_officehours_upcoming">Upcoming slots</string>
+	<string name="feature_infocenter_messages_attachment_saved">Saved to Downloads: %1$s</string>
 </resources>

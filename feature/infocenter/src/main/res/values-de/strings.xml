@@ -443,4 +443,5 @@
     <string name="feature_infocenter_absences_count_excused">%1$d entschuldigt</string>
     <string name="feature_infocenter_absences_count_unexcused">%1$d unentschuldigt</string>
     <string name="feature_infocenter_officehours_upcoming">Anstehende Termine</string>
+    <string name="feature_infocenter_messages_attachment_saved">In Downloads gespeichert: %1$s</string>
 </resources>

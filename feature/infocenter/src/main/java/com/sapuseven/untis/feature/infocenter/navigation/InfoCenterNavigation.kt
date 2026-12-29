@@ -86,6 +86,7 @@ fun NavGraphBuilder.infoCenterScreen(
 	onBackClick: () -> Unit = { navController.popBackStack() },
 	onRoomClick: (id: Long) -> Unit = {},
 	useExternalDock: Boolean = false,
+	showFreeRoomsTab: Boolean = true,
 	onDockTabsChanged: (items: List<UltraDockItem>, selectedIndex: Int, onSelect: (Int) -> Unit) -> Unit = { _, _, _ -> },
 ) {
 	composable<InfoCenterRoute> {
@@ -95,6 +96,7 @@ fun NavGraphBuilder.infoCenterScreen(
 			onBackClick = onBackClick,
 			onRoomClick = onRoomClick,
 			useExternalDock = useExternalDock,
+			showFreeRoomsTab = showFreeRoomsTab,
 			onDockTabsChanged = onDockTabsChanged,
 		)
 	}

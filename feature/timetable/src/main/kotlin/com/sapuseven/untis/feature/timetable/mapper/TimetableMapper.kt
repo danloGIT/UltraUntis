@@ -114,17 +114,41 @@ class TimetableMapper @Inject constructor() {
 	): EventStyle {
 		val schoolBg = period.resolveSchoolColorStyle(isCancelled)
 		val schoolFlags = userSettings.effectiveSchoolBackgrounds()
-		val customRegularColor = userSettings
-			?.takeIf { it.hasBackgroundRegular() && it.backgroundRegular != 0 }
-			?.let { Color(it.backgroundRegular) }
-			?.takeIf { it.isUsableBackgroundColor() }
 
-		// Keep the regular subject color across regular, exam, irregular, and cancelled lessons;
-		// exam/irregular/cancelled status is shown via configurable colored outlines, glow, and cross-out.
-		val baseStyle = when {
+		fun UserSettings?.usableColor(hasColor: Boolean, argb: Int): Color? =
+			this?.takeIf { hasColor && argb != 0 }
+				?.let { Color(it.let { _ -> argb }) }
+				?.takeIf { it.isUsableBackgroundColor() }
+
+		val customRegularColor = userSettings?.let { userSettings.usableColor(it.hasBackgroundRegular(), it.backgroundRegular) }
+		val customExamColor = userSettings?.let { userSettings.usableColor(it.hasBackgroundExam(), it.backgroundExam) }
+		val customIrregularColor = userSettings?.let { userSettings.usableColor(it.hasBackgroundIrregular(), it.backgroundIrregular) }
+		val customCancelledColor = userSettings?.let { userSettings.usableColor(it.hasBackgroundCancelled(), it.backgroundCancelled) }
+
+		// Default to regular subject color; allow explicit per-status custom (or school) colors when configured.
+		val regularBaseStyle = when {
 			schoolFlags.contains("regular") && schoolBg != null -> schoolBg
 			customRegularColor != null -> EventStyle.Custom(customRegularColor)
 			else -> EventStyle.Regular
+		}
+
+		val baseStyle = when {
+			isCancelled -> when {
+				!schoolFlags.contains("cancelled") && customCancelledColor != null -> EventStyle.Custom(customCancelledColor)
+				schoolFlags.contains("cancelled") && schoolBg != null -> schoolBg
+				else -> regularBaseStyle
+			}
+			period.isExam() -> when {
+				!schoolFlags.contains("exam") && customExamColor != null -> EventStyle.Custom(customExamColor)
+				schoolFlags.contains("exam") && schoolBg != null -> schoolBg
+				else -> regularBaseStyle
+			}
+			period.isIrregular() -> when {
+				!schoolFlags.contains("irregular") && customIrregularColor != null -> EventStyle.Custom(customIrregularColor)
+				schoolFlags.contains("irregular") && schoolBg != null -> schoolBg
+				else -> regularBaseStyle
+			}
+			else -> regularBaseStyle
 		}
 
 		val crossOutEnabled = if (userSettings?.hasLessonCancelledCrossOutEnable() == true) {

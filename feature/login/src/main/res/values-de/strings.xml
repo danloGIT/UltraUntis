@@ -20,6 +20,8 @@
 	<string name="welcome_feature_outlines_desc">Deutliche Rahmen für Prüfungen, Vertretungen und Entfälle</string>
 	<string name="welcome_feature_cancelled_glow">Leuchteffekt bei Entfall</string>
 	<string name="welcome_feature_cancelled_glow_desc">Sanftes rotes Leuchten um entfallene Stunden</string>
+	<string name="welcome_feature_soft_outer_ring">Sanfter Außenring-Stil</string>
+	<string name="welcome_feature_soft_outer_ring_desc">Deaktiviert Schatten und Leuchten je Stunde und zeichnet stattdessen einen zweiten, etwas transparenteren Außenring</string>
 	<string name="welcome_alerts_title">Hinweise &amp; Schulwecker</string>
 	<string name="welcome_alerts_desc">Alle Benachrichtigungen sind standardmäßig aus – aktiviere genau das, was du brauchst.</string>
 	<string name="welcome_feature_autoalarm">Automatischer Schulwecker</string>

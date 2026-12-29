@@ -416,4 +416,5 @@
         <item quantity="many">%1$d внесків</item>
         <item quantity="other">%1$d внесків</item>
     </plurals>
+    <string name="feature_infocenter_messages_attachment_saved">Збережено у Завантаження: %1$s</string>
 </resources>

@@ -75,4 +75,5 @@
     <string name="feature_timetable_homework">Huiswerk</string>
     <string name="feature_timetable_errormessagedictionary_invalid_server_url">Ongeldige server URL!</string>
 	<string name="feature_timetable_dock_schedule">Rooster</string>
+	<string name="feature_timetable_happy_holidays">Fijne vakantie :)</string>
 </resources>

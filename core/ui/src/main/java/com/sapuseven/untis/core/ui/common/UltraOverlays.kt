@@ -1,8 +1,10 @@
 package com.sapuseven.untis.core.ui.common
 
 import android.os.Build
-import androidx.activity.compose.BackHandler
+import androidx.activity.compose.PredictiveBackHandler
+import kotlinx.coroutines.CancellationException
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.MutableTransitionState
@@ -45,6 +47,7 @@ import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -59,12 +62,14 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.GraphicsLayerScope
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalConfiguration
@@ -94,6 +99,8 @@ import com.sapuseven.untis.core.ui.glass.isRenderEffectSupported
 import com.sapuseven.untis.core.ui.glass.layerBackdrop
 import com.sapuseven.untis.core.ui.glass.rememberLayerBackdrop
 import com.sapuseven.untis.core.ui.glass.ultraLiquidGlass
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.LocalContentColor
@@ -229,7 +236,7 @@ fun UltraProgressiveBlurContainer(
 	}
 }
 
-private class CompositeBackdrop(
+internal class CompositeBackdrop(
 	private val lower: Backdrop?,
 	private val upper: LayerBackdrop,
 ) : Backdrop {
@@ -361,6 +368,7 @@ fun UltraDialog(
 	val isDark = LocalIsDarkTheme.current
 	val isOled = LocalIsOledTheme.current
 	val speedScale = LocalAnimationSpeedScale.current
+	val relScale = oHealthRelativeScale(speedScale)
 	val glassEnabled = LocalLiquidGlassConfig.current.enabled
 	val deviceCorners = rememberDeviceCornerRadii()
 	val topCorner = deviceCorners.sheetTopRadius(inset = outsideMargin.width, fallback = 28.dp, min = 24.dp, max = 38.dp)
@@ -392,40 +400,112 @@ fun UltraDialog(
 		} else {
 			null
 		}
-		BackHandler(enabled = show && onDismissRequest != null) {
-			onDismissRequest?.invoke()
+		val dialogDensity = LocalDensity.current
+		val dialogMaxSwayYPx = with(dialogDensity) { 30.dp.toPx() }
+		val dialogPredictiveProgress = remember { Animatable(0f) }
+		val dialogSwayX = remember { Animatable(0f) }
+		val dialogSwayY = remember { Animatable(0f) }
+		val dialogSwayRot = remember { Animatable(0f) }
+		val dialogSwayScale = remember { Animatable(1f) }
+		var dialogContainerWidthPx by remember { mutableFloatStateOf(1080f) }
+		LaunchedEffect(show) {
+			if (show) {
+				dialogPredictiveProgress.snapTo(0f)
+				dialogSwayX.snapTo(0f)
+				dialogSwayY.snapTo(0f)
+				dialogSwayRot.snapTo(0f)
+				dialogSwayScale.snapTo(1f)
+			}
 		}
-		Box(modifier = Modifier.fillMaxSize()) {
+		PredictiveBackHandler(enabled = show && onDismissRequest != null) { progressFlow ->
+			var initialTouchY: Float? = null
+			try {
+				progressFlow.collect { backEvent ->
+					val startY = initialTouchY ?: backEvent.touchY.also { initialTouchY = it }
+					val sway = computeOHealthPredictiveSway(
+						backProgress = backEvent.progress,
+						swipeEdge = backEvent.swipeEdge,
+						touchDeltaY = backEvent.touchY - startY,
+						containerWidthPx = dialogContainerWidthPx,
+						maxSwayYPx = dialogMaxSwayYPx,
+					)
+					dialogPredictiveProgress.snapTo(backEvent.progress.coerceIn(0f, 1f))
+					dialogSwayX.snapTo(sway.offsetX)
+					dialogSwayY.snapTo(sway.offsetY)
+					dialogSwayRot.snapTo(sway.rotationZ)
+					dialogSwayScale.snapTo(sway.scale)
+				}
+				onDismissRequest?.invoke()
+			} catch (_: CancellationException) {
+				val springSpec = oHealthCardOpenProgressSpring(speedScale)
+				coroutineScope {
+					launch { dialogSwayX.animateTo(0f, springSpec) }
+					launch { dialogSwayY.animateTo(0f, springSpec) }
+					launch { dialogSwayRot.animateTo(0f, springSpec) }
+					launch { dialogSwayScale.animateTo(1f, springSpec) }
+					dialogPredictiveProgress.animateTo(0f, springSpec)
+				}
+			}
+		}
+		val reducedMotion = isReducedMotionScale(speedScale)
+		Box(
+			modifier = Modifier
+				.fillMaxSize()
+				.onSizeChanged { dialogContainerWidthPx = it.width.toFloat().coerceAtLeast(1f) }
+		) {
 			AnimatedVisibility(
 				visibleState = visibleState,
-				enter = fadeIn(tween(ultraDuration(200, speedScale))),
-				exit = fadeOut(tween(ultraDuration(150, speedScale))),
+				enter = fadeIn(tween(if (reducedMotion) 0 else (180f * relScale).roundToInt().coerceAtLeast(80))),
+				exit = fadeOut(tween(if (reducedMotion) 0 else (240f * relScale).roundToInt().coerceAtLeast(100))),
 			) {
 				Box(
 					modifier = Modifier
 						.fillMaxSize()
+						.graphicsLayer {
+							alpha = (1f - 0.35f * dialogPredictiveProgress.value).coerceIn(0f, 1f)
+						}
 						.background(scrimColor)
-						.clickable(
-							interactionSource = remember { MutableInteractionSource() },
-							indication = null,
-						) { onDismissRequest?.invoke() }
+						.then(
+							if (show) {
+								Modifier.clickable(
+									interactionSource = remember { MutableInteractionSource() },
+									indication = null,
+								) { onDismissRequest?.invoke() }
+							} else {
+								Modifier
+							}
+						)
 				)
 			}
 
 			AnimatedVisibility(
 				visibleState = visibleState,
-				enter = fadeIn(ultraTween(190, speedScale)) + scaleIn(
-					initialScale = 0.94f,
-					animationSpec = ultraTween(210, speedScale),
+				enter = fadeIn(tween(if (reducedMotion) 0 else (160f * relScale).roundToInt().coerceAtLeast(80))) + scaleIn(
+					initialScale = 0.90f,
+					animationSpec = oHealthCardOpenSpring(speedScale),
 				),
-				exit = fadeOut(ultraTween(140, speedScale)) + scaleOut(
-					targetScale = 0.94f,
-					animationSpec = ultraTween(140, speedScale),
+				exit = fadeOut(tween(if (reducedMotion) 0 else (320f * relScale).roundToInt().coerceAtLeast(140))) + scaleOut(
+					targetScale = 0.86f,
+					animationSpec = oHealthCardCloseSpring(speedScale, visibilityThreshold = 0.002f),
 				),
 				modifier = Modifier.align(Alignment.Center),
 			) {
 				Column(
 					modifier = modifier
+						.graphicsLayer {
+							val p = dialogPredictiveProgress.value
+							if (p > 0.001f) {
+								val eased = 1f - (1f - p) * (1f - p)
+								val s = dialogSwayScale.value
+								scaleX = s
+								scaleY = s
+								translationX = dialogSwayX.value
+								translationY = dialogSwayY.value
+								rotationZ = dialogSwayRot.value
+								transformOrigin = TransformOrigin(0.5f, 0.55f)
+								alpha = (1f - 0.24f * eased).coerceIn(0f, 1f)
+							}
+						}
 						.padding(horizontal = outsideMargin.width, vertical = outsideMargin.height)
 						.widthIn(max = maxWidth)
 						.fillMaxWidth()
@@ -443,10 +523,16 @@ fun UltraDialog(
 							exportedBackdrop = surfaceBackdrop,
 							fallbackColor = UltraPalette.card(isDark).copy(alpha = 0.96f),
 						)
-						.clickable(
-							interactionSource = remember { MutableInteractionSource() },
-							indication = null,
-						) {}
+						.then(
+							if (show) {
+								Modifier.clickable(
+									interactionSource = remember { MutableInteractionSource() },
+									indication = null,
+								) {}
+							} else {
+								Modifier
+							}
+						)
 						.padding(
 							horizontal = curveHorizontalPad,
 							vertical = curveVerticalPad,
@@ -562,6 +648,7 @@ fun UltraBottomSheet(
 	val isDark = LocalIsDarkTheme.current
 	val isOled = LocalIsOledTheme.current
 	val speedScale = LocalAnimationSpeedScale.current
+	val sheetRelScale = oHealthRelativeScale(speedScale)
 	val glassEnabled = LocalLiquidGlassConfig.current.enabled
 	val effectiveGlass = useGlass && glassEnabled
 	val solidSheetBg = when {
@@ -617,42 +704,99 @@ fun UltraBottomSheet(
 	val maxSheetHeight = (LocalConfiguration.current.screenHeightDp.dp * if (edgeToEdge) 0.90f else 0.86f).coerceAtLeast(240.dp)
 	val density = LocalDensity.current
 	val dismissThresholdPx = with(density) { 56.dp.toPx() }
-	val flickMinOffsetPx = with(density) { 24.dp.toPx() }
-	val flingMinOffsetPx = with(density) { 16.dp.toPx() }
+	val flickMinOffsetPx = with(density) { 12.dp.toPx() }
+	val flingMinOffsetPx = with(density) { 8.dp.toPx() }
 	val performHaptic = rememberUltraHaptics()
 	val scope = rememberCoroutineScope()
 	val dragOffset = remember { Animatable(0f) }
+	var rawDragOffsetPx by remember { mutableFloatStateOf(0f) }
+	val sheetSwayX = remember { Animatable(0f) }
+	val sheetSwayRot = remember { Animatable(0f) }
+	var sheetContainerWidthPx by remember { mutableFloatStateOf(1080f) }
+	var sheetHeightPx by remember { mutableFloatStateOf(0f) }
+	var lastSheetSwipeEdge by remember { mutableIntStateOf(0) }
+	var lastSheetBackProgress by remember { mutableFloatStateOf(0f) }
+	var isDragDismissing by remember { mutableStateOf(false) }
 	var crossedDismissThreshold by remember { mutableStateOf(false) }
+
+	suspend fun finishSlideOutDismiss(initialVelocityPx: Float = 0f) {
+		if (isDragDismissing) return
+		isDragDismissing = true
+		val startOffset = maxOf(dragOffset.value, rawDragOffsetPx)
+		rawDragOffsetPx = 0f
+		val targetY = (sheetHeightPx.takeIf { it > 1f } ?: with(density) { 480.dp.toPx() }) + with(density) { 48.dp.toPx() }
+		val remainingPx = (targetY - startOffset).coerceAtLeast(1f)
+		val vel = initialVelocityPx.coerceAtLeast(0f)
+		val durationMs = if (vel > 1200f) {
+			((remainingPx / vel) * 1000f).roundToInt().coerceIn(110, 220)
+		} else {
+			ultraDuration(220, speedScale)
+		}
+		val releaseVelX = oHealthPredictiveSwayReleaseVelocityPx(
+			swipeEdge = lastSheetSwipeEdge,
+			containerWidthPx = sheetContainerWidthPx,
+			backProgress = lastSheetBackProgress,
+			speedScale = speedScale,
+		)
+		coroutineScope {
+			val swaySpec = if (lastSheetBackProgress > 0.001f) {
+				oHealthPredictiveSwayReleaseSpring(speedScale)
+			} else {
+				tween<Float>(durationMillis = durationMs, easing = FastOutSlowInEasing)
+			}
+			launch { sheetSwayX.animateTo(0f, initialVelocity = releaseVelX, animationSpec = swaySpec) }
+			launch { sheetSwayRot.animateTo(0f, tween(durationMillis = durationMs, easing = FastOutSlowInEasing)) }
+			dragOffset.animateTo(
+				targetValue = targetY,
+				initialVelocity = vel,
+				animationSpec = tween(durationMillis = durationMs, easing = FastOutSlowInEasing),
+			)
+		}
+		lastSheetBackProgress = 0f
+		onDismissRequest?.invoke()
+	}
 
 	val sheetDragDismissModifier = if (allowDismiss) {
 		Modifier.pointerInput(dismissThresholdPx, flickMinOffsetPx, speedScale) {
-			var lastDelta = 0f
+			val velocityTracker = VelocityTracker()
 			detectVerticalDragGestures(
-				onDragStart = { lastDelta = 0f },
-				onVerticalDrag = { _, delta ->
-					lastDelta = delta
-					scope.launch {
-						val next = (dragOffset.value + delta).coerceAtLeast(0f)
-						val nowCrossed = next >= dismissThresholdPx
-						if (nowCrossed != crossedDismissThreshold) {
-							crossedDismissThreshold = nowCrossed
-							performHaptic(UltraHaptic.Tick)
+				onDragStart = {
+					velocityTracker.resetTracking()
+				},
+				onVerticalDrag = { change, delta ->
+					if (isDragDismissing) return@detectVerticalDragGestures
+					velocityTracker.addPosition(change.uptimeMillis, change.position)
+					val next = (rawDragOffsetPx + delta).coerceAtLeast(0f)
+					rawDragOffsetPx = next
+					val nowCrossed = next >= dismissThresholdPx
+					if (nowCrossed != crossedDismissThreshold) {
+						crossedDismissThreshold = nowCrossed
+						performHaptic(UltraHaptic.Tick)
+					}
+					scope.launch(start = CoroutineStart.UNDISPATCHED) {
+						if (!isDragDismissing) {
+							dragOffset.snapTo(next)
 						}
-						dragOffset.snapTo(next)
 					}
 				},
 				onDragEnd = {
-					scope.launch {
-						if (dragOffset.value >= dismissThresholdPx || (dragOffset.value >= flickMinOffsetPx && lastDelta > 12f)) {
-							onDismissRequest?.invoke()
+					if (isDragDismissing) return@detectVerticalDragGestures
+					val velocityY = velocityTracker.calculateVelocity().y.coerceAtLeast(0f)
+					val currentOffset = maxOf(dragOffset.value, rawDragOffsetPx)
+					scope.launch(start = CoroutineStart.UNDISPATCHED) {
+						if (currentOffset >= dismissThresholdPx || (velocityY > 420f && currentOffset >= flickMinOffsetPx)) {
+							finishSlideOutDismiss(velocityY)
 						} else {
-							dragOffset.animateTo(0f, ultraNoBounceSpring(baseStiffness = 460f, speedScale = speedScale))
+							rawDragOffsetPx = 0f
+							dragOffset.animateTo(0f, oHealthCardCloseSpring(speedScale))
 						}
 					}
 				},
 				onDragCancel = {
-					scope.launch {
-						dragOffset.animateTo(0f, ultraNoBounceSpring(baseStiffness = 460f, speedScale = speedScale))
+					if (isDragDismissing) return@detectVerticalDragGestures
+					rawDragOffsetPx = 0f
+					scope.launch(start = CoroutineStart.UNDISPATCHED) {
+						dragOffset.animateTo(0f, oHealthCardCloseSpring(speedScale))
 					}
 				},
 			)
@@ -664,17 +808,20 @@ fun UltraBottomSheet(
 	val sheetNestedScroll = remember(allowDismiss, dismissThresholdPx, flingMinOffsetPx, speedScale) {
 		object : NestedScrollConnection {
 			override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
-				if (!allowDismiss) return Offset.Zero
-				if (dragOffset.value > 0f && available.y < 0f) {
-					val consumedY = maxOf(available.y, -dragOffset.value)
-					scope.launch {
-						val next = (dragOffset.value + consumedY).coerceAtLeast(0f)
-						val nowCrossed = next >= dismissThresholdPx
-						if (nowCrossed != crossedDismissThreshold) {
-							crossedDismissThreshold = nowCrossed
-							performHaptic(UltraHaptic.Tick)
+				if (!allowDismiss || isDragDismissing) return Offset.Zero
+				if (rawDragOffsetPx > 0f && available.y < 0f) {
+					val consumedY = maxOf(available.y, -rawDragOffsetPx)
+					val next = (rawDragOffsetPx + consumedY).coerceAtLeast(0f)
+					rawDragOffsetPx = next
+					val nowCrossed = next >= dismissThresholdPx
+					if (nowCrossed != crossedDismissThreshold) {
+						crossedDismissThreshold = nowCrossed
+						performHaptic(UltraHaptic.Tick)
+					}
+					scope.launch(start = CoroutineStart.UNDISPATCHED) {
+						if (!isDragDismissing) {
+							dragOffset.snapTo(next)
 						}
-						dragOffset.snapTo(next)
 					}
 					return Offset(0f, consumedY)
 				}
@@ -682,25 +829,31 @@ fun UltraBottomSheet(
 			}
 
 			override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
-				if (!allowDismiss || source != NestedScrollSource.UserInput || available.y <= 0f) return Offset.Zero
-				scope.launch {
-					val next = (dragOffset.value + available.y).coerceAtLeast(0f)
-					val nowCrossed = next >= dismissThresholdPx
-					if (nowCrossed != crossedDismissThreshold) {
-						crossedDismissThreshold = nowCrossed
-						performHaptic(UltraHaptic.Tick)
+				if (!allowDismiss || isDragDismissing || source != NestedScrollSource.UserInput || available.y <= 0f) return Offset.Zero
+				val next = (rawDragOffsetPx + available.y).coerceAtLeast(0f)
+				rawDragOffsetPx = next
+				val nowCrossed = next >= dismissThresholdPx
+				if (nowCrossed != crossedDismissThreshold) {
+					crossedDismissThreshold = nowCrossed
+					performHaptic(UltraHaptic.Tick)
+				}
+				scope.launch(start = CoroutineStart.UNDISPATCHED) {
+					if (!isDragDismissing) {
+						dragOffset.snapTo(next)
 					}
-					dragOffset.snapTo(next)
 				}
 				return Offset(0f, available.y)
 			}
 
 			override suspend fun onPreFling(available: Velocity): Velocity {
-				if (!allowDismiss || dragOffset.value <= 0f) return Velocity.Zero
-				if (dragOffset.value >= dismissThresholdPx || (available.y > 520f && dragOffset.value > flingMinOffsetPx)) {
-					onDismissRequest?.invoke()
+				val currentOffset = maxOf(dragOffset.value, rawDragOffsetPx)
+				if (!allowDismiss || isDragDismissing || currentOffset <= 0f) return Velocity.Zero
+				val velocityY = available.y.coerceAtLeast(0f)
+				if (currentOffset >= dismissThresholdPx || (velocityY > 420f && currentOffset >= flingMinOffsetPx)) {
+					finishSlideOutDismiss(velocityY)
 				} else {
-					dragOffset.animateTo(0f, ultraNoBounceSpring(baseStiffness = 460f, speedScale = speedScale))
+					rawDragOffsetPx = 0f
+					dragOffset.animateTo(0f, oHealthCardCloseSpring(speedScale))
 				}
 				return available
 			}
@@ -709,9 +862,30 @@ fun UltraBottomSheet(
 
 	LaunchedEffect(show) {
 		if (show) {
+			isDragDismissing = false
+			rawDragOffsetPx = 0f
 			dragOffset.snapTo(0f)
+			sheetSwayX.snapTo(0f)
+			sheetSwayRot.snapTo(0f)
 			crossedDismissThreshold = false
 			performHaptic(UltraHaptic.Tap)
+		}
+	}
+
+	LaunchedEffect(show, visibleState.isIdle) {
+		if (!show && visibleState.isIdle) {
+			isDragDismissing = false
+			rawDragOffsetPx = 0f
+			dragOffset.snapTo(0f)
+			sheetSwayX.snapTo(0f)
+			sheetSwayRot.snapTo(0f)
+			crossedDismissThreshold = false
+		}
+	}
+
+	DisposableEffect(Unit) {
+		onDispose {
+			isDragDismissing = false
 		}
 	}
 
@@ -722,25 +896,61 @@ fun UltraBottomSheet(
 		} else {
 			null
 		}
-		BackHandler(enabled = show && allowDismiss) {
-			onDismissRequest?.invoke()
+		PredictiveBackHandler(enabled = show && allowDismiss) { progressFlow ->
+			val maxScrubPx = (sheetHeightPx.takeIf { it > 1f } ?: with(density) { 420.dp.toPx() }) * 0.45f
+			try {
+				progressFlow.collect { backEvent ->
+					lastSheetSwipeEdge = backEvent.swipeEdge
+					lastSheetBackProgress = backEvent.progress.coerceIn(0f, 1f)
+					val sway = computeOHealthPredictiveSway(
+						backProgress = backEvent.progress,
+						swipeEdge = backEvent.swipeEdge,
+						touchDeltaY = 0f,
+						containerWidthPx = sheetContainerWidthPx,
+						maxSwayYPx = 0f,
+					)
+					sheetSwayX.snapTo(sway.offsetX)
+					sheetSwayRot.snapTo(sway.rotationZ)
+					dragOffset.snapTo((backEvent.progress * maxScrubPx * 0.55f).coerceAtLeast(0f))
+				}
+				finishSlideOutDismiss()
+			} catch (_: CancellationException) {
+				lastSheetBackProgress = 0f
+				val springSpec = oHealthCardCloseSpring<Float>(speedScale)
+				coroutineScope {
+					launch { sheetSwayX.animateTo(0f, springSpec) }
+					launch { sheetSwayRot.animateTo(0f, springSpec) }
+					dragOffset.animateTo(0f, springSpec)
+				}
+			}
 		}
-		Box(modifier = Modifier.fillMaxSize()) {
+		val sheetReducedMotion = isReducedMotionScale(speedScale)
+		Box(
+			modifier = Modifier
+				.fillMaxSize()
+				.onSizeChanged { sheetContainerWidthPx = it.width.toFloat().coerceAtLeast(1f) }
+		) {
 			AnimatedVisibility(
 				visibleState = visibleState,
-				enter = fadeIn(tween(ultraDuration(220, speedScale))),
-				exit = fadeOut(tween(ultraDuration(180, speedScale))),
+				enter = fadeIn(tween(if (sheetReducedMotion) 0 else (200f * sheetRelScale).roundToInt().coerceAtLeast(80))),
+				exit = if (isDragDismissing) ExitTransition.None else fadeOut(tween(if (sheetReducedMotion) 0 else (240f * sheetRelScale).roundToInt().coerceAtLeast(100))),
 			) {
+				val scrimDragAlpha = if (sheetHeightPx > 1f) (1f - dragOffset.value / sheetHeightPx).coerceIn(0f, 1f) else 1f
 				Box(
 					modifier = Modifier
 						.fillMaxSize()
+						.graphicsLayer { alpha = scrimDragAlpha }
 						.background(scrimColor)
-						.clickable(
-							interactionSource = remember { MutableInteractionSource() },
-							indication = null,
-						) {
-							if (allowDismiss) onDismissRequest?.invoke()
-						}
+						.then(
+							if (show && allowDismiss) {
+								Modifier.clickable(
+									interactionSource = remember { MutableInteractionSource() },
+									indication = null,
+								) { onDismissRequest?.invoke() }
+							} else {
+								Modifier
+							}
+						)
 				)
 			}
 
@@ -748,12 +958,16 @@ fun UltraBottomSheet(
 				visibleState = visibleState,
 				enter = slideInVertically(
 					initialOffsetY = { it },
-					animationSpec = ultraNoBounceSpring(baseStiffness = 440f, speedScale = speedScale),
-				) + fadeIn(ultraTween(180, speedScale)),
-				exit = slideOutVertically(
-					targetOffsetY = { it },
-					animationSpec = tween(ultraDuration(190, speedScale), easing = FastOutSlowInEasing),
-				) + fadeOut(ultraTween(150, speedScale)),
+					animationSpec = oHealthCardOpenSpring(speedScale),
+				) + fadeIn(tween(if (sheetReducedMotion) 0 else (160f * sheetRelScale).roundToInt().coerceAtLeast(80))),
+				exit = if (isDragDismissing) {
+					ExitTransition.None
+				} else {
+					slideOutVertically(
+						targetOffsetY = { it },
+						animationSpec = oHealthCardCloseSpring(speedScale),
+					) + fadeOut(tween(if (sheetReducedMotion) 0 else (220f * sheetRelScale).roundToInt().coerceAtLeast(90)))
+				},
 				modifier = Modifier
 					.align(Alignment.BottomCenter)
 					.then(
@@ -768,7 +982,13 @@ fun UltraBottomSheet(
 			) {
 				Column(
 					modifier = modifier
-						.offset { IntOffset(0, dragOffset.value.roundToInt().coerceAtLeast(0)) }
+						.onSizeChanged { sheetHeightPx = it.height.toFloat() }
+						.graphicsLayer {
+							translationX = sheetSwayX.value
+							rotationZ = sheetSwayRot.value
+							transformOrigin = TransformOrigin(0.5f, 0.85f)
+						}
+						.offset { IntOffset(0, dragOffset.value.roundToInt().coerceAtLeast(-20)) }
 						.then(if (allowDismiss) Modifier.nestedScroll(sheetNestedScroll) else Modifier)
 						.then(if (edgeToEdge) Modifier else Modifier.widthIn(max = 560.dp))
 						.fillMaxWidth()
@@ -817,10 +1037,16 @@ fun UltraBottomSheet(
 									.border(1.dp, UltraPalette.hairline(isDark), sheetShape)
 							}
 						)
-						.clickable(
-							interactionSource = remember { MutableInteractionSource() },
-							indication = null,
-						) {}
+						.then(
+							if (show) {
+								Modifier.clickable(
+									interactionSource = remember { MutableInteractionSource() },
+									indication = null,
+								) {}
+							} else {
+								Modifier
+							}
+						)
 				) {
 					Column(
 						horizontalAlignment = Alignment.CenterHorizontally,

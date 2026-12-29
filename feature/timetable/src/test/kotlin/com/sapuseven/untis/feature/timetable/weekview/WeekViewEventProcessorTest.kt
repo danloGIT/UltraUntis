@@ -28,42 +28,47 @@ internal class WeekViewEventProcessorTest {
 		val afternoonCancelled = ev(5L, 11, 25, 12, 55, cancelled = true)
 
 		val all = listOf(fullDay, morningCancelled, morningOther, middayCancelled, afternoonCancelled)
-		arrangeEvents(all, maxSimultaneous = 100)
+		val arranged = arrangeEvents(all, maxSimultaneous = 100).associateBy { it.id }
 
-		assertEquals(3, fullDay.numSimultaneous)
-		assertEquals(0, fullDay.offsetSteps)
-		assertEquals(1, fullDay.columnSpan)
+		assertEquals(3, arranged.getValue(1L).numSimultaneous)
+		assertEquals(0, arranged.getValue(1L).offsetSteps)
+		assertEquals(1, arranged.getValue(1L).columnSpan)
+		assertTrue(arranged.getValue(1L).isArranged)
 
-		assertEquals(1, morningCancelled.columnSpan)
-		assertEquals(1, morningOther.columnSpan)
+		assertEquals(1, arranged.getValue(2L).columnSpan)
+		assertEquals(1, arranged.getValue(3L).columnSpan)
 
 		// Midday & afternoon cancelled lessons only overlap fullDay (col 0), so they expand across cols 1..2 (2/3 width)
-		assertEquals(3, middayCancelled.numSimultaneous)
-		assertEquals(1, middayCancelled.offsetSteps)
-		assertEquals(2, middayCancelled.columnSpan)
+		assertEquals(3, arranged.getValue(4L).numSimultaneous)
+		assertEquals(1, arranged.getValue(4L).offsetSteps)
+		assertEquals(2, arranged.getValue(4L).columnSpan)
 
-		assertEquals(3, afternoonCancelled.numSimultaneous)
-		assertEquals(1, afternoonCancelled.offsetSteps)
-		assertEquals(2, afternoonCancelled.columnSpan)
+		assertEquals(3, arranged.getValue(5L).numSimultaneous)
+		assertEquals(1, arranged.getValue(5L).offsetSteps)
+		assertEquals(2, arranged.getValue(5L).columnSpan)
 
-		// simultaneousEvents includes only time-overlapping events (including self)
-		assertTrue(middayCancelled.simultaneousEvents.containsAll(listOf(fullDay, middayCancelled)))
-		assertFalse(middayCancelled.simultaneousEvents.contains(morningOther))
-		assertFalse(middayCancelled.simultaneousEvents.contains(afternoonCancelled))
+		// simultaneousData includes only time-overlapping events (including self)
+		assertEquals(listOf(1L, 4L), arranged.getValue(4L).simultaneousData)
+		assertEquals(1, arranged.getValue(4L).simultaneousSelfIndex)
+		assertFalse(arranged.getValue(4L).simultaneousData.contains(3L))
+		assertFalse(arranged.getValue(4L).simultaneousData.contains(5L))
 	}
 
 	@Test
-	fun arrangeEvents_resetsStaleStateAcrossRuns() {
+	fun arrangeEvents_doesNotMutateInputAndComputesFreshStatePerRun() {
 		val a = ev(10L, 8, 0, 9, 0)
 		val b = ev(11L, 8, 0, 9, 0)
-		arrangeEvents(listOf(a, b), maxSimultaneous = 100)
-		assertEquals(2, a.numSimultaneous)
-
-		// Running alone later resets numSimultaneous back to 1 and clears old neighbors
-		arrangeEvents(listOf(a), maxSimultaneous = 100)
+		val firstRun = arrangeEvents(listOf(a, b), maxSimultaneous = 100)
+		assertEquals(2, firstRun.first { it.id == 10L }.numSimultaneous)
 		assertEquals(1, a.numSimultaneous)
-		assertEquals(0, a.offsetSteps)
-		assertEquals(1, a.columnSpan)
-		assertEquals(listOf(10L), a.simultaneousEvents.map { it.id })
+		assertFalse(a.isArranged)
+
+		val secondRun = arrangeEvents(listOf(a), maxSimultaneous = 100)
+		val sole = secondRun.single()
+		assertEquals(1, sole.numSimultaneous)
+		assertEquals(0, sole.offsetSteps)
+		assertEquals(1, sole.columnSpan)
+		assertEquals(listOf(10L), sole.simultaneousData)
+		assertEquals(0, sole.simultaneousSelfIndex)
 	}
 }

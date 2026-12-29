@@ -1,9 +1,11 @@
 package com.sapuseven.untis.feature.timetable
 
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -21,6 +23,7 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -39,14 +42,18 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.sapuseven.untis.core.ui.common.AmbientGlassCanvas
+import com.sapuseven.untis.core.ui.common.InAppTutorialTarget
+import com.sapuseven.untis.core.ui.common.LocalAnimationSpeedScale
 import com.sapuseven.untis.core.ui.common.SquircleShape
 import com.sapuseven.untis.core.ui.common.UltraHaptic
 import com.sapuseven.untis.core.ui.common.UltraPalette
 import com.sapuseven.untis.core.ui.common.UltraSurfaceCard
 import com.sapuseven.untis.core.ui.common.rememberUltraHaptics
+import com.sapuseven.untis.core.ui.common.tutorialTarget
 import com.sapuseven.untis.core.ui.common.ultraGlowGradientSurface
 import com.sapuseven.untis.core.ui.common.ultraPressBounce
 import com.sapuseven.untis.core.ui.common.ultraPressScale
+import com.sapuseven.untis.core.ui.common.ultraSpring
 import com.sapuseven.untis.core.ui.glass.Backdrop
 import com.sapuseven.untis.core.ui.glass.LayerBackdrop
 import com.sapuseven.untis.core.ui.glass.layerBackdrop
@@ -139,6 +146,7 @@ internal fun TimetableTopChromeHeader(
 	isDark: Boolean,
 	visibleStartDate: LocalDate,
 	gutterWidth: Dp,
+	isSwitcherOpen: Boolean = false,
 	onShowSwitcherSheet: () -> Unit,
 	onShowElementPicker: () -> Unit,
 	onShowProfileSheet: () -> Unit,
@@ -161,13 +169,30 @@ internal fun TimetableTopChromeHeader(
 				.padding(horizontal = 12.dp, vertical = 6.dp)
 		) {
 			val performTopHaptic = rememberUltraHaptics()
+			val speedScale = LocalAnimationSpeedScale.current
 			val switcherInteraction = remember { MutableInteractionSource() }
+			val isSwitcherPressed by switcherInteraction.collectIsPressedAsState()
+			val arrowRotationZ by animateFloatAsState(
+				targetValue = if (isSwitcherOpen) -90f else 90f,
+				animationSpec = ultraSpring(dampingRatio = 0.72f, baseStiffness = 460f, speedScale = speedScale),
+				label = "timetableHeaderArrowRot",
+			)
+			val arrowTranslationY by animateFloatAsState(
+				targetValue = when {
+					isSwitcherPressed && isSwitcherOpen -> -3.5f
+					isSwitcherPressed -> 3.5f
+					else -> 0f
+				},
+				animationSpec = ultraSpring(dampingRatio = 0.70f, baseStiffness = 520f, speedScale = speedScale),
+				label = "timetableHeaderArrowNudge",
+			)
 			val switcherShape = remember { SquircleShape(14.dp) }
 			Box(modifier = Modifier.weight(1f)) {
 				Row(
 					verticalAlignment = Alignment.CenterVertically,
 					horizontalArrangement = Arrangement.spacedBy(8.dp),
 					modifier = Modifier
+						.tutorialTarget(InAppTutorialTarget.TIMETABLE_NAME_PILL)
 						.ultraPressScale(switcherInteraction, pressedScale = 0.97f)
 						.clip(switcherShape)
 						.background(UltraPalette.raised(isDark).copy(alpha = 0.52f))
@@ -212,7 +237,10 @@ internal fun TimetableTopChromeHeader(
 						tint = UltraPalette.textSecondary(isDark),
 						modifier = Modifier
 							.size(14.dp)
-							.graphicsLayer { rotationZ = 90f }
+							.graphicsLayer {
+								translationY = arrowTranslationY.dp.toPx()
+								rotationZ = arrowRotationZ
+							}
 					)
 				}
 			}

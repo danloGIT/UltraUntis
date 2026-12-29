@@ -9,10 +9,10 @@ import androidx.hilt.work.HiltWorkerFactory
 import androidx.work.Configuration
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
-import com.sapuseven.untis.core.datastore.GlobalSettingsDataSource
 import com.sapuseven.untis.core.domain.service.AutoAlarmService
 import com.sapuseven.untis.worker.DailyWorker
 import com.sapuseven.untis.worker.DailyWorker.Companion.TAG_DAILY_WORK
+import dagger.Lazy
 import dagger.hilt.android.HiltAndroidApp
 import kotlinx.coroutines.DelicateCoroutinesApi
 import kotlinx.coroutines.Dispatchers
@@ -24,13 +24,10 @@ import javax.inject.Inject
 @HiltAndroidApp
 class MainApplication : Application(), Configuration.Provider {
 	@Inject
-	lateinit var globalSettings: GlobalSettingsDataSource;
+	lateinit var workerFactory: Lazy<HiltWorkerFactory>
 
 	@Inject
-	lateinit var workerFactory: HiltWorkerFactory;
-
-	@Inject
-	lateinit var autoAlarmService: AutoAlarmService
+	lateinit var autoAlarmService: Lazy<AutoAlarmService>
 
 	@OptIn(DelicateCoroutinesApi::class)
 	override fun onCreate() {
@@ -43,14 +40,14 @@ class MainApplication : Application(), Configuration.Provider {
 				cancelAllWorkByTag(TAG_DAILY_WORK)
 				enqueue(OneTimeWorkRequestBuilder<DailyWorker>().build())
 			}
-			autoAlarmService.ensurePeriodicSyncScheduled()
+			autoAlarmService.get().ensurePeriodicSyncScheduled()
 		}
 	}
 
 	override val workManagerConfiguration: Configuration
 		get() = Configuration.Builder()
-			.setMinimumLoggingLevel(Log.VERBOSE)
-			.setWorkerFactory(workerFactory)
+			.setMinimumLoggingLevel(if (isDebuggable()) Log.DEBUG else Log.ERROR)
+			.setWorkerFactory(workerFactory.get())
 			.build()
 
 	/**

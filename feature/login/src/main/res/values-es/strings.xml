@@ -20,6 +20,8 @@
 	<string name="welcome_feature_outlines_desc">Contornos diferenciados para exámenes, sustituciones y cancelaciones</string>
 	<string name="welcome_feature_cancelled_glow">Brillo en clases canceladas</string>
 	<string name="welcome_feature_cancelled_glow_desc">Suave resplandor rojo alrededor de las clases canceladas</string>
+	<string name="welcome_feature_soft_outer_ring">Estilo de anillo exterior suave</string>
+	<string name="welcome_feature_soft_outer_ring_desc">Desactiva sombras y brillo por clase y dibuja en su lugar un segundo anillo exterior algo menos opaco</string>
 	<string name="welcome_alerts_title">Alertas y alarmas inteligentes</string>
 	<string name="welcome_alerts_desc">Todo empieza desactivado. Activa solo los recordatorios que necesites.</string>
 	<string name="welcome_feature_autoalarm">Despertador automático</string>

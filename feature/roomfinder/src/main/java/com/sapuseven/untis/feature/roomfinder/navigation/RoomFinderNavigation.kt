@@ -20,24 +20,26 @@ data object RoomFinderRoute
 fun NavGraphBuilder.roomFinderScreen(
 	navController: NavHostController,
 	onRoomClick: (id: Long) -> Unit,
+	getUseExternalDock: () -> Boolean = { false },
 ) {
 	composable<RoomFinderRoute>(
 		enterTransition = {
-			slideInVertically() { it / 2 } + fadeIn()
+			if (getUseExternalDock()) fadeIn() else slideInVertically() { it / 2 } + fadeIn()
 		},
 		exitTransition = {
-			slideOutVertically() { it / 2 } + fadeOut()
+			if (getUseExternalDock()) fadeOut() else slideOutVertically() { it / 2 } + fadeOut()
 		},
 		popEnterTransition = {
-			slideInVertically() { it / 2 } + fadeIn()
+			if (getUseExternalDock()) fadeIn() else slideInVertically() { it / 2 } + fadeIn()
 		},
 		popExitTransition = {
-			slideOutVertically() { it / 2 } + fadeOut()
+			if (getUseExternalDock()) fadeOut() else slideOutVertically() { it / 2 } + fadeOut()
 		},
-	) { entry ->
+	) {
 		RoomFinderScreen(
 			onBackClick = navController::popBackStack,
-			onRoomClick = onRoomClick
+			onRoomClick = onRoomClick,
+			useExternalDock = getUseExternalDock(),
 		)
 	}
 }

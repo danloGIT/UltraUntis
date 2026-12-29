@@ -109,7 +109,13 @@ half4 main(float2 coord) {
 
     float3 refractedRgb;
     float baseAlpha;
-    if (dispersion > 0.001) {
+    if (-sd >= bevelDepth && wobble <= 0.001) {
+        // Fast-path flat interior pixels: skip SDF gradient & 3-tap chromatic dispersion
+        float2 offG = refractOffset(N, 1.0 / max(ior, 1.01), activeThickness);
+        half4 colG = content.eval(clamp(coord + offG, minC, maxC));
+        refractedRgb = safeRgb(colG, tintRgb);
+        baseAlpha = float(colG.a);
+    } else if (dispersion > 0.001) {
         float2 offR = refractOffset(N, 1.0 / max(ior - dispersion, 1.01), activeThickness);
         float2 offG = refractOffset(N, 1.0 / max(ior, 1.01), activeThickness);
         float2 offB = refractOffset(N, 1.0 / max(ior + dispersion, 1.01), activeThickness);
@@ -224,20 +230,23 @@ half4 main(float2 coord) {
     }
 
     float radius = maxRadius * s;
-    float sigma = max(radius * 0.45, 0.6);
-    float invTwoSigmaSq = 0.5 / (sigma * sigma);
     float tapStep = radius / 6.0;
 
-    float4 acc = float4(safeSample(coord, size));
-    float weightSum = 1.0;
-    for (int i = 1; i <= 6; i++) {
-        float d = float(i) * tapStep;
-        float w = exp(-(d * d) * invTwoSigmaSq);
-        acc += (float4(safeSample(coord + float2(d, 0.0), size)) +
-                float4(safeSample(coord - float2(d, 0.0), size))) * w;
-        weightSum += 2.0 * w;
-    }
-    return half4(acc / max(weightSum, 0.001));
+    // Precomputed normalized Gaussian weights for sigma = radius * 0.45, tapStep = radius / 6.0
+    float4 acc = float4(safeSample(coord, size)) * 0.150079;
+    acc += (float4(safeSample(coord + float2(tapStep, 0.0), size)) +
+            float4(safeSample(coord - float2(tapStep, 0.0), size))) * 0.140130;
+    acc += (float4(safeSample(coord + float2(tapStep * 2.0, 0.0), size)) +
+            float4(safeSample(coord - float2(tapStep * 2.0, 0.0), size))) * 0.114070;
+    acc += (float4(safeSample(coord + float2(tapStep * 3.0, 0.0), size)) +
+            float4(safeSample(coord - float2(tapStep * 3.0, 0.0), size))) * 0.080954;
+    acc += (float4(safeSample(coord + float2(tapStep * 4.0, 0.0), size)) +
+            float4(safeSample(coord - float2(tapStep * 4.0, 0.0), size))) * 0.050087;
+    acc += (float4(safeSample(coord + float2(tapStep * 5.0, 0.0), size)) +
+            float4(safeSample(coord - float2(tapStep * 5.0, 0.0), size))) * 0.027014;
+    acc += (float4(safeSample(coord + float2(tapStep * 6.0, 0.0), size)) +
+            float4(safeSample(coord - float2(tapStep * 6.0, 0.0), size))) * 0.012705;
+    return half4(acc);
 }"""
 
 internal const val SubmenuEdgeBlurVShaderString = """
@@ -276,20 +285,22 @@ half4 main(float2 coord) {
     }
 
     float radius = maxRadius * s;
-    float sigma = max(radius * 0.45, 0.6);
-    float invTwoSigmaSq = 0.5 / (sigma * sigma);
     float tapStep = radius / 6.0;
 
-    float4 acc = float4(safeSample(coord, size));
-    float weightSum = 1.0;
-    for (int i = 1; i <= 6; i++) {
-        float d = float(i) * tapStep;
-        float w = exp(-(d * d) * invTwoSigmaSq);
-        acc += (float4(safeSample(coord + float2(0.0, d), size)) +
-                float4(safeSample(coord - float2(0.0, d), size))) * w;
-        weightSum += 2.0 * w;
-    }
-    float4 blurred = acc / max(weightSum, 0.001);
+    // Precomputed normalized Gaussian weights for sigma = radius * 0.45, tapStep = radius / 6.0
+    float4 blurred = float4(safeSample(coord, size)) * 0.150079;
+    blurred += (float4(safeSample(coord + float2(0.0, tapStep), size)) +
+                float4(safeSample(coord - float2(0.0, tapStep), size))) * 0.140130;
+    blurred += (float4(safeSample(coord + float2(0.0, tapStep * 2.0), size)) +
+                float4(safeSample(coord - float2(0.0, tapStep * 2.0), size))) * 0.114070;
+    blurred += (float4(safeSample(coord + float2(0.0, tapStep * 3.0), size)) +
+                float4(safeSample(coord - float2(0.0, tapStep * 3.0), size))) * 0.080954;
+    blurred += (float4(safeSample(coord + float2(0.0, tapStep * 4.0), size)) +
+                float4(safeSample(coord - float2(0.0, tapStep * 4.0), size))) * 0.050087;
+    blurred += (float4(safeSample(coord + float2(0.0, tapStep * 5.0), size)) +
+                float4(safeSample(coord - float2(0.0, tapStep * 5.0), size))) * 0.027014;
+    blurred += (float4(safeSample(coord + float2(0.0, tapStep * 6.0), size)) +
+                float4(safeSample(coord - float2(0.0, tapStep * 6.0), size))) * 0.012705;
     float fade = 1.0 - smoothstep(0.62, 1.0, s);
     return half4(blurred.rgb * fade, blurred.a * fade);
 }"""

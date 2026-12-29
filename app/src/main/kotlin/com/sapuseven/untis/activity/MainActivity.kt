@@ -2,15 +2,23 @@ package com.sapuseven.untis.activity
 
 import android.content.Context
 import android.content.Intent
+import android.database.ContentObserver
+import android.graphics.drawable.ColorDrawable
+import android.os.Build
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
+import android.provider.Settings
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -28,9 +36,13 @@ import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.sapuseven.untis.core.ui.branding.LocalAppBrand
-import com.sapuseven.untis.core.ui.common.DEFAULT_ANIMATION_SPEED_SCALE
-import com.sapuseven.untis.core.ui.common.FAST_ANIMATION_SPEED_SCALE
+import com.sapuseven.untis.core.ui.common.InAppTutorialState
 import com.sapuseven.untis.core.ui.common.LocalAnimationSpeedScale
+import com.sapuseven.untis.core.ui.common.LocalMainNavBarConfig
+import com.sapuseven.untis.core.ui.common.LocalReducedMotion
+import com.sapuseven.untis.core.ui.common.LocalUltraSoftOuterRing
+import com.sapuseven.untis.core.ui.common.UltraPalette
+import com.sapuseven.untis.core.ui.common.animationSpeedScaleFromMultiplier
 import com.sapuseven.untis.core.ui.dev.DeveloperStressCoordinator
 import com.sapuseven.untis.core.ui.dev.FpsOverlayHud
 import com.sapuseven.untis.core.ui.dev.LocalDemoMode
@@ -91,6 +103,13 @@ class MainActivity : ComponentActivity() {
 					.map { it.darkTheme to (it.darkTheme && it.darkThemeOled) }
 					.distinctUntilChanged()
 					.collect { (darkTheme, darkOled) ->
+						val windowBgColor = when {
+							darkTheme && darkOled -> android.graphics.Color.BLACK
+							darkTheme -> 0xFF121214.toInt()
+							else -> 0xFFF6F6F3.toInt()
+						}
+						window.setBackgroundDrawable(ColorDrawable(windowBgColor))
+						window.decorView.setBackgroundColor(windowBgColor)
 						enableEdgeToEdge(
 							statusBarStyle = SystemBarStyle.auto(
 								lightScrim = android.graphics.Color.TRANSPARENT,
@@ -111,16 +130,47 @@ class MainActivity : ComponentActivity() {
 			val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 			val appBrand by viewModel.appBrand.collectAsStateWithLifecycle()
 			val liquidGlassConfig by viewModel.liquidGlassConfig.collectAsStateWithLifecycle()
-			val fastAnimations by viewModel.fastAnimations.collectAsStateWithLifecycle()
+			val animationSpeedMultiplier by viewModel.animationSpeedMultiplier.collectAsStateWithLifecycle()
+			val softOuterRingStyle by viewModel.softOuterRingStyle.collectAsStateWithLifecycle()
+			val mainNavBarConfig by viewModel.mainNavBarConfig.collectAsStateWithLifecycle()
 			val demoModeEnabled by viewModel.demoModeEnabled.collectAsStateWithLifecycle()
 			val updateState by viewModel.updateState.collectAsStateWithLifecycle()
-			val animationSpeedScale = if (fastAnimations) FAST_ANIMATION_SPEED_SCALE else DEFAULT_ANIMATION_SPEED_SCALE
+			var systemReducedMotion by remember {
+				mutableStateOf(
+					runCatching {
+						Settings.Global.getFloat(contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f
+					}.getOrDefault(false)
+				)
+			}
+			DisposableEffect(contentResolver) {
+				val uri = Settings.Global.getUriFor(Settings.Global.ANIMATOR_DURATION_SCALE)
+				val observer = object : ContentObserver(Handler(Looper.getMainLooper())) {
+					override fun onChange(selfChange: Boolean) {
+						systemReducedMotion = runCatching {
+							Settings.Global.getFloat(contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f
+						}.getOrDefault(false)
+					}
+				}
+				runCatching { contentResolver.registerContentObserver(uri, false, observer) }
+				onDispose {
+					runCatching { contentResolver.unregisterContentObserver(observer) }
+				}
+			}
+			val animationSpeedScale = animationSpeedScaleFromMultiplier(
+				multiplier = animationSpeedMultiplier,
+				reducedMotion = systemReducedMotion,
+			)
 
 			LaunchedEffect(Unit) {
 				viewModel.checkForUpdatesIfDue()
 			}
 
 			if (!uiState.shouldKeepSplashScreen()) {
+				val systemDark = resources.configuration.isSystemInDarkTheme
+				val resolvedDarkTheme = uiState.shouldUseDarkTheme(systemDark)
+				val resolvedDarkOled = uiState.shouldUseDarkThemeOled
+				val resolvedThemeColor = uiState.customThemeColor
+				val resolvedFollowSystemDark = uiState.followSystemDark
 				val initialStartDestination = remember {
 					when (uiState) {
 						is MainActivityUiState.Success -> TimetableBaseRoute
@@ -128,35 +178,67 @@ class MainActivity : ComponentActivity() {
 					}
 				}
 
+				val displayRefreshRateHz = remember {
+					val rawHz = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+						display?.refreshRate ?: 60f
+					} else {
+						@Suppress("DEPRECATION")
+						windowManager.defaultDisplay?.refreshRate ?: 60f
+					}
+					if (rawHz.isFinite()) rawHz.coerceIn(60f, 240f) else 60f
+				}
+				val resolvedGlassConfig = remember(liquidGlassConfig, displayRefreshRateHz) {
+					liquidGlassConfig.copy(displayRefreshRateHz = displayRefreshRateHz)
+				}
+
 				CompositionLocalProvider(
 					LocalAppBrand provides appBrand,
-					LocalLiquidGlassConfig provides liquidGlassConfig,
+					LocalLiquidGlassConfig provides resolvedGlassConfig,
 					LocalAnimationSpeedScale provides animationSpeedScale,
+					LocalReducedMotion provides systemReducedMotion,
+					LocalUltraSoftOuterRing provides softOuterRingStyle,
+					LocalMainNavBarConfig provides mainNavBarConfig,
 					LocalDemoMode provides demoModeEnabled,
 				) {
 					AppTheme(
-						darkTheme = themeSettings.darkTheme,
-						darkThemeOled = themeSettings.darkThemeOled,
-						themeColor = themeSettings.themeColor,
-						followSystemDark = themeSettings.followSystemDark,
+						darkTheme = resolvedDarkTheme,
+						darkThemeOled = resolvedDarkOled,
+						themeColor = resolvedThemeColor,
+						followSystemDark = resolvedFollowSystemDark,
 					) {
-						Box(modifier = Modifier.fillMaxSize()) {
+						Box(
+							modifier = Modifier
+								.fillMaxSize()
+								.background(UltraPalette.canvas(resolvedDarkTheme, resolvedDarkTheme && resolvedDarkOled))
+						) {
 							val navController = rememberNavController()
+							val tutorialState = remember { InAppTutorialState() }
+							var autoTriggeredTutorial by remember { mutableStateOf(false) }
 							val backStackEntry by navController.currentBackStackEntryAsState()
 							val devState by DeveloperStressCoordinator.state.collectAsStateWithLifecycle()
 							val needsAutoBenchmark by viewModel.needsAutoPerformanceBenchmark.collectAsStateWithLifecycle()
+							val needsNavigationTutorial by viewModel.needsNavigationTutorial.collectAsStateWithLifecycle()
 							val dest = backStackEntry?.destination
 							val isInAuthFlow = dest?.hasRoute<LoginRoute>() == true ||
 								dest?.hasRoute<WelcomeRoute>() == true ||
 								dest?.hasRoute<LoginDataInputRoute>() == true
 							val isInMainApp = uiState is MainActivityUiState.Success && dest != null && !isInAuthFlow
 
+							LaunchedEffect(isInMainApp, needsNavigationTutorial) {
+								if (isInMainApp && needsNavigationTutorial && !autoTriggeredTutorial && !tutorialState.isActive) {
+									autoTriggeredTutorial = true
+									tutorialState.start()
+								}
+							}
+
 							MainApp(
 								navController = navController,
 								startDestination = initialStartDestination,
+								tutorialState = tutorialState,
+								onTutorialFinished = viewModel::completeNavigationTutorial,
 							)
 							HiddenPerformanceBenchmarkHost(
-								shouldRun = isInMainApp && needsAutoBenchmark && devState.activeTest == StressTestTarget.NONE,
+								shouldRun = isInMainApp && !tutorialState.isActive && !needsNavigationTutorial && needsAutoBenchmark && devState.activeTest == StressTestTarget.NONE,
 								onCompleted = viewModel::applyAutoBenchmarkRecommendation,
 							)
 							FpsOverlayHud(modifier = Modifier.align(Alignment.TopEnd))

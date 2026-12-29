@@ -1,14 +1,18 @@
 package com.sapuseven.untis.feature.settings.navigation
 
+import android.os.Build
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -27,16 +31,19 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -46,9 +53,11 @@ import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.BlurEffect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.TileMode
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
@@ -56,6 +65,7 @@ import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.LocalViewConfiguration
 import androidx.compose.ui.res.painterResource
@@ -64,23 +74,29 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.navigation.NavHostController
 import com.sapuseven.untis.core.ui.branding.BrandHeroBanner
 import com.sapuseven.untis.core.ui.branding.LocalIsDarkTheme
 import com.sapuseven.untis.core.ui.common.EdgeSpecular
+import com.sapuseven.untis.core.ui.common.InAppTutorialTarget
 import com.sapuseven.untis.core.ui.common.LocalAnimationSpeedScale
 import com.sapuseven.untis.core.ui.common.LocalBackdrop
+import com.sapuseven.untis.core.ui.common.LocalInAppTutorial
 import com.sapuseven.untis.core.ui.common.SquircleShape
 import com.sapuseven.untis.core.ui.common.UltraGlassScaffold
 import com.sapuseven.untis.core.ui.common.UltraHaptic
 import com.sapuseven.untis.core.ui.common.UltraPalette
 import com.sapuseven.untis.core.ui.common.UltraSurfaceCard
 import com.sapuseven.untis.core.ui.common.rememberUltraHaptics
+import com.sapuseven.untis.core.ui.common.tutorialTarget
 import com.sapuseven.untis.core.ui.common.ultraEntrance
 import com.sapuseven.untis.core.ui.common.ultraPressScale
+import com.sapuseven.untis.core.ui.common.ultraSmoothSpring
 import com.sapuseven.untis.core.ui.common.ultraSpring
 import com.sapuseven.untis.core.ui.functional.None
 import com.sapuseven.untis.core.ui.glass.ultraFrostedBar
@@ -88,9 +104,24 @@ import com.sapuseven.untis.feature.settings.R
 import com.sapuseven.untis.feature.settings.ResolvedSettingsSearchEntry
 import com.sapuseven.untis.feature.settings.SettingsCategory
 import com.sapuseven.untis.feature.settings.SettingsCategoryRowContent
+import com.sapuseven.untis.feature.settings.SettingsOptionPreviewDialog
 import com.sapuseven.untis.feature.settings.SettingsSearchCatalog
 import com.sapuseven.untis.feature.settings.SettingsViewModel
 import com.sapuseven.untis.feature.settings.filterSettingsSearch
+import com.sapuseven.untis.feature.settings.fragments.SettingsCategoryAbout
+import com.sapuseven.untis.feature.settings.fragments.SettingsCategoryBreakNotifications
+import com.sapuseven.untis.feature.settings.fragments.SettingsCategoryDeveloper
+import com.sapuseven.untis.feature.settings.fragments.SettingsCategoryGeneral
+import com.sapuseven.untis.feature.settings.fragments.SettingsCategoryHomeworkReminders
+import com.sapuseven.untis.feature.settings.fragments.SettingsCategoryLessonAlerts
+import com.sapuseven.untis.feature.settings.fragments.SettingsCategoryNotifications
+import com.sapuseven.untis.feature.settings.fragments.SettingsCategoryStyling
+import com.sapuseven.untis.feature.settings.fragments.SettingsCategoryTimetable
+import com.sapuseven.untis.feature.settings.fragments.SettingsCategoryTimetableColors
+import com.sapuseven.untis.feature.settings.fragments.SettingsCategoryTimetableTileLayout
+import com.sapuseven.untis.feature.settings.fragments.SettingsCategoryWakeUpAlarms
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.basic.HorizontalDivider
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
@@ -99,9 +130,23 @@ import top.yukonga.miuix.kmp.icon.glass.ChevronForward
 import top.yukonga.miuix.kmp.icon.glass.Close
 import top.yukonga.miuix.kmp.icon.glass.Search
 import top.yukonga.miuix.kmp.theme.MiuixTheme
+import kotlin.math.roundToInt
+
+private data class SettingsPreviewRequest(
+	val route: Any,
+	val title: String,
+	val summary: String?,
+	val slotKey: String,
+	val bounds: Rect?,
+	val cornerRadius: Dp,
+	val iconColor: Color?,
+	val icon: (@Composable () -> Unit)?,
+	val originPreview: (@Composable (arrowProgress: Float) -> Unit)?,
+)
 
 @Composable
 fun SettingsScreen(
+	navController: NavHostController,
 	@Suppress("UNUSED_PARAMETER") onBackPressed: () -> Unit,
 	transitionState: SettingsTransitionState,
 	onNavigate: (
@@ -109,10 +154,12 @@ fun SettingsScreen(
 		originSlotKey: String,
 		originBounds: Rect?,
 		cornerRadius: Dp,
-		originPreview: (@Composable () -> Unit)?,
+		originPreview: (@Composable (arrowProgress: Float) -> Unit)?,
 	) -> Unit,
+	onRegisterReselectAction: ((() -> Unit)?) -> Unit = {},
 	viewModel: SettingsViewModel = hiltViewModel(),
 ) {
+	val skipEntrance = remember { transitionState.isTransitioning }
 	val isDark = LocalIsDarkTheme.current
 	val context = LocalContext.current
 	val density = LocalDensity.current
@@ -120,11 +167,42 @@ fun SettingsScreen(
 	val touchSlopPx = LocalViewConfiguration.current.touchSlop
 	val performHaptic = rememberUltraHaptics()
 	val listState = rememberLazyListState()
+	val scope = rememberCoroutineScope()
 	val keyboardController = LocalSoftwareKeyboardController.current
 	val developerUnlocked by viewModel.developerModeUnlocked.collectAsStateWithLifecycle()
 	var searchQuery by rememberSaveable { mutableStateOf("") }
 	var searchBarRevealed by rememberSaveable { mutableStateOf(false) }
+
+	DisposableEffect(listState) {
+		onRegisterReselectAction {
+			if (searchBarRevealed && searchQuery.isEmpty()) {
+				searchBarRevealed = false
+				keyboardController?.hide()
+			}
+			scope.launch {
+				listState.animateScrollToItem(0)
+			}
+		}
+		onDispose {
+			onRegisterReselectAction(null)
+		}
+	}
 	var pullOffsetPx by remember { mutableFloatStateOf(0f) }
+	var activePreview by remember { mutableStateOf<SettingsPreviewRequest?>(null) }
+	var renderedPreview by remember { mutableStateOf<SettingsPreviewRequest?>(null) }
+	var isPreviewOverlayActive by remember { mutableStateOf(false) }
+	val tutorialState = LocalInAppTutorial.current
+	LaunchedEffect(activePreview) {
+		if (activePreview != null) {
+			renderedPreview = activePreview
+		}
+		tutorialState?.onSettingsPreviewVisibilityChanged(activePreview != null)
+	}
+	LaunchedEffect(searchBarRevealed) {
+		if (searchBarRevealed) {
+			tutorialState?.onSettingsSearchRevealed()
+		}
+	}
 
 	val revealThresholdPx = with(density) { 52.dp.toPx() }
 	val collapseThresholdPx = with(density) { 40.dp.toPx() }
@@ -152,7 +230,13 @@ fun SettingsScreen(
 	}
 
 	fun slotContentAlpha(slotKey: String): Float {
-		return if (transitionState.isTransitioning && transitionState.activeOriginSlotKey == slotKey) 0f else 1f
+		if (transitionState.isTransitioning && transitionState.isOverlayMounted && transitionState.activeOriginSlotKey == slotKey) {
+			return 0f
+		}
+		if (isPreviewOverlayActive && renderedPreview?.slotKey == slotKey) {
+			return 0f
+		}
+		return 1f
 	}
 
 	val resolvedEntries = remember(context) {
@@ -175,7 +259,40 @@ fun SettingsScreen(
 		)
 	}
 	val isSearching = searchQuery.isNotBlank()
+	val bgProgress = if (transitionState.isTransitioning) transitionState.expandProgress.coerceIn(0f, 1f) else 0f
+	val isBgMorphing = bgProgress > 0.002f && bgProgress < 0.999f
+	val blurCurve = (bgProgress / 0.75f).coerceIn(0f, 1f)
+	val easedBlur = blurCurve * blurCurve * (3f - 2f * blurCurve)
+	val bgBlurStep = if (isBgMorphing && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+		((12f * easedBlur) * 2f).roundToInt().coerceAtLeast(0)
+	} else {
+		0
+	}
+	val bgBlurEffect = remember(bgBlurStep, density) {
+		if (bgBlurStep > 0 && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+			val px = with(density) { (bgBlurStep * 0.5f).dp.toPx() }
+			BlurEffect(px, px, TileMode.Clamp)
+		} else {
+			null
+		}
+	}
 
+	val canvasColor = UltraPalette.canvas(isDark)
+	Box(
+		modifier = Modifier
+			.fillMaxSize()
+			.background(canvasColor)
+	) {
+	Box(
+		modifier = Modifier
+			.fillMaxSize()
+			.graphicsLayer {
+				val bgScale = if (isBgMorphing) 1f - 0.035f * bgProgress else 1f
+				scaleX = bgScale
+				scaleY = bgScale
+				renderEffect = bgBlurEffect
+			}
+	) {
 	UltraGlassScaffold(
 		topBar = {
 			Box(
@@ -227,7 +344,6 @@ fun SettingsScreen(
 										.heightIn(min = 46.dp)
 										.clip(fieldShape)
 										.background(UltraPalette.raised(isDark).copy(alpha = if (isDark) 0.90f else 0.92f))
-										.border(0.75.dp, UltraPalette.hairline(isDark), fieldShape)
 										.clickable(
 											interactionSource = remember { MutableInteractionSource() },
 											indication = null,
@@ -294,7 +410,7 @@ fun SettingsScreen(
 		val bottomInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
 		LazyColumn(
 			state = listState,
-			verticalArrangement = Arrangement.spacedBy(12.dp),
+			verticalArrangement = if (isSearching && searchResults.isNotEmpty()) Arrangement.spacedBy(0.dp) else Arrangement.spacedBy(12.dp),
 			modifier = Modifier
 				.fillMaxSize()
 				.pointerInput(Unit) {
@@ -302,7 +418,7 @@ fun SettingsScreen(
 						val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
 						val startY = down.position.y
 						val atTop = listState.firstVisibleItemIndex == 0 && listState.firstVisibleItemScrollOffset == 0
-						var latchedThisGesture = false
+						var crossedRevealThreshold = false
 						while (true) {
 							val event = awaitPointerEvent(pass = PointerEventPass.Initial)
 							val pressedChange = event.changes.firstOrNull { it.pressed } ?: break
@@ -310,17 +426,22 @@ fun SettingsScreen(
 							if (!searchBarRevealed && atTop && dy > touchSlopPx) {
 								val clamped = (dy - touchSlopPx).coerceIn(0f, revealThresholdPx * 1.35f)
 								pullOffsetPx = clamped
-								if (clamped >= revealThresholdPx && !latchedThisGesture) {
-									latchedThisGesture = true
+								val nowCrossed = clamped >= revealThresholdPx
+								if (nowCrossed && !crossedRevealThreshold) {
+									crossedRevealThreshold = true
 									searchBarRevealed = true
 									pullOffsetPx = 0f
 									performHaptic(UltraHaptic.Tick)
+								} else if (!nowCrossed) {
+									crossedRevealThreshold = false
 								}
 							} else if (searchBarRevealed && searchQuery.isEmpty() && dy < -collapseThresholdPx) {
 								searchBarRevealed = false
+								crossedRevealThreshold = false
 								keyboardController?.hide()
 							}
 						}
+						crossedRevealThreshold = false
 						pullOffsetPx = 0f
 					}
 				},
@@ -335,7 +456,7 @@ fun SettingsScreen(
 				if (searchResults.isEmpty()) {
 					item {
 						UltraSurfaceCard(
-							cornerRadius = 16.dp,
+							cornerRadius = 22.dp,
 							insideMargin = PaddingValues(horizontal = 20.dp, vertical = 28.dp),
 							modifier = Modifier.fillMaxWidth(),
 						) {
@@ -348,26 +469,52 @@ fun SettingsScreen(
 						}
 					}
 				} else {
-					item {
-						UltraSurfaceCard(
-							cornerRadius = 16.dp,
-							insideMargin = PaddingValues(0.dp),
-							modifier = Modifier.fillMaxWidth(),
+					itemsIndexed(
+						items = searchResults,
+						key = { _, entry -> "search:${entry.title}:${entry.categoryTitle}" },
+					) { idx, entry ->
+						val slotKey = "search:${entry.title}:${entry.categoryTitle}"
+						val primaryColor = MiuixTheme.colorScheme.primary
+						val rowContainerShape = SquircleShape(
+							topStart = if (idx == 0) 22.dp else 0.dp,
+							topEnd = if (idx == 0) 22.dp else 0.dp,
+							bottomEnd = if (idx == searchResults.lastIndex) 22.dp else 0.dp,
+							bottomStart = if (idx == searchResults.lastIndex) 22.dp else 0.dp,
+						)
+						val rowPreview: @Composable (Float) -> Unit = { arrowProgress ->
+							SettingsSearchResultRowContent(
+								entry = entry,
+								chevronOffsetX = (10f * arrowProgress).dp,
+							)
+						}
+						Box(
+							modifier = Modifier
+								.fillMaxWidth()
+								.clip(rowContainerShape)
+								.background(UltraPalette.card(isDark)),
 						) {
-							searchResults.forEachIndexed { idx, entry ->
-								val slotKey = "search:${entry.title}:${entry.categoryTitle}"
-								SettingsSearchResultRow(
-									entry = entry,
-									showDivider = idx < searchResults.lastIndex,
-									contentAlpha = slotContentAlpha(slotKey),
-									onClick = { bounds ->
-										performHaptic(UltraHaptic.Tap)
-										onNavigate(entry.route, slotKey, bounds, 14.dp) {
-											SettingsSearchResultRowContent(entry = entry)
-										}
-									},
-								)
-							}
+							SettingsSearchResultRow(
+								entry = entry,
+								showDivider = idx < searchResults.lastIndex,
+								contentAlpha = slotContentAlpha(slotKey),
+								onClick = { bounds ->
+									performHaptic(UltraHaptic.Tap)
+									onNavigate(entry.route, slotKey, bounds, 18.dp, rowPreview)
+								},
+								onHoldPreview = { bounds ->
+									activePreview = SettingsPreviewRequest(
+										route = entry.route,
+										title = entry.title,
+										summary = entry.summary.takeIf { it.isNotBlank() },
+										slotKey = slotKey,
+										bounds = bounds,
+										cornerRadius = 18.dp,
+										iconColor = primaryColor,
+										icon = null,
+										originPreview = rowPreview,
+									)
+								},
+							)
 						}
 					}
 				}
@@ -375,32 +522,56 @@ fun SettingsScreen(
 				item {
 					var heroBounds by remember { mutableStateOf<Rect?>(null) }
 					val heroSubtitle = stringResource(id = R.string.feature_settings_brand_hero_subtitle)
+					val stylingPreviewTitle = stringResource(id = R.string.feature_settings_preferences_styling)
+					val stylingPreviewSummary = stringResource(id = R.string.feature_settings_preferences_styling_summary)
+					val heroPreview: @Composable (Float) -> Unit = { arrowProgress ->
+						BrandHeroBanner(
+							subtitle = heroSubtitle,
+							onClick = null,
+							showChevron = true,
+							chevronOffsetX = (10f * arrowProgress).dp,
+							modifier = Modifier.fillMaxWidth(),
+						)
+					}
 					BrandHeroBanner(
 						subtitle = heroSubtitle,
 						onClick = {
-							onNavigate(SettingsRoute.Styling, "hero", heroBounds, 16.dp) {
-								BrandHeroBanner(
-									subtitle = heroSubtitle,
-									onClick = null,
-									modifier = Modifier.fillMaxWidth(),
-								)
-							}
+							onNavigate(SettingsRoute.Styling, "hero", heroBounds, 26.dp, heroPreview)
+						},
+						onHoldPreview = {
+							activePreview = SettingsPreviewRequest(
+								route = SettingsRoute.Styling,
+								title = stylingPreviewTitle,
+								summary = stylingPreviewSummary,
+								slotKey = "hero",
+								bounds = heroBounds,
+								cornerRadius = 26.dp,
+								iconColor = Color(0xFFFF4F79),
+								icon = {
+									Icon(
+										painter = painterResource(id = R.drawable.settings_styling),
+										contentDescription = null,
+									)
+								},
+								originPreview = heroPreview,
+							)
 						},
 						modifier = Modifier
 							.fillMaxWidth()
+							.tutorialTarget(InAppTutorialTarget.SETTINGS_TOP_AREA)
 							.onGloballyPositioned { heroBounds = it.boundsInRoot() }
 							.graphicsLayer { alpha = slotContentAlpha("hero") }
-							.ultraEntrance(index = 0),
+							.then(if (skipEntrance) Modifier else Modifier.ultraEntrance(index = 0)),
 					)
 				}
 
 				item {
 					UltraSurfaceCard(
-						cornerRadius = 16.dp,
+						cornerRadius = 22.dp,
 						insideMargin = PaddingValues(0.dp),
 						modifier = Modifier
 							.fillMaxWidth()
-							.ultraEntrance(index = 1),
+							.then(if (skipEntrance) Modifier else Modifier.ultraEntrance(index = 1)),
 					) {
 						val generalTitle = stringResource(id = R.string.feature_settings_preferences_general)
 						val generalSummary = stringResource(id = R.string.feature_settings_preferences_general_summary)
@@ -411,6 +582,15 @@ fun SettingsScreen(
 								contentDescription = null
 							)
 						}
+						val generalPreview: @Composable (Float) -> Unit = { arrowProgress ->
+							SettingsCategoryRowContent(
+								title = generalTitle,
+								summary = generalSummary,
+								icon = generalIcon,
+								iconColor = generalColor,
+								chevronOffsetX = (10f * arrowProgress).dp,
+							)
+						}
 						SettingsCategory(
 							key = SettingsRoute.General,
 							title = generalTitle,
@@ -419,25 +599,25 @@ fun SettingsScreen(
 							icon = generalIcon,
 							showDivider = true,
 							contentAlpha = slotContentAlpha("category:General"),
+							modifier = Modifier.tutorialTarget(InAppTutorialTarget.SETTINGS_FIRST_OPTION),
 							onNavigate = {
-								onNavigate(it, "category:General", null, 14.dp) {
-									SettingsCategoryRowContent(
-										title = generalTitle,
-										summary = generalSummary,
-										icon = generalIcon,
-										iconColor = generalColor,
-									)
-								}
+								onNavigate(it, "category:General", null, 18.dp, generalPreview)
 							},
 							onNavigateWithOrigin = { route, bounds ->
-								onNavigate(route, "category:General", bounds, 14.dp) {
-									SettingsCategoryRowContent(
-										title = generalTitle,
-										summary = generalSummary,
-										icon = generalIcon,
-										iconColor = generalColor,
-									)
-								}
+								onNavigate(route, "category:General", bounds, 18.dp, generalPreview)
+							},
+							onHoldPreview = { route, bounds ->
+								activePreview = SettingsPreviewRequest(
+									route = route,
+									title = generalTitle,
+									summary = generalSummary,
+									slotKey = "category:General",
+									bounds = bounds,
+									cornerRadius = 18.dp,
+									iconColor = generalColor,
+									icon = generalIcon,
+									originPreview = generalPreview,
+								)
 							},
 						)
 
@@ -450,6 +630,15 @@ fun SettingsScreen(
 								contentDescription = null
 							)
 						}
+						val stylingPreview: @Composable (Float) -> Unit = { arrowProgress ->
+							SettingsCategoryRowContent(
+								title = stylingTitle,
+								summary = stylingSummary,
+								icon = stylingIcon,
+								iconColor = stylingColor,
+								chevronOffsetX = (10f * arrowProgress).dp,
+							)
+						}
 						SettingsCategory(
 							key = SettingsRoute.Styling,
 							title = stylingTitle,
@@ -459,24 +648,23 @@ fun SettingsScreen(
 							showDivider = true,
 							contentAlpha = slotContentAlpha("category:Styling"),
 							onNavigate = {
-								onNavigate(it, "category:Styling", null, 14.dp) {
-									SettingsCategoryRowContent(
-										title = stylingTitle,
-										summary = stylingSummary,
-										icon = stylingIcon,
-										iconColor = stylingColor,
-									)
-								}
+								onNavigate(it, "category:Styling", null, 18.dp, stylingPreview)
 							},
 							onNavigateWithOrigin = { route, bounds ->
-								onNavigate(route, "category:Styling", bounds, 14.dp) {
-									SettingsCategoryRowContent(
-										title = stylingTitle,
-										summary = stylingSummary,
-										icon = stylingIcon,
-										iconColor = stylingColor,
-									)
-								}
+								onNavigate(route, "category:Styling", bounds, 18.dp, stylingPreview)
+							},
+							onHoldPreview = { route, bounds ->
+								activePreview = SettingsPreviewRequest(
+									route = route,
+									title = stylingTitle,
+									summary = stylingSummary,
+									slotKey = "category:Styling",
+									bounds = bounds,
+									cornerRadius = 18.dp,
+									iconColor = stylingColor,
+									icon = stylingIcon,
+									originPreview = stylingPreview,
+								)
 							},
 						)
 
@@ -489,6 +677,15 @@ fun SettingsScreen(
 								contentDescription = null
 							)
 						}
+						val timetablePreview: @Composable (Float) -> Unit = { arrowProgress ->
+							SettingsCategoryRowContent(
+								title = timetableTitle,
+								summary = timetableSummary,
+								icon = timetableIcon,
+								iconColor = timetableColor,
+								chevronOffsetX = (10f * arrowProgress).dp,
+							)
+						}
 						SettingsCategory(
 							key = SettingsRoute.Timetable(),
 							title = timetableTitle,
@@ -498,24 +695,23 @@ fun SettingsScreen(
 							showDivider = true,
 							contentAlpha = slotContentAlpha("category:Timetable"),
 							onNavigate = {
-								onNavigate(it, "category:Timetable", null, 14.dp) {
-									SettingsCategoryRowContent(
-										title = timetableTitle,
-										summary = timetableSummary,
-										icon = timetableIcon,
-										iconColor = timetableColor,
-									)
-								}
+								onNavigate(it, "category:Timetable", null, 18.dp, timetablePreview)
 							},
 							onNavigateWithOrigin = { route, bounds ->
-								onNavigate(route, "category:Timetable", bounds, 14.dp) {
-									SettingsCategoryRowContent(
-										title = timetableTitle,
-										summary = timetableSummary,
-										icon = timetableIcon,
-										iconColor = timetableColor,
-									)
-								}
+								onNavigate(route, "category:Timetable", bounds, 18.dp, timetablePreview)
+							},
+							onHoldPreview = { route, bounds ->
+								activePreview = SettingsPreviewRequest(
+									route = route,
+									title = timetableTitle,
+									summary = timetableSummary,
+									slotKey = "category:Timetable",
+									bounds = bounds,
+									cornerRadius = 18.dp,
+									iconColor = timetableColor,
+									icon = timetableIcon,
+									originPreview = timetablePreview,
+								)
 							},
 						)
 
@@ -528,6 +724,15 @@ fun SettingsScreen(
 								contentDescription = null
 							)
 						}
+						val notifPreview: @Composable (Float) -> Unit = { arrowProgress ->
+							SettingsCategoryRowContent(
+								title = notifTitle,
+								summary = notifSummary,
+								icon = notifIcon,
+								iconColor = notifColor,
+								chevronOffsetX = (10f * arrowProgress).dp,
+							)
+						}
 						SettingsCategory(
 							key = SettingsRoute.Notifications,
 							title = notifTitle,
@@ -537,24 +742,23 @@ fun SettingsScreen(
 							showDivider = false,
 							contentAlpha = slotContentAlpha("category:Notifications"),
 							onNavigate = {
-								onNavigate(it, "category:Notifications", null, 14.dp) {
-									SettingsCategoryRowContent(
-										title = notifTitle,
-										summary = notifSummary,
-										icon = notifIcon,
-										iconColor = notifColor,
-									)
-								}
+								onNavigate(it, "category:Notifications", null, 18.dp, notifPreview)
 							},
 							onNavigateWithOrigin = { route, bounds ->
-								onNavigate(route, "category:Notifications", bounds, 14.dp) {
-									SettingsCategoryRowContent(
-										title = notifTitle,
-										summary = notifSummary,
-										icon = notifIcon,
-										iconColor = notifColor,
-									)
-								}
+								onNavigate(route, "category:Notifications", bounds, 18.dp, notifPreview)
+							},
+							onHoldPreview = { route, bounds ->
+								activePreview = SettingsPreviewRequest(
+									route = route,
+									title = notifTitle,
+									summary = notifSummary,
+									slotKey = "category:Notifications",
+									bounds = bounds,
+									cornerRadius = 18.dp,
+									iconColor = notifColor,
+									icon = notifIcon,
+									originPreview = notifPreview,
+								)
 							},
 						)
 					}
@@ -562,11 +766,11 @@ fun SettingsScreen(
 
 				item {
 					UltraSurfaceCard(
-						cornerRadius = 16.dp,
+						cornerRadius = 22.dp,
 						insideMargin = PaddingValues(0.dp),
 						modifier = Modifier
 							.fillMaxWidth()
-							.ultraEntrance(index = 2),
+							.then(if (skipEntrance) Modifier else Modifier.ultraEntrance(index = 2)),
 					) {
 						val aboutTitle = stringResource(id = R.string.feature_settings_preferences_info)
 						val aboutSummary = stringResource(id = R.string.feature_settings_preferences_info_summary)
@@ -575,6 +779,15 @@ fun SettingsScreen(
 							Icon(
 								painter = painterResource(id = R.drawable.feature_settings_info),
 								contentDescription = null
+							)
+						}
+						val aboutPreview: @Composable (Float) -> Unit = { arrowProgress ->
+							SettingsCategoryRowContent(
+								title = aboutTitle,
+								summary = aboutSummary,
+								icon = aboutIcon,
+								iconColor = aboutColor,
+								chevronOffsetX = (10f * arrowProgress).dp,
 							)
 						}
 						SettingsCategory(
@@ -586,24 +799,23 @@ fun SettingsScreen(
 							showDivider = false,
 							contentAlpha = slotContentAlpha("category:About"),
 							onNavigate = {
-								onNavigate(it, "category:About", null, 14.dp) {
-									SettingsCategoryRowContent(
-										title = aboutTitle,
-										summary = aboutSummary,
-										icon = aboutIcon,
-										iconColor = aboutColor,
-									)
-								}
+								onNavigate(it, "category:About", null, 18.dp, aboutPreview)
 							},
 							onNavigateWithOrigin = { route, bounds ->
-								onNavigate(route, "category:About", bounds, 14.dp) {
-									SettingsCategoryRowContent(
-										title = aboutTitle,
-										summary = aboutSummary,
-										icon = aboutIcon,
-										iconColor = aboutColor,
-									)
-								}
+								onNavigate(route, "category:About", bounds, 18.dp, aboutPreview)
+							},
+							onHoldPreview = { route, bounds ->
+								activePreview = SettingsPreviewRequest(
+									route = route,
+									title = aboutTitle,
+									summary = aboutSummary,
+									slotKey = "category:About",
+									bounds = bounds,
+									cornerRadius = 18.dp,
+									iconColor = aboutColor,
+									icon = aboutIcon,
+									originPreview = aboutPreview,
+								)
 							},
 						)
 					}
@@ -611,14 +823,65 @@ fun SettingsScreen(
 			}
 		}
 	}
+
+	val preview = renderedPreview
+	SettingsOptionPreviewDialog(
+		show = activePreview != null,
+		title = preview?.title.orEmpty(),
+		summary = preview?.summary,
+		iconColor = preview?.iconColor,
+		icon = preview?.icon,
+		originBounds = preview?.bounds,
+		originCornerRadius = preview?.cornerRadius ?: 18.dp,
+		originPreview = preview?.originPreview?.let { fn -> { fn(0f) } },
+		onOverlayActiveChange = { isPreviewOverlayActive = it },
+		onDismiss = { activePreview = null },
+		onOpen = {
+			preview?.let { req ->
+				onNavigate(req.route, req.slotKey, req.bounds, req.cornerRadius, req.originPreview)
+			}
+		},
+	) {
+		when (preview?.route) {
+			is SettingsRoute.General -> SettingsCategoryGeneral(viewModel)
+			is SettingsRoute.Styling -> SettingsCategoryStyling(viewModel)
+			is SettingsRoute.Timetable -> SettingsCategoryTimetable(
+				navController = navController,
+				viewModel = viewModel,
+				highlightTitle = (preview.route as SettingsRoute.Timetable).highlightTitle,
+			)
+			is SettingsRoute.Timetable.TileLayout -> SettingsCategoryTimetableTileLayout(viewModel)
+			is SettingsRoute.Timetable.ColorsAndOutlines -> SettingsCategoryTimetableColors(viewModel)
+			is SettingsRoute.Notifications -> SettingsCategoryNotifications(
+				navController = navController,
+				viewModel = viewModel,
+			)
+			is SettingsRoute.Notifications.WakeUpAlarms -> SettingsCategoryWakeUpAlarms(viewModel)
+			is SettingsRoute.Notifications.BreakNotifications -> SettingsCategoryBreakNotifications(viewModel)
+			is SettingsRoute.Notifications.LessonAlerts -> SettingsCategoryLessonAlerts(viewModel)
+			is SettingsRoute.Notifications.Homework -> SettingsCategoryHomeworkReminders(viewModel)
+			is SettingsRoute.About -> SettingsCategoryAbout(navController, viewModel)
+			is SettingsRoute.DeveloperSuite -> SettingsCategoryDeveloper(
+				viewModel = viewModel,
+				onLaunchTimetableStressTest = {},
+				onLaunchInfoCenterStressTest = {},
+				onRestartWelcome = {},
+			)
+			else -> {}
+		}
+	}
+	}
+	}
 }
 
 @Composable
 private fun SettingsSearchResultRowContent(
 	entry: ResolvedSettingsSearchEntry,
+	chevronOffsetX: Dp = 0.dp,
 	modifier: Modifier = Modifier,
 ) {
 	val isDark = LocalIsDarkTheme.current
+	val layoutDirection = LocalLayoutDirection.current
 	val badgeShape = remember { SquircleShape(8.dp) }
 	Row(
 		verticalAlignment = Alignment.CenterVertically,
@@ -664,7 +927,11 @@ private fun SettingsSearchResultRowContent(
 			imageVector = MiuixIcons.Glass.ChevronForward,
 			contentDescription = null,
 			tint = UltraPalette.textMuted(isDark),
-			modifier = Modifier.size(16.dp),
+			modifier = Modifier
+				.size(16.dp)
+				.graphicsLayer {
+					translationX = chevronOffsetX.toPx() * if (layoutDirection == LayoutDirection.Rtl) -1f else 1f
+				},
 		)
 	}
 }
@@ -675,15 +942,61 @@ private fun SettingsSearchResultRow(
 	showDivider: Boolean,
 	contentAlpha: Float = 1f,
 	onClick: (Rect?) -> Unit,
+	onHoldPreview: ((Rect?) -> Unit)? = null,
 ) {
 	val isDark = LocalIsDarkTheme.current
-	val rowHighlightShape = remember { SquircleShape(14.dp) }
+	val speedScale = LocalAnimationSpeedScale.current
+	val performHaptic = rememberUltraHaptics()
+	val rowHighlightShape = remember { SquircleShape(18.dp) }
 	val rowInteraction = remember { MutableInteractionSource() }
+	val isPressed by rowInteraction.collectIsPressedAsState()
+	val arrowOffset = remember { Animatable(0f) }
+	var holdPreviewTriggered by remember { mutableStateOf(false) }
 	var rowBounds by remember { mutableStateOf<Rect?>(null) }
+
+	LaunchedEffect(isPressed, onHoldPreview) {
+		if (isPressed) {
+			holdPreviewTriggered = false
+			if (onHoldPreview != null) {
+				val nudgeJob = launch {
+					arrowOffset.animateTo(
+						targetValue = 4.5f,
+						animationSpec = ultraSpring(dampingRatio = 0.72f, baseStiffness = 520f, speedScale = speedScale),
+					)
+					arrowOffset.animateTo(
+						targetValue = 8.5f,
+						animationSpec = tween(durationMillis = 1750, easing = LinearOutSlowInEasing),
+					)
+				}
+				delay(1900L)
+				nudgeJob.cancel()
+				holdPreviewTriggered = true
+				performHaptic(UltraHaptic.Confirm)
+				onHoldPreview(rowBounds)
+			} else {
+				arrowOffset.animateTo(
+					targetValue = 4.5f,
+					animationSpec = ultraSpring(dampingRatio = 0.72f, baseStiffness = 520f, speedScale = speedScale),
+				)
+			}
+		} else {
+			if (holdPreviewTriggered) {
+				launch {
+					delay(120L)
+					holdPreviewTriggered = false
+				}
+			}
+			arrowOffset.animateTo(
+				targetValue = 0f,
+				animationSpec = ultraSmoothSpring(speedScale = speedScale),
+			)
+		}
+	}
 
 	Column(modifier = Modifier.fillMaxWidth()) {
 		SettingsSearchResultRowContent(
 			entry = entry,
+			chevronOffsetX = arrowOffset.value.dp,
 			modifier = Modifier
 				.padding(horizontal = 4.dp, vertical = 2.dp)
 				.onGloballyPositioned { rowBounds = it.boundsInRoot() }
@@ -692,7 +1005,13 @@ private fun SettingsSearchResultRow(
 				.clickable(
 					interactionSource = rowInteraction,
 					indication = LocalIndication.current,
-					onClick = { onClick(rowBounds) },
+					onClick = {
+						if (holdPreviewTriggered) {
+							holdPreviewTriggered = false
+							return@clickable
+						}
+						onClick(rowBounds)
+					},
 				)
 				.graphicsLayer { alpha = contentAlpha }
 		)

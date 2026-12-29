@@ -86,11 +86,12 @@ object PerformanceAutoTuner {
 					else -> 0.85f
 				}
 			}
-			PerformanceTier.BALANCED -> 0.65f
-			PerformanceTier.PERFORMANCE -> 0.45f
+			PerformanceTier.BALANCED -> 0.60f
+			PerformanceTier.PERFORMANCE -> 0.42f
 			PerformanceTier.LITE -> 0.35f
 		}
 		val scaleLabel = if (renderScale >= 0.99f) "Native 100%" else "Scale ${(renderScale * 100f).roundToInt()}%"
+		val halfHz = (refresh * 0.5f).coerceIn(24f, 90f).roundToInt()
 
 		val recommendation = when (tier) {
 			PerformanceTier.ULTRA -> PerformanceTuningRecommendation(
@@ -111,9 +112,9 @@ object PerformanceAutoTuner {
 			PerformanceTier.BALANCED -> PerformanceTuningRecommendation(
 				tier = PerformanceTier.BALANCED,
 				liquidGlassEnable = true,
-				liquidGlassBlurDp = 5f,
+				liquidGlassBlurDp = 12f,
 				dynamicBlurEnable = true,
-				dynamicBlurIntensityDp = 14f,
+				dynamicBlurIntensityDp = 16f,
 				liquidGlassRenderScale = renderScale,
 				lessonCancelledGlowEnable = true,
 				enableSharedTransitions = true,
@@ -121,14 +122,14 @@ object PerformanceAutoTuner {
 				measuredAvgFps = avgFps,
 				measuredP95FrameMs = p95FrameMs,
 				jankRatio = jankRatio,
-				summary = "$scaleLabel • Glass 5dp • Dynamic Blur 14dp • Glow On • Transitions On",
+				summary = "$scaleLabel • Half-Rate Glass (${halfHz}Hz) • Glass 12dp • Dynamic Blur 16dp • Glow On",
 			)
 			PerformanceTier.PERFORMANCE -> PerformanceTuningRecommendation(
 				tier = PerformanceTier.PERFORMANCE,
 				liquidGlassEnable = true,
-				liquidGlassBlurDp = 0f,
+				liquidGlassBlurDp = 16f,
 				dynamicBlurEnable = true,
-				dynamicBlurIntensityDp = 8f,
+				dynamicBlurIntensityDp = 14f,
 				liquidGlassRenderScale = renderScale,
 				lessonCancelledGlowEnable = false,
 				enableSharedTransitions = true,
@@ -136,12 +137,12 @@ object PerformanceAutoTuner {
 				measuredAvgFps = avgFps,
 				measuredP95FrameMs = p95FrameMs,
 				jankRatio = jankRatio,
-				summary = "$scaleLabel • Glass 0dp (Clear) • Dynamic Blur 8dp • Glow Off",
+				summary = "$scaleLabel • Half-Rate Glass (${halfHz}Hz) • Glass 16dp • Dynamic Blur 14dp • Glow Off",
 			)
 			PerformanceTier.LITE -> PerformanceTuningRecommendation(
 				tier = PerformanceTier.LITE,
-				liquidGlassEnable = false,
-				liquidGlassBlurDp = 0f,
+				liquidGlassEnable = true,
+				liquidGlassBlurDp = 22f,
 				dynamicBlurEnable = false,
 				dynamicBlurIntensityDp = 0f,
 				liquidGlassRenderScale = renderScale,
@@ -151,7 +152,7 @@ object PerformanceAutoTuner {
 				measuredAvgFps = avgFps,
 				measuredP95FrameMs = p95FrameMs,
 				jankRatio = jankRatio,
-				summary = "$scaleLabel • Glass Off • Dynamic Blur Off • Fast Animations On",
+				summary = "$scaleLabel • Half-Rate Glass (${halfHz}Hz) • Glass 22dp • Dynamic Blur Off • Fast Animations On",
 			)
 		}
 

@@ -66,4 +66,32 @@ internal class UltraLiquidGlassScaleTest {
 			assertTrue(barScalesAt20dp[i] > barScalesAt20dp[i - 1])
 		}
 	}
+
+	@Test
+	fun computeGlassBackdropMinIntervalNs_halvesLowerEndAndKeepsHighEndNative() {
+		assertEquals(0L, computeGlassBackdropMinIntervalNs(renderScale = 1.0f, displayRefreshRateHz = 120f))
+		assertEquals(0L, computeGlassBackdropMinIntervalNs(renderScale = 0.85f, displayRefreshRateHz = 165f))
+		assertEquals(0L, computeGlassBackdropMinIntervalNs(renderScale = 0.80f, displayRefreshRateHz = 60f))
+
+		val hz60 = computeGlassBackdropMinIntervalNs(renderScale = 0.60f, displayRefreshRateHz = 60f)
+		val hz120 = computeGlassBackdropMinIntervalNs(renderScale = 0.42f, displayRefreshRateHz = 120f)
+		val hz165 = computeGlassBackdropMinIntervalNs(renderScale = 0.35f, displayRefreshRateHz = 165f)
+		assertTrue(hz60 in 28_000_000L..31_000_000L, "Expected ~30Hz interval on 60Hz screen, got $hz60")
+		assertTrue(hz120 in 14_000_000L..16_000_000L, "Expected ~60Hz interval on 120Hz screen, got $hz120")
+		assertTrue(hz165 in 10_000_000L..12_000_000L, "Expected ~82.5Hz interval on 165Hz screen, got $hz165")
+		assertTrue(hz60 > hz120 && hz120 > hz165)
+	}
+
+	@Test
+	fun computeLowEndGlassBlurDp_boostsBlurOnlyOnDownscaledTiers() {
+		assertEquals(5f, computeLowEndGlassBlurDp(5f, renderScale = 1.0f), 1e-4f)
+		assertEquals(5f, computeLowEndGlassBlurDp(5f, renderScale = 0.85f), 1e-4f)
+
+		val balanced = computeLowEndGlassBlurDp(5f, renderScale = 0.60f)
+		val performance = computeLowEndGlassBlurDp(5f, renderScale = 0.42f)
+		val lite = computeLowEndGlassBlurDp(5f, renderScale = 0.35f)
+		assertTrue(balanced >= 10f && balanced > 5f)
+		assertTrue(performance > balanced)
+		assertTrue(lite >= performance && lite <= 28f)
+	}
 }

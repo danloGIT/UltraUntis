@@ -110,6 +110,7 @@ message UserSettings {
   repeated int64 completedHomeworkIds = 87;
   repeated int64 hiddenPeriodIds = 88;
   repeated int64 locallyCancelledPeriodIds = 89;
+  float lessonCancelledGlowIntensity = 90 [default = 1.0];
 }
 
 message CustomHomeworkEntry {
@@ -144,6 +145,11 @@ message GlobalSettings {
   int32 performanceBenchmarkVersion = 18 [default = 0];
   string performanceBenchmarkTier = 19;
   float liquidGlassRenderScale = 20 [default = 1.0];
+  bool softOuterRingStyle = 21 [default = false];
+  bool navBarShowFreeRooms = 22 [default = false];
+  string navBarOrder = 23;
+  float animationSpeedScale = 24 [default = 1.0];
+  bool navigationTutorialCompleted = 25 [default = false];
 }
 
 message Settings {

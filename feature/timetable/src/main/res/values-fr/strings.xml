@@ -368,4 +368,5 @@
     <string name="feature_timetable_preference_category_app_language">Languages de l\'application</string>
     <string name="feature_timetable_preferences_default_color">Couleur par défaut</string>
 	<string name="feature_timetable_dock_schedule">Emploi</string>
+	<string name="feature_timetable_happy_holidays">Bonnes vacances :)</string>
 </resources>

@@ -20,6 +20,8 @@
 	<string name="welcome_feature_outlines_desc">Distinct outlines for exams, irregular lessons, and cancellations</string>
 	<string name="welcome_feature_cancelled_glow">Cancelled glow effect</string>
 	<string name="welcome_feature_cancelled_glow_desc">Soft red glow around cancelled classes</string>
+	<string name="welcome_feature_soft_outer_ring">Soft outer ring style</string>
+	<string name="welcome_feature_soft_outer_ring_desc">Disable shadows and lighting on timetable lessons and draw a flush outer ring on cancelled lessons only</string>
 	<string name="welcome_alerts_title">Alerts &amp; Smart Alarms</string>
 	<string name="welcome_alerts_desc">Everything starts turned off. Enable only the reminders you want.</string>
 	<string name="welcome_feature_autoalarm">Automatic wake-up alarm</string>
@@ -40,4 +42,26 @@
 	<string name="welcome_ready_desc">You can adjust every setting anytime in Preferences — including language, theme colors, outlines, and app identity.</string>
 	<string name="welcome_feature_disguise">Disguise as Untis</string>
 	<string name="welcome_feature_disguise_desc">Use the official Untis launcher icon and theme color instead of UltraUntis</string>
+	<string name="tutorial_skip">Skip</string>
+	<string name="tutorial_next">Next</string>
+	<string name="tutorial_done">Get started</string>
+	<string name="tutorial_page1_kicker">NAVIGATION</string>
+	<string name="tutorial_page1_title">Glide across the dock</string>
+	<string name="tutorial_page1_desc">Tap or drag the floating selection bubble between Timetable, Info Center, and Settings. In Info Center, swipe left or right to jump between Messages, Events, Free Rooms, and more.</string>
+	<string name="tutorial_page1_hint">Try dragging the pill below</string>
+	<string name="tutorial_page2_kicker">GESTURES</string>
+	<string name="tutorial_page2_title">Quick timetable &amp; preview gestures</string>
+	<string name="tutorial_page2_desc">Master the shortcuts built right into UltraUntis.</string>
+	<string name="tutorial_page2_card1_title">Switch timetables from the header</string>
+	<string name="tutorial_page2_card1_desc">Tap your name at the top of the Timetable to switch profiles, bookmarks, or classes.</string>
+	<string name="tutorial_page2_card2_title">Parallel lessons &amp; quick dismiss</string>
+	<string name="tutorial_page2_card2_desc">Swipe sideways inside lesson details to browse overlapping classes, or swipe down to close.</string>
+	<string name="tutorial_page2_card3_title">Hold any setting to preview</string>
+	<string name="tutorial_page2_card3_desc">Press and hold a Settings option for 2 seconds to peek at its controls without leaving the list.</string>
+	<string name="tutorial_page3_kicker">SETTINGS SEARCH</string>
+	<string name="tutorial_page3_title">Pull down to search Settings</string>
+	<string name="tutorial_page3_desc">At the top of Settings, pull straight down to reveal the rounded Search bar and jump straight to any toggle, color, or alarm.</string>
+	<string name="tutorial_page3_hint">Pull down inside the preview</string>
+	<string name="tutorial_page3_revealed">Search revealed! Tap to type or swipe up to hide.</string>
+	<string name="tutorial_page3_replay">Replay demo</string>
 </resources>
